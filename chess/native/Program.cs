@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("绝不认书 · 水浒卷")]
 [assembly: AssemblyDescription("第一章 · 梁山夜渡")]
 [assembly: AssemblyProduct("绝不认书")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 internal static class Program
 {

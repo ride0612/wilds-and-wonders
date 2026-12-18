@@ -62,6 +62,10 @@ async function room(t,opts={}) {
 
 test('static runtime allowlist, original request paths, same-origin gate',async t=>{
   const {request,api,origin} = await room(t);
+  const entry=(await request('/')).data.toString('utf8');
+  const runtime=[...entry.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>'/'+m[1]);
+  assert(runtime.length>0);
+  for(const file of runtime)assert.equal((await request(file,{method:'HEAD'})).status,200,file);
   for (const file of ['/','/index.html?cached','/skin.css','/src/rules.js','/art/crest.svg',
     '/art/items/ink.webp','/art/heroes/arrow.webp','/vendor/three.js']) {
     const reply = await request(file);

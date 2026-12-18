@@ -83,7 +83,7 @@
         this.scene.add(key,rim);this.key=key;this.rim=rim;
         this.lighting();
         cvs.addEventListener('webglcontextlost',e=>{
-          e.preventDefault();this.failed=true;cvs.hidden=true;this.invalidate();
+            e.preventDefault();this.failed=true;cvs.hidden=true;this.clearActors();this.invalidate();
         });
         cvs.addEventListener('webglcontextrestored',()=>{this.failed=false;this.reconcile();this.rescale();});
         this.rescale();
@@ -127,28 +127,41 @@
       a.src=src;
       return a;
     }
-    release() {
-      this.still=this.captions=null;
+    clearActors(keepMeshes=false){
       for(const v of this.actors.values())v.dispose();
-      this.actors.clear();this.stand=[];this.rendered=[];this.flares=[];this.tape=null;
-      if(this.renderer&&!this.failed)this.renderer.clear();
+      this.actors.clear();
+      if(!keepMeshes)this.pool?.clear();
+    }
+    release(keepMeshes=false) {
+      this.strike=null;
+      this.still=this.captions=null;
+      const hadScene=!!(this.tape||this.stand.length);
+      this.clearActors(keepMeshes);
+      this.stand=[];this.rendered=[];this.flares=[];this.tape=null;
+      this.player=this.foe=null;
+      if(hadScene&&this.renderer&&!this.failed)this.renderer.clear();
     }
     reconcile() {
       this.init3D();
+      if(!this.active3D()){this.clearActors();return;}
+      this.pool??=new C.BoardMeshes();
       const group=this.tape?this.tape.list.concat(this.stand.map(k=>k.u)):this.stand.map(k=>k.u);
-      const uids = new Set(group.map(u=>u.uid));
-      for(const [uid,model] of this.actors)if(!uids.has(uid)){model.dispose();this.actors.delete(uid);}
-      if(!this.active3D())return;
+      // Take the incoming meshes before retiring the outgoing ones so the
+      // latter cannot evict data we already know we need for this plan.
+      const uids=new Set();
       for(const u of group){
+        uids.add(u.uid);
         let obj=this.actors.get(u.uid);
         if(obj && obj.id!==u.id){obj.dispose();obj=null;}
         if(obj)continue;
-        const rig=C.figure(u.id);rig.id=u.id;this.scene.add(rig.root);
+        const rig=C.figure(u.id,{pool:this.pool});rig.id=u.id;this.scene.add(rig.root);
         rig.mat=rig.root.children[0].material;
         this.actors.set(u.uid,rig);
       }
+      for(const [uid,model] of this.actors)if(!uids.has(uid)){model.dispose();this.actors.delete(uid);}
     }
     plan(p,foe,snap=false) {
+      this.strike=null;
       this.still=null;
       const previous=new Map(this.rendered.map(f=>[f.u.uid,f]));
       this.tape=null;this.stand=[];this.player=p;this.foe=foe;
@@ -167,6 +180,7 @@
       this.reconcile();this.targets();
     }
     combat(tape) {
+      this.strike=null;
       this.selected=this.over=this.drag=-1;this.focus=this.preview=null;
       this.stand=this.stand.filter(k=>k.bench);this.flares=[];
       this.tape=tape;
@@ -307,6 +321,18 @@
       if(moving && (action==='swap'||action==='move'))route(g,chosen,this.over,t,action==='swap'?gold:water);
       for (const f of frames){
         const {u,x,y,size}=f, dying=clamp(f.dying),s=size*.52;
+        if(this.strike&&(this.strike.from===u.uid||this.strike.to===u.uid)){
+          // Only in a selected replay. These ground rings leave the normal
+          // combat silhouettes, floating numbers and HP bars unobstructed.
+          const source=this.strike.from===u.uid,c=source?gold:sides[u.side];
+          g.save();
+          aura(g,x,y,s*1.95,c,.36,.44);
+          ellipse(g,x,y,s+12,s*.415+6,null,'#041724d9',6);
+          if(!source)g.setLineDash([11,4]);
+          ellipse(g,x,y,s+12,s*.415+6,null,c,3.5);
+          for(const k of [-1,1])diamond(g,x+k*(s+13),y,6,5,c);
+          g.restore();
+        }
         g.save();g.globalAlpha=(f.lift>0?.58:1)*(1-dying);
         aura(g,x+8,y-4,s*1.56,'#06191f',.63,.43);
         ellipse(g,x-1,y,s*.82,s*.286,'#07152065');

@@ -125,13 +125,13 @@
   [data-view=story] :is(#tools,.story-rail) .medallion,#page:is(.view-log,.view-chapter) .medallion{height:61px;width:61px}
   [data-view=story] :is(#tools,.story-rail) .medallion svg,#page:is(.view-log,.view-chapter) .medallion svg{width:32px;height:32px}
   #stage[data-view=story] #tools{top:23px;gap:16px}
-  #chronicle .read-text{--inset:155px;--copy:39px;--leading:1.46;right:110px}
-  [data-large-text=on] #chronicle .read-text{--inset:102px;--copy:47px;right:102px}
+  :is(#chronicle,#page.view-revisit) .read-text{--inset:155px;--copy:39px;--leading:1.46;right:110px}
+  [data-large-text=on] :is(#chronicle,#page.view-revisit) .read-text{--inset:102px;--copy:47px;right:102px}
   .read-text p{margin:14px 5px 0}
   .line-name b,.narrative .line-name b{font-size:34px}
   .line-name span{font-size:26px}
   .read-controls{left:32px;bottom:12px;gap:10px}
-  #chronicle .read-controls button,#chronicle .line-more{font-size:29px;height:74px}
+  :is(#chronicle,#page.view-revisit) .read-controls button,:is(#chronicle,#page.view-revisit) .line-more{font-size:29px;height:74px}
   .read-controls button{padding:0 18px}
   .line-more{bottom:12px;right:39px}
   .line-more svg{width:28px;height:28px}
@@ -195,5 +195,43 @@
 .revisit nav{display:grid;gap:5px}
 .revisit nav button{justify-content:flex-start;padding:0 15px;gap:15px;font:700 18px var(--serif);letter-spacing:1px;border:1px solid #8fbfc52a}
 .revisit nav b{color:#e9ca91;font-size:15px;min-width:22px;font-family:var(--num)}
-.revisit .chron-log{max-height:638px;overscroll-behavior:contain}
+.revisit .chron-log{overscroll-behavior:contain}
 .revisit .chron-log h3{margin-top:0}
+
+/* The text remains searchable in its original scroll position. Every line
+   opens the exact shot, with a thumbnail for the three illustrated moments. */
+.log-guide,.after-battle{display:flex;align-items:center;gap:10px;color:#9dd9cc}
+.log-guide{font-size:17px;padding:0 4px 13px}
+.log-guide svg,.log-line>.icon{color:var(--gold)}
+.after-battle{font:17px var(--serif);letter-spacing:3px;padding:14px 0}
+.after-battle:before,.after-battle:after{content:"";height:1px;background:#85cec75e;flex:1}
+.chron-log p{padding:0}
+.chron-log .log-line{width:100%;font:inherit;line-height:inherit;gap:17px;align-items:start;text-align:left;padding:11px 9px 11px 0;touch-action:pan-y}
+.log-line span{flex:1}
+.log-line img{width:107px;height:60px;border:1px solid #cbab6f;align-self:center}
+.log-line>.icon{align-self:center;opacity:.5}
+.log-line:is(:hover,:focus-visible){color:#ffedc3;background:linear-gradient(90deg,#45a5942b,#d7b06513);outline-offset:-2px}
+.log-line:is(:hover,:focus-visible)>.icon{opacity:1}
+.revisit section{min-width:0}
+.revisit .chron-log{max-height:594px}
+
+#page.view-revisit{width:1600px;height:900px;max-height:none;overflow:hidden;border:0;box-shadow:none;padding:0;background:#041523}
+.view-revisit .page-top,#page.view-revisit:before,#page.view-revisit:after{display:none}
+.view-revisit .page-body{padding:0;overflow:hidden}
+#archive-art,#archive-actor,#archive-script{position:absolute;inset:0;overflow:hidden}
+/* A just-earned reward may still be fading on the live screen. Do not
+   attribute that notification to the line selected in the archive. */
+#overlay:not([hidden]):has(.view-revisit,.view-log,.view-memories) ~ #toast>div:not(.bad){visibility:hidden}
+[data-motion=off] #archive-art .particles{display:none}
+.archive-tools{position:absolute;right:32px;top:30px;z-index:2}
+@media (max-width:1080px),(max-height:607px){
+  #page.view-revisit .medallion{width:68px;height:68px}
+  #page.view-revisit .medallion svg{width:33px;height:33px}
+  .archive-tools{top:20px}
+  .log-guide,.after-battle{font-size:28px}
+  .revisit .chron-log{max-height:578px}
+  .log-guide svg,.log-line>.icon{width:24px;height:24px}
+  .log-line img{width:144px;height:81px}
+  .revisit nav button{font-size:25px}
+  .revisit nav button b{font-size:21px}
+}

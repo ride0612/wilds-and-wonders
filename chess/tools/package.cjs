@@ -6,6 +6,12 @@ require('./views.cjs')();
 const source=path.resolve(__dirname,'..'),root=path.resolve(source,'..');
 const build=path.join(root,'.build/chess'),release=path.join(root,'release');
 const dir=s=>path.join(source,s),read=s=>fs.readFileSync(dir(s),'utf8');
+// The lobby is also the version a player can read in a screenshot. Fail
+// before replacing the package if the WebView host and the lobby disagree.
+const version=read('index.html').match(/class="version">[^<]*<span>(\d+\.\d+\.\d+)<\/span>/)?.[1];
+assert(version,'The lobby needs a full release number');
+assert(read('native/Program.cs').includes('AssemblyVersion("'+version+'.0")'),'Windows version differs from '+version);
+assert(read('native/app.manifest').includes('assemblyIdentity version="'+version+'.0"'),'Manifest differs from '+version);
 for(const d of [build,release])fs.mkdirSync(d,{recursive:true});
 const names=fs.readdirSync(dir('art'),{recursive:true}).map(x=>x.replaceAll('\\','/'))
     .filter(x=>/\.(svg|webp)$/.test(x)).sort();
@@ -57,7 +63,7 @@ function html(){
   assert(!/<script src=|<link rel="stylesheet"/.test(inlined));
   const target=path.join(release,'Shuihu-Offline.html');
   fs.writeFileSync(target,inlined);
-  console.log(path.basename(target),fs.statSync(target).size,'bytes,',names.length,'images');
+  console.log(path.basename(target),version,fs.statSync(target).size,'bytes,',names.length,'images');
 }
 async function icon(){
   const sharp=require('sharp');

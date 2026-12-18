@@ -14,20 +14,27 @@
   function plate(h,role=true){
     return `<div class="tag-row">${h.traits.map(t=>`<span>${traitLabel(t,role?17:15)}</span>`).join('')}</div>`;
   }
-  function statGrid(unit,p,current) {
-    const s=C.stats(unit,p||undefined);
-    const chips=[['health','生命',current?Math.round(current.hp)+'/'+current.maxHp:s.hp],['pvp','攻击',s.atk],
-      ['guard','护甲',s.armor],['speed','攻速',Number(s.speed.toFixed(2))],['ranger','射程',s.range],
-      ['mana','法力',(current?Math.round(current.mana):s.startMana)+'/'+s.mana]];
-    return `<div class="stat-grid">${chips.map(([ic,n,v])=>`<div>${ico(ic,16)}<span>${n}</span><b>${v}</b></div>`).join('')}</div>`;
+  function vitals(u){
+    return {hp:Math.round(u.hp)+'/'+u.maxHp,mana:Math.round(u.mana)+'/'+u.maxMana,shield:Math.round(u.shield)};
+  }
+  function statGrid(unit,p,current,s=C.stats(unit,p||undefined)) {
+    const grid=chips=>`<div class="stat-grid">${chips.map(([ic,n,v])=>`<div>${ico(ic,16)}<span>${n}</span><b>${v}</b></div>`).join('')}</div>`;
+    const opening=[['pvp','攻击',s.atk],['guard','护甲',s.armor],['speed','攻速',Number(s.speed.toFixed(2))],['ranger','射程',s.range]];
+    if(!current)return grid([['health','生命',s.hp],...opening,['mana','法力',s.startMana+'/'+s.mana]]);
+    // Tape records exact vitals. Temporary buffs and debuffs are not in the
+    // public event stream, so never present opening stats as current values.
+    const now=vitals(current),value=k=>`<span data-vital="${k}">${now[k]}</span>`;
+    return `<div class="tt-bottom"><b>${current.side?'敌方':'我方'}战况</b><span>当前护盾 <b>${value('shield')}</b></span></div>
+      ${grid([['health','生命',value('hp')],['mana','法力',value('mana')]])}
+      <div class="bonus-stats">开场属性与技能</div>${grid(opening)}`;
   }
   function statCard(unit,p,current,extra=''){
     if(!unit)return '';
     const h=C.heroes[unit.id],s=C.stats(unit,p||undefined),color=colors[h.cost];
     return `<div class="tt-head" style="--tier:${color}">${picture(h.id)}<div><h3>${h.name} ${stars(unit.star||1,15)}</h3>${plate(h,false)}</div>${money(h.cost,true)}</div>
-      ${statGrid(unit,p,current)}
+      ${statGrid(unit,p,current,s)}
       <div class="tt-skill"><b style="color:${h.color}">${ico('spark',16)} ${h.skill}</b><p>${C.skillText(unit,p||undefined)}</p></div>
-      <div class="bonus-stats">暴击 ${s.crit}%　技能 ${s.spell}%　吸血 ${s.vamp}%${s.shield?'　护盾 '+s.shield:''}</div>
+      <div class="bonus-stats">暴击 ${s.crit}%　技能 ${s.spell}%　吸血 ${s.vamp}%${!current&&s.shield?'　护盾 '+s.shield:''}</div>
       ${unit.items?.length?`<div class="tt-items">${unit.items.map(it=>`<span>${item(it,27,false)}${C.items[it].name}</span>`).join('')}</div>`:''}${extra}`;
   }
   function traitCard(id,p){
@@ -38,7 +45,7 @@
       <div class="tt-roster">${a.members.map(id=>`<div class="${p?.board.some(u=>u?.id===id)?'fielded':''}">${picture(id)}${C.heroes[id].name}</div>`).join('')}</div>
       <p class="note">不同棋子才会计入羁绊。同名棋子只计一次。</p>`;
   }
-  function itemCard(id,p,bag=-1) {
+  function itemCard(id,p,bag=-1,outsideBag=false) {
     const it=C.items[id];if(!it)return '';
     const tips=new Set();
     if(p)p.board.forEach((u,slot)=>{
@@ -47,9 +54,12 @@
       if(q&&!q.ok||C.fitItem(q?.item||id,u.id)<8/9)return;
       tips.add(C.heroes[u.id].name+(q?.combined?'（合成'+C.items[q.item].name+'）':''));
     });
+    // In the recipe book both ingredients must exist in different slots.
+    // Worn components and draft offers already supply the first ingredient.
+    const first=bag>=0?bag:p?.bag.indexOf(id);
     const pairs=it.parts.length?'':C.parts.map(k=>{
       const combined=C.combine(id,k);
-      const can=p?.bag.some((z,i)=>i!==bag&&z===k);
+      const can=(outsideBag||first>=0)&&p?.bag.some((z,i)=>z===k&&(outsideBag||i!==first));
       return `<div class="${can?'possible':''}">${item(k,25,false)} <em>+</em> ${item(id,25,false)} <em>=</em> ${item(combined,26,false)} <span>${C.items[combined].name}</span>${can?ico('check',16):''}</div>`;
     }).join('');
     return `<div class="tt-head">${item(id,53,false)}<div><h3 style="color:${it.color}">${it.name}</h3>
@@ -145,8 +155,8 @@
       $('shelf').innerHTML=`<div class="title-art"><div class="heading-knot"><i></i>${seal()}<i></i></div>
         <h1><img src="${asset('title.webp')}" alt="绝不认书"></h1><div class="subtitle"><i></i><span>水浒卷</span><i></i></div></div>
         <div class="home-actions">
-        ${mode(s?'续读 · 梁山夜渡':'梁山夜渡','story','quill',s?`第 ${s.round} 回　${C.story.chapters[s.round-1].title}`:'第一章　·　单人剧情',s)}
-        ${mode(g?'继续对局':'八人会武','solo','pvp',g?`${diffNames[g.difficulty]}　·　第 ${C.roundInfo(g.round).label} 回合　${g.players[0].hp} 生命`:'单人对阵七位电脑棋手',g)}
+          ${mode(s?'续读 · 梁山夜渡':'梁山夜渡','story','quill',s?`第 ${s.round} 回　${C.story.chapters[s.round-1].title}`:a.progress.backup.story?'原存档异常 · 可恢复备份':'第一章　·　单人剧情',s)}
+          ${mode(g?'继续对局':'八人会武','solo','pvp',g?`${diffNames[g.difficulty]}　·　第 ${C.roundInfo(g.round).label} 回合　${g.players[0].hp} 生命`:a.progress.backup.solo?'原存档异常 · 可恢复备份':'单人对阵七位电脑棋手',g)}
         ${mode('好友同局','room','people','局域网　·　最多八人',false)}
         <div class="home-links"><button data-act="codex">${ico('book',23)} 好汉图鉴</button><i></i>
         <button data-act="records">${ico('medal',23)} 我的战绩${history.length?`<span>${history.length}</span>`:''}</button></div></div>`;
@@ -188,7 +198,7 @@
         <div class="nodes">${nodes}</div>
         <button class="enemy" data-act="${a.scouting?'return':'opponent'}" data-tip="plain:${a.scouting?'返回本轮对手':'点击查看对手详情'}">
         ${ico(a.scouting?'scout':g.pve?'pve':'pvp',22)}<span>${a.scouting?'侦察 · ':''}${esc(f?.name||'终局')}</span></button>
-        <span id="watch" class="watch"></span></div><div class="timebar"><i id="progress"></i></div>`;
+        <span id="watch" class="watch" ${battle?`data-tip="plain:${C.BattleStrip.overtimeRule}"`:''}></span></div><div class="timebar"><i id="progress"></i></div>`;
     }
     traits(){
       const a=this.a,p=a.p, list=C.bonds(p.board);
@@ -213,6 +223,7 @@
        <div class="item-list">${p.bag.map((id,i)=>`<button draggable="false" class="piece ${a.bagIndex===i?'active':''}" data-tip="bag:${i}" data-act="item" data-n="${i}" aria-label="选择${C.items[id].name}">${item(id,42,false)}</button>`).join('')}
        ${Array.from({length:Math.max(0,4-p.bag.length)},()=>`<i class="piece empty">${ico('spark',14)}</i>`).join('')}</div></div>`;
       if(scroll)$('bag').querySelector('.item-list').scrollTop=scroll;
+      C.Guidance.mark($('bag'));
     }
     players(){
       const a=this.a,g=a.game,showD=a.meter && a.board.tape;
@@ -247,7 +258,8 @@
       };
       $('reserve').innerHTML=`<div class="res-left"><span class="reserve-use" data-tip="plain:备战席可容纳 9 名棋子。拖到商店出售，或选中后按 E。">${ico('people',19)}备战席 <b>${p.bench.filter(Boolean).length}/9</b></span>
         ${selected&&a.canPlan?`<button class="sell-btn" data-act="sell" aria-label="出售选中棋子">出售 ${money(C.price(selected),true)}<kbd>E</kbd></button>`:''}</div>
-        <div class="res-right ${undo?'can-undo':''}">${battle?(a.review?'<span class="review-tag">战报回放</span>':
+        <div class="res-right ${undo?'can-undo':''}">${battle?(a.review?
+          (this.strip?.kills.length?`<button class="deploy" id="slowReview" data-act="strike-watch">${ico('play',19)}<span>慢看此击</span></button>`:'<span class="review-tag">战报回放</span>'):
           `<button class="deploy" data-act="battle-shop">${a.battleShop?ico('chart',19)+' 查看战况':ico('purse',19)+' 查看商店'}</button>`):
           a.scouting?`<button class="deploy" data-act="return">${ico('back',17)} 返回对局</button>`:button+deploy}</div>`;
       $('market').innerHTML=(this.strip?this.strip.markup():`<section class="economy">
@@ -271,9 +283,10 @@
           ${battle?`<div class="playback"><button class="ornate battle-btn" data-act="pause">${ico(a.paused?'play':'pause',22)} ${a.paused?'继续战斗':'暂停'}</button>
           <button class="skip" data-act="skip" data-tip="plain:立即查看本场结算  S">${ico('skip',21)} ${a.review?'战报':'跳过'}</button></div>`:
           `<button class="ornate battle-btn" data-act="${a.scouting?'return':'start'}" ${locked&&!a.scouting?'disabled':''}>${ico(a.scouting?'back':'pvp',28)}<b>${a.scouting?'返回对局':g.net?.waiting?'准备就绪':g.net?'准备开战':'开始战斗'}</b></button>`}
-          <div class="under-btn">${battle?(a.review?'← → 逐秒回看　·　S 战报':'空格 暂停　·　S 跳过'):a.scouting?'正在侦察阵容':g.net?`已准备 ${g.net.ready} / ${g.net.total}`:`<kbd>空格</kbd> 开战`}</div>
+          <div class="under-btn">${C.Guidance.controls(a)}</div>
         </section>`;
       this.strip?.mount();
+      C.Guidance.mark($('reserve'));C.Guidance.mark($('market'));
     }
     reviewPaused(){
       const b=$('market').querySelector('[data-act=pause]'),paused=this.a.paused;
@@ -282,34 +295,7 @@
       b.innerHTML=paused?ico('play',22)+' 继续战斗':ico('pause',22)+' 暂停';
     }
 
-    hint(){
-      const a=this.a,g=a.game,p=a.p,sel=C.unitAt(p,a.selected);
-      let msg='',label='',type='quill';
-      if(g.net?.waiting){label='等候';type='time';msg=esc(g.net.note||'等待其他棋手');}
-      else if(a.scouting){label='侦察中';msg='上半场展示'+esc(a.foe.name)+'的阵容';type='scout';}
-      else if(a.canPlan) {
-        if(a.bagIndex>=0){
-          const it=C.items[p.bag[a.bagIndex]];
-          label=it.name;type='bag';msg='选择己方棋子装备'+(it.parts.length?'':'，或点另一件散件合成');
-        }else if(sel) {
-          const h=C.heroes[sel.id];
-          label=h.title+' · '+h.name;type=h.role;
-          msg='点目标格换位　右键查看详情';
-        }else if(a.settings.guidance){
-          const n=C.owned(p,'oak');
-          if(g.round===1&&n<3&&p.shop.filter(k=>k==='oak').length>=3-n){label='升星';msg='再招 '+(3-n)+' 名鲁智深，自动合成二星';type='star';}
-          else if(g.round===1&&p.bag.length>0){label='装备';msg=p.board.some(u=>u?.id==='arrow')?'试试把左下角的装备拖给杨志':'从左下角拖一件装备给好汉';type='bag';}
-          else if(count(p)<p.level && p.bench.some(Boolean)){label='可上阵';msg='从备战席拖入棋盘，或按 Q 自动补位';type='people';}
-          else if(g.round===1){label='准备就绪';msg='拖动棋子布阵，按空格开始战斗';type='check';}
-          else if(g.round===2){label='羁绊';msg='同一羁绊需上阵不同的好汉才能生效';type='stack';}
-          else if(g.round===3){label='利息';msg='结算时每留 10 金币，额外获得 1 金币';type='coin';}
-          else if(g.round>=22){label='决胜';msg='本回合起落败即淘汰';type='crown';}
-        }
-      }
-      $('hint').hidden=!msg;
-      $('hint').innerHTML=msg?`<div class="hint-bar">${ico(type,16)} <b>${label}</b><span>${msg}</span>
-        ${g.net?.waiting?'':(sel||a.bagIndex>=0||a.scouting)?`<button data-act="cancel" aria-label="取消">${ico('close',15)}</button>`:`<button data-act="hideHints" data-tip="plain:关闭新手提示，可在设置重新开启" aria-label="关闭新手提示">${ico('close',15)}</button>`}</div>`:'';
-    }
+    hint(){C.Guidance.render(this.a);}
     live(force=false) {
       const a=this.a,b=a.board,tape=b.tape;
       if(!a.inMatch)return;
@@ -319,11 +305,21 @@
         const u=tape.units.get(this.tipKey.slice(8));
         if(!u)this.clearTip();
         else {
-          const numbers=[Math.round(u.hp),Math.round(u.mana),u.stats.damage,u.stats.kills,u.stats.casts].join('/');
+          const numbers=[u.hp,u.mana,u.shield,u.stats.damage,u.stats.kills,u.stats.casts].join('/');
           if(numbers!==this.tipNumbers){
             this.tipNumbers=numbers;
             $('info').innerHTML=this.tooltip(this.tipKey);
           }
+        }
+      }
+      // A local dialog freezes single player, but a room can keep playing.
+      const panel=a.pages?.current;
+      if(tape&&a.game.net&&panel?.type==='unit'&&panel.live){
+        const u=tape.units.get(panel.unit.uid);
+        if(u&&(panel.hp!==u.hp||panel.mana!==u.mana||panel.shield!==u.shield)){
+          const now=vitals(u);
+          for(const node of $('page').querySelectorAll('[data-vital]'))node.textContent=now[node.dataset.vital];
+          panel.hp=u.hp;panel.mana=u.mana;panel.shield=u.shield;
         }
       }
       const sec=combat?Math.floor(tape.time):Math.ceil(a.left);
@@ -399,15 +395,19 @@
           if(a.bagIndex>=0 && i<100){
             return wearCard(p,a.bagIndex,i);
           }
-          return statCard(unit,owner,null,i<100?`<div class="tt-bottom">出售 ${money(C.price(unit),true)}　<kbd>E</kbd>　右键查看详情</div>`:'');
+          return statCard(unit,owner,null,i<100&&a.canPlan?`<div class="tt-bottom">出售 ${money(C.price(unit),true)}　<kbd>E</kbd>　右键查看详情</div>`:'');
         }
         case 'fighter': {
           const unit=a.board.tape?.units.get(k);
           if(!unit)return '';
           const side=unit.side?a.foe:p;
-          return statCard(unit,side,unit,`<div class="tt-bottom">伤害 ${unit.stats.damage}　击败 ${unit.stats.kills}　施法 ${unit.stats.casts}</div>`);
+          return statCard(unit,side,unit,`<div class="tt-bottom" data-combat-totals>伤害 ${unit.stats.damage}　击败 ${unit.stats.kills}　施法 ${unit.stats.casts}</div>`);
         }
-        case 'trait':return traitCard(k,p);
+        case 'trait':return traitCard(k,z===undefined?p:z==='pve'?g.pve:g.players[j]);
+        case 'roster':{
+          const owner=k==='pve'?g.pve:g.players[i];
+          return statCard(owner?.board[j],owner);
+        }
         case 'augment':return augCard(C.augments[k]);
         case 'bag': {
           if(a.bagIndex>=0&&a.bagIndex!==i) {
@@ -415,7 +415,11 @@
           }
           return itemCard(p.bag[i],p,i);
         }
-        case 'item':return itemCard(k,p);
+        case 'item':{
+          if(z==='opponent')return itemCard(k);
+          const panel=a.pages?.current;
+          return itemCard(k,p,-1,panel?.type==='player'||(!panel&&g?.phase==='draft'));
+        }
         case 'scout':{
           const x=g.players[i];
           return `<h3>${face(x,42)} ${esc(x.name)}　<small>${x.level} 级　${money(x.gold,true)}</small></h3>

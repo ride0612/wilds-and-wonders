@@ -210,18 +210,33 @@ async function main() {
           gear=true;
           await shot('overflow');
           const list=page.locator('.item-list');
-          const scroll=()=>list.evaluate(el=>({top:el.scrollTop,max:el.scrollHeight-el.clientHeight}));
+          // Narrow boards have three columns while desktop boards have four.
+          // Bounding boxes exist even for clipped items. Start on a real
+          // second-row button and require a previously hidden item to be hit.
+          const scroll=()=>list.evaluate(el=>{
+            const visible=[];
+            for(const node of el.querySelectorAll('button')){
+              const r=node.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+              if(node.contains(document.elementFromPoint(x,y)))visible.push({index:+node.dataset.n,x,y});
+            }
+            return {top:el.scrollTop,max:el.scrollHeight-el.clientHeight,visible};
+          });
           const before=await scroll();
-          const a=await center(select('item',6));
+          const a=before.visible.at(-2);
+          assert(a&&a.y>before.visible[0].y&&before.max>0,'at least two visible rows plus overflow');
           const afterPoint={x:a.x,y:a.y-60};
           const hash=await frozen();
           await drag(a,afterPoint,true);await wait(300);
           const touch=await scroll();
+          await list.evaluate(el=>el.scrollTop=0);
+          assert.equal((await scroll()).top,0,'test the wheel independently from touch');
           await page.mouse.move(a.x,a.y);await page.mouse.wheel(0,140);await wait(300);
           const mouse=await scroll();
           report.bagScroll={before,touch,mouse,unchanged:hash===await frozen(),message:await page.locator('#toast').innerText()};
-          await verify(touch.top>before.top,'touch swipe from item reaches third row',report.bagScroll);
-          await verify(mouse.top>before.top,'mouse wheel reaches third row',report.bagScroll);
+          const deeper=s=>s.top>before.top&&s.visible.at(-1)?.index>before.visible.at(-1).index;
+          await verify(deeper(touch),'touch swipe from item reaches third row',report.bagScroll);
+          await verify(deeper(mouse),'mouse wheel reaches third row',report.bagScroll);
+          await verify(report.bagScroll.unchanged,'scrolling must not equip, combine or consume anything',report.bagScroll);
           await shot('overflow-scroll');
           break;
         }
@@ -308,9 +323,10 @@ async function main() {
     await shot('battle-tip');
     const readTip=()=>page.evaluate(uid=>{
       const a=Folio.app, u=a.board.tape.units.get(uid), el=document.querySelector('#info');
-      return {time:a.board.tape.time,uid,tip:a.hud.tipKey,hidden:el.hidden,damage:u.stats.damage,hp:u.hp,
-        mana:u.mana,shown:el.querySelector('.tt-bottom')?.innerText,
-        chips:[...el.querySelectorAll('.stat-grid b')].map(b=>b.innerText)};
+      return {time:a.board.tape.time,uid,tip:a.hud.tipKey,hidden:el.hidden,damage:u.stats.damage,
+        hp:u.hp+'/'+u.maxHp,mana:u.mana+'/'+u.maxMana,shield:u.shield,
+        shown:el.querySelector('[data-combat-totals]')?.innerText,
+        vitals:Object.fromEntries([...el.querySelectorAll('[data-vital]')].map(v=>[v.dataset.vital,v.innerText]))};
     },uid);
     const prior=await readTip();
     await key('Space');
@@ -319,8 +335,9 @@ async function main() {
     const now=await readTip();
     report.hover={prior,now};
     await verify(!now.hidden && now.tip==='fighter:'+uid &&
-      (Number(now.shown?.match(/伤害\s*(\d+)/)?.[1])===now.damage&&now.chips[0]?.startsWith(now.hp+'/')&&now.chips[5]?.startsWith(now.mana+'/')),
-      'holding pointer while damage and mana change',{prior,now});
+      Number(now.shown?.match(/伤害\s*(\d+)/)?.[1])===now.damage &&
+      now.vitals.hp===now.hp&&now.vitals.mana===now.mana&&now.vitals.shield===String(now.shield),
+      'held fighter tooltip tracks damage, HP, mana and remaining shield',{prior,now});
     await page.mouse.move(1,1);
     await tip(await body(null,uid),/击败.*施法/,'hover again refreshes values');
     report.hover.returned=await readTip();

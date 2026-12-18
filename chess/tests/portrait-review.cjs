@@ -1,4 +1,5 @@
 'use strict';
+const fixture=require('./three-v-three.cjs');
 // A developer-only, isolated visual check. Run from the project root with
 // node chess/tests/portrait-review.cjs [path-to-offline-html] [--frames].
 // A fresh, offline browser context has no access to the player's profile.
@@ -27,20 +28,11 @@ fs.mkdirSync(out,{recursive:true});
     const frame=f=>page.screenshot({type:'jpeg',quality:96,path:path.join(out,'frame-'+String(f).padStart(4,'0')+'.jpg')});
     await page.goto(pathToFileURL(source).href);
     await page.waitForSelector('#splash',{state:'hidden'});
-    const checkpoint=await page.evaluate(()=>{
-      const C=Folio,a=C.app,g=C.newCampaign({seed:20261218}),p=g.players[0],e=g.pve;
-      g.phase='prepare';g.campaign.scene=null;
-      p.board.fill(null);e.board.fill(null);p.bench.fill(null);
-      p.shop=['wolf','moon','oak','sage','thorn'];p.gold=19;p.level=e.level=6;
-      for(const [player,team] of [[p,[['wolf',9],['warden',11],['moon',24]]],[e,[['oak',12],['thorn',8],['sage',22]]]]){
-        for(const [id,n] of team)player.board[n]={uid:(player===p?'A':'B')+n,id,star:2,items:[]};
-      }
-      a.setting('muted',true);a.setting('seconds',0);a.setting('quality','high');
-      // A fixture must never be persisted, even in the temporary profile.
-      a.save=()=>{};a.enter(g);a.hud.clearTip();
-      document.getElementById('toast').replaceChildren();
-      return {g,seed:20261218};
+    await page.evaluate(()=>{
+      const a=Folio.app;
+      a.setting('muted',true);a.setting('timed',false);a.setting('quality','high');
     });
+    const checkpoint=await page.evaluate(fixture.setup);
     fs.writeFileSync(path.join(out,'checkpoint.json'),JSON.stringify(checkpoint));
     await settle();await page.waitForTimeout(520);
     await shot('plan');
@@ -90,15 +82,9 @@ fs.mkdirSync(out,{recursive:true});
         Folio.app.pages.close();
       });
     }
-    const replay=await page.evaluate(({g,seed})=>{
-      const C=Folio,a=C.app;
-      if(!a.board.active3D())throw Error('Expected a live WebGL board');
-      const fight=({players,pve})=>C.fight(players[0],pve,seed,true);
-      const original=fight(a.game),check=fight(structuredClone(g));
-      if(JSON.stringify(original)!==JSON.stringify(check))throw Error('Restored battle differs');
-      a.game.replay=original;a.game.phase='combat';a.replay();a.seekReview(0);a.hud.live(true);
-      return original;
-    },checkpoint);
+    const {replay,models}=await page.evaluate(fixture.finish,checkpoint);
+    assert(models,'Expected a live WebGL board');
+    await page.evaluate(()=>{const a=Folio.app;a.replay();a.seekReview(0);a.hud.live(true);});
     const first=replay.events.find(e=>e.type==='death');
     const hit=replay.events.findLast(e=>e.type==='damage'&&e.uid===first.uid&&e.t===first.t);
     const cast=replay.events.findLast(e=>e.type==='cast'&&e.uid===hit.source&&e.target===first.uid&&e.t<first.t);
@@ -123,7 +109,34 @@ fs.mkdirSync(out,{recursive:true});
       assert.equal(await page.locator('.side-0 .squad-top span').innerText(),(t<first.t?'3':'2')+' / 3');
       await shot('battle-'+t.toFixed(2));
     }
-    if(movie)for(let f=0;f<216;f++){await seek(f/24);await frame(312+f)}
+    if(movie){
+      // Drive the actual player at a fixed 24 ticks per second. Only take
+      // control of the main loop, leaving the browser free to paint.
+      await page.evaluate(()=>{
+        const raf=requestAnimationFrame.bind(window);
+        window.requestAnimationFrame=fn=>fn===Folio.app.loop?0:raf(fn);
+      });
+      await settle();
+      const run=async(start,length)=>{
+        await page.evaluate(()=>{Folio.app.frame=0;});
+        for(let f=0;f<length;f++){
+          await page.evaluate(t=>Folio.app.loop(t),f*1000/24);
+          await frame(start+f);
+        }
+      };
+      await seek(5.5);await page.evaluate(()=>Folio.app.pause());
+      await run(312,72);
+      await page.evaluate(()=>Folio.app.finish());
+      await settle();await page.waitForTimeout(300);await shot('strike-report');
+      await frame(384);
+      for(let f=385;f<432;f++)
+        fs.copyFileSync(path.join(out,'frame-0384.jpg'),path.join(out,'frame-0'+f+'.jpg'));
+      await page.locator('#strikeCard .strike-watch').click();
+      await page.mouse.move(1,1);
+      await run(432,96);
+      assert.equal(await page.evaluate(()=>Folio.app.paused),true);
+      assert.equal(await page.evaluate(()=>Folio.app.board.tape.time),7.55+.62);
+    }
     await seek(0);
     assert.equal(await page.locator('.side-0 .squad-top span').innerText(),'3 / 3');
     assert.equal(await page.evaluate(()=>localStorage.getItem('bushufu.shuihu.v1.story')),null);

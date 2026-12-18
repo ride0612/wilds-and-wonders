@@ -47,6 +47,30 @@
   const bowIds=['arrow','rime'];
   const bank = new Map();
 
+  // Each board owns a small LRU of *idle* mesh data. A scout changing
+  // opponents can reuse the triangles, never the skeleton, material or pose.
+  // The limit counts vertex and index arrays. Exhibits and exports bypass it.
+  F.BoardMeshes=class BoardMeshes {
+    constructor(limit=6*1024*1024){
+      this.live=new Map();this.idle=new Map();this.limit=limit;this.bytes=0;
+    }
+    take(key){
+      const entry=this.idle.get(key);
+      if(entry){this.idle.delete(key);this.bytes-=entry.bytes;}
+      return entry;
+    }
+    keep(key,entry){
+      const g=entry.g;
+      entry.bytes??=Object.values(g.attributes).reduce((sum,a)=>sum+a.array.byteLength,g.index.array.byteLength);
+      this.idle.set(key,entry);this.bytes+=entry.bytes;
+      while(this.bytes>this.limit)this.take(this.idle.keys().next().value).g.dispose();
+    }
+    clear(){
+      for(const entry of this.idle.values())entry.g.dispose();
+      this.idle.clear();this.bytes=0;
+    }
+  };
+
   // Metallic highlights and emissive inlays share a single vertex channel.
   function pigment(rgb, gloss=0, light=0) {
     const c = typeof rgb==='number' || typeof rgb==='string' ? new T.Color(rgb) : rgb;
@@ -2407,13 +2431,15 @@
     };
   }
 
-  F.figure=function figure(id,{detail=false}={}){
+  F.figure=function figure(id,{detail=false,pool=null}={}){
     if(!Object.hasOwn(palettes,id)) throw new RangeError('Unknown Folio figure '+id);
     const key=detail?id+'/exhibit':id;
-    let entry=bank.get(key);
+    if(detail)pool=null;
+    const live=pool?.live||bank;
+    let entry=live.get(key);
     if(!entry){
-      entry=sculpt(id,detail);
-      bank.set(key,entry);
+      entry=pool?.take(key)||sculpt(id,detail);
+      live.set(key,entry);
     }
     entry.users++;
     const root=new T.Group(), mesh=new T.SkinnedMesh(entry.g,enamelMaterial());
@@ -2452,8 +2478,9 @@
       rig.dispose();
       mesh.material.dispose();
       if(--entry.users===0){
-        entry.g.dispose();
-        bank.delete(key);
+        live.delete(key);
+        if(pool)pool.keep(key,entry);
+        else entry.g.dispose();
       }
     }};
   };

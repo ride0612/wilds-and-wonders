@@ -49,6 +49,13 @@
     const saved=load({[id]:{at,gender:c.gender,choices:c.choices}});
     Object.assign(app.profile.journal,saved);
   }
+  // Both the printed log and the illustrated reader use the saved route,
+  // even if the player has started a new run with a different protagonist.
+  function route(app,id){
+    const note=app.profile.journal[id];
+    if(!note||!companions.includes(id))return null;
+    return {round:12,phase:'end',campaign:{...note,cursor:0,scene:null}};
+  }
   function bar(notes){
     const ids=Object.keys(notes);
     if(!ids.length)return '';
@@ -73,7 +80,7 @@
     if(c.type==='painting')return `<button class="full-art" data-act="dismiss" aria-label="返回手记"><img src="${src}" alt="${letter.title}"></button>`;
     if(c.type==='memories'){
       const page=c.index??12;
-      const g={round:12,phase:'end',campaign:{...note,cursor:0,scene:null}};
+      const g=route(app,id);
       return `<div class="revisit">
         <nav>${[...C.story.chapters,{title:name+'同行'}].map((ch,j)=>
           `<button data-act="memory" data-n="${j}" aria-pressed="${j===page}"><b>${j===12?'终':String(j+1).padStart(2,'0')}</b>${ch.title}</button>`).join('')}</nav>
@@ -96,5 +103,5 @@
         ${marginLink(app,id)}
         <button class="ornate" data-act="memories" data-k="${id}">${ico('book',20)} 重读这一程</button></div>`;
   }
-  C.Journal={load,remember,bar,show,marginLink};
+  C.Journal={load,remember,bar,show,marginLink,route};
 })(globalThis.Folio);

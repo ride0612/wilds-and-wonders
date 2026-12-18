@@ -4,9 +4,9 @@
   const {$,esc,ico,asset,picture,item,cost,stars,iconBtn,colors,diffNames,plate,seal,face,
     money,buildRoster,rankOrder,traitCard,itemCard,statCard,prestige,statTypes}=C.V;
   const titles={settings:'设置',guide:'玩法指南',new:'选择行程',codex:'好汉图鉴',records:'我的战绩',perks:'阵中奇策',
-    journal:'归航手记',memories:'重读 · 梁山夜渡',painting:'归航留影',margins:'渡口拾遗',
+    journal:'归航手记',memories:'重读 · 梁山夜渡',painting:'归航留影',margins:'渡口拾遗',revisit:'重温画面',
     traits:'阵容羁绊',recipes:'装备合成',unit:'好汉详情',player:'阵容一览',rounds:'对局进程',result:'战报',end:'终局',
-    room:'好友同局',leave:'离开好友房',log:'前文回顾',turns:'造型三视图',model:'实机棋子',compare:'造型对照',chapter:'本章回目'};
+    room:'好友同局',leave:'离开好友房',conflict:'另一窗口已更新存档',log:'前文回顾',turns:'造型三视图',model:'实机棋子',compare:'造型对照',chapter:'本章回目'};
   const tabs={codex:'好汉',traits:'羁绊',recipes:'装备',perks:'强化'};
   const types={story:'梁山夜渡',solo:'八人会武',room:'好友同局'};
   const diffs={
@@ -23,6 +23,7 @@
       this.gallery=new C.Gallery(a);
     }
     close(){
+      if(this.current?.type==='revisit')this.a.story.leaveRevisit(this.current);
       // Leave the live story cursor, auto timer and board selection as they
       // were. Only the little counter under the modal can have changed.
       if(this.a.game?.campaign){
@@ -39,6 +40,7 @@
     }
     back(){
       const cur=this.current;if(!cur)return;
+      if(cur.type==='revisit'&&this.stack.length)this.a.story.leaveRevisit(cur);
       if(['room','leave'].includes(cur.type)&&this.a.room.dismiss(cur.type))return;
       if(this.stack.length){this.current=this.stack.pop();this.repaint();return;}
       if(['end','result'].includes(cur.type))return;
@@ -63,7 +65,8 @@
       }
       if(type==='new'){
         title=c.mode==='story'?'第一章　梁山夜渡':'八人会武';body=this.newGame(c);
-      }else if(type==='guide')body=this.guide();
+      }else if(type==='conflict')body=this.conflict(c);
+      else if(type==='guide')body=this.guide();
       else if(type==='settings')body=this.settings();
       else if(type==='codex')body=this.gallery.index(c);
       else if(['model','turns','compare'].includes(type)){
@@ -73,6 +76,7 @@
       else if(type==='perks')body=this.perks();
       else if(type==='records')body=this.records();
       else if(type==='margins')body=C.Margins.show(a,c);
+      else if(type==='revisit')body=a.story.revisit(c);
       else if(['journal','memories','painting'].includes(type))body=C.Journal.show(a,c);
       else if(type==='unit')body=this.unit(c);
       else if(type==='player')body=this.player(c.id);
@@ -89,11 +93,13 @@
       panel.hidden=false;page.focus({preventScroll:true});
       page.querySelector('.page-body').scrollTop=0;
       const sc=page.querySelector('.retain-scroll');if(sc)sc.scrollTop=type==='log'?sc.scrollHeight:type==='memories'?0:prev;
+      if(sc&&c.returnTop!=null){sc.scrollTop=c.returnTop;delete c.returnTop;}
       if(type==='model')this.gallery.mount(c);
       if(type==='room')page.querySelector('input:enabled')?.focus();
     }
     frame(now,dt){
       if(this.current?.type==='model')this.gallery.frame(now*.001,dt);
+      if(this.current?.type==='revisit')this.a.story.revisitFrame(this.current,dt);
     }
     cycle(step){
       if(this.current?.type==='memories'){
@@ -141,12 +147,41 @@
         case 'spy':this.close();a.scout(n);break;
         case 'report-side':c.side=n;set();break;
         case 'report-stat':c.stat=id;set();break;
+        case 'report-strike':{
+          const kills=C.BattleStrip.defeats(a.board.tape);
+          if(!kills[n])break;
+          c.strike=n;
+          const card=$('strikeCard');
+          if(card){
+            const keyboard=b?.matches(':focus-visible');
+            card.outerHTML=this.strike(kills,n);
+            if(keyboard)$('strikeCard').querySelector('[data-dir="'+b.dataset.dir+'"]')?.focus({preventScroll:true});
+          }
+          break;
+        }
         case 'chapter':this.open('chapter');break;
         case 'to-home':this.close();a.home();break;
       }
     }
+    checkpoint(g){
+      const phases={story:'剧情',prepare:'备战',augment:'奇策',draft:'选将',combat:'交战',result:'战报'};
+      const sub=g.campaign?.scene;
+      const scene={intro:'战前',outro:'战后',ending:'尾声'}[sub];
+      const where=g.phase==='story'?(scene||'剧情')+' 第 '+(g.campaign.cursor+1)+' 句':phases[g.phase];
+      return '第 '+g.round+' 回 · '+where+' · '+g.players[0].gold+' 金';
+    }
+    conflict(c){
+      const other=c.newer?this.checkpoint(c.newer):c.raw==null?'没有进行中的对局':'存档无法读取';
+      return `<div class="slot-compare">
+        <p>《${types[c.mode]}》的本机进度已经变化。本次操作尚未执行。</p>
+        <div><b>本机存档</b><span>${esc(other)}</span></div>
+        <div><b>当前窗口</b><span>${esc(this.checkpoint(this.a.game))}</span></div>
+        <p>回大厅可查看本机存档。选择覆盖将用当前窗口的进度替换它。</p>
+        <div class="page-end">${action('slot-keep','用当前进度覆盖')+action('slot-lobby','保留本机存档，回大厅','ornate')}</div></div>`;
+    }
     newGame(c){
       const a=this.a,story=c.mode==='story',old=a.slots[c.mode],replace=old||a.corrupt.includes(c.mode);
+      const backup=a.progress.backup[c.mode];
       c.diff=c.diff||a.settings.difficulty;c.gender=c.gender||'female';
       return `<div class="new-game">
         ${story?`<p class="intro-copy">临江市的旧书店还差最后一道锁。门外的人喊着你的小名，门里却站着另一个他。</p>
@@ -157,8 +192,10 @@
         <div class="choose-diff">${Object.entries(diffNames).map(([k,v])=>action('difficulty',v,k===c.diff?'active':'',`data-k="${k}" aria-pressed="${k===c.diff}"`)).join('')}</div>
         <p class="subtext">${diffs[c.mode][c.diff]}</p>
         <div class="notice ${replace?'warning':''}">${ico(replace?'refresh':'save',18)}
-        ${replace?'开始后将覆盖'+types[c.mode]+'的原有进度。':'进度自动保存在本机。剧情和会武各有一份存档。'}</div>
-        <div class="page-end">${action('go',ico(story?'book':'pvp',24)+(replace?'确认重新开始':story?'翻开第一页':'进入棋盘'),'ornate')}</div></div>`;
+        ${backup?'原存档无法读取。备份在'+esc(this.checkpoint(backup))+'，恢复或重开将覆盖原档。':
+          replace?(old?'':'原存档无法读取。')+'重新开始将覆盖'+types[c.mode]+'的进度。':'进度自动保存在本机。剧情和会武各有一份存档。'}</div>
+        <div class="page-end">${action('go',ico(story?'book':'pvp',24)+(replace?'确认重新开始':story?'翻开第一页':'进入棋盘'),backup?'alt':'ornate')}
+          ${backup?action('slot-recover',ico('undo',22)+' 恢复备份','ornate',`data-k="${c.mode}"`):''}</div></div>`;
     }
     settings(){
       const a=this.a,s=a.settings,net=a.game?.net;
@@ -255,10 +292,10 @@
       const bonds=C.bonds(p.board).filter(v=>v.tier);
       return `<div class="player-heading">${face(p,74)}<div><h2>${esc(p.name)} <small>${pv?(g.campaign&&g.round===4?'梁山切磋':'寂蚀伪身'):p.rank?prestige(p.rank):p.level+' 级'}</small></h2>
         <p>${pv?g.campaign?esc(C.story.chapters[g.round-1].objective):'击败它们可多得一件装备散件。':p.wins+' 胜 '+p.losses+' 负　'+ico('health',17)+' '+p.hp+'　'+money(p.gold,true)}</p></div></div>
-        <div class="scout-bonds">${bonds.map(b=>`<span data-tip="trait:${b.id}">${ico(b.id)} ${b.count} ${C.traitNames[b.id]}</span>`).join('')||'暂无激活羁绊'}</div>
-        <div class="scout-units">${p.board.filter(Boolean).map(u=>`<button data-act="tab-hero" data-k="${u.id}">${picture(u.id)}
+        <div class="scout-bonds">${bonds.map(b=>`<span data-tip="trait:${b.id}:${id}">${ico(b.id)} ${b.count} ${C.traitNames[b.id]}</span>`).join('')||'暂无激活羁绊'}</div>
+        <div class="scout-units">${p.board.map((u,slot)=>!u?'':`<button data-act="tab-hero" data-k="${u.id}" data-tip="roster:${id}:${slot}">${picture(u.id)}
         <div><span>${u.boss?'首领 · ':''}${C.heroes[u.id].name} ${stars(u.star,14)}</span>
-        <div>${u.items.map(k=>item(k,23)).join('')}</div></div></button>`).join('')}</div>
+        <div>${u.items.map(k=>me?item(k,23):`<span data-tip="item:${k}:opponent">${item(k,23,false)}</span>`).join('')}</div></div></button>`).join('')}</div>
         ${p.augments.length?`<div class="scout-bonds">${p.augments.map(k=>`<span data-tip="augment:${k}">${ico(k)} ${C.augments[k].name}</span>`).join('')}</div>`:''}
         <div class="page-end">${!pv&&!me&&g.phase==='prepare'&&!g.net?.waiting?action('spy',a.scoutId===id?'返回我的棋盘':'侦察站位','ornate',`data-n="${id}"`):action('dismiss','返回','ornate')}</div>`;
     }
@@ -309,17 +346,39 @@
     }
     result(tab){this.open('result',tab||{side:0,stat:'damage'});}
     end(){this.open('end');}
+    strike(kills,n=0){
+      if(!kills.length)return '';
+      const m=kills[n]||kills[0],i=m.index,len=kills.length;
+      const face=(id,side)=>`<span class="strike-face side-${side}">${picture(id)}<span>
+        <small>${side?'敌方':'我方'}</small><b>${C.heroes[id].name}</b></span></span>`;
+      const step=d=>len<2?'':action('report-strike',ico(d<0?'back':'next',20),'strike-arrow',
+        `data-n="${(i+d+len)%len}" data-dir="${d}" aria-label="${d<0?'上':'下'}一次击败"`);
+      const details=m.amount?`${m.crit?'暴击 ':''}${m.amount} 伤害${m.blocked?'（含护盾 '+m.blocked+'）':''}`:'';
+      return `<div id="strikeCard">
+        <div class="strike-switch">${step(-1)}<span><b>${i===0?'首次击败':i===len-1?'最后一击':'击败时刻'}</b><small>${i+1} / ${len}</small></span>${step(1)}</div>
+        <div class="strike-detail" aria-live="polite">
+          ${face(m.heroId,m.side)}
+          <span class="strike-blow"><b>${m.via||'命中'} ${ico('arrow',18)}</b><small>${details}</small></span>
+          ${face(m.targetId,1-m.side)}
+        </div>
+        ${action('strike-watch',ico('play',19)+'<span>半速回看<small>命中于 '+m.t.toFixed(2)+' 秒</small></span>','strike-watch',
+          `data-n="${i}" aria-label="半速回看 ${m.t.toFixed(2)} 秒，${m.line}"`)}
+      </div>`;
+    }
     report(){
       const a=this.a,g=a.game,t=a.board.tape,r=g.result,p=a.p,c=this.current;
       const rows=t.list.filter(u=>u.side===c.side).sort((x,y)=>y.stats[c.stat]-x.stats[c.stat]);
       const max=Math.max(...rows.map(u=>u.stats[c.stat]),1);
       const next=g.net?.waiting?'等候其他棋手':g.campaign?r.win?'继续剧情':'重整再战':g.rank?'查看名次':'下一回合';
       const showName=id=>id==='pve'?g.pve?.name||'伪身':id===0?'我':g.players[id]?.name||'对手';
-      const matchups=(g.pairs||[]).filter(q=>!q.ghost||q.a===0).slice(0,5);
+      // PvE has one row per participant, in random order. The snapshot
+      // always puts this player's real duel on the left, also on a LAN.
+      const matchups=(g.pairs||[]).filter(q=>!q.ghost||q.a===0)
+        .sort((x,y)=>Number(y.a===0)-Number(x.a===0));
       const reward=`<div class="report-rewards">${money(r.income)}<span>${ico('xp',20)} +${r.xp} 经验</span>${r.loot.map(id=>item(id,37)).join('')}</div>`;
       const col=g.campaign?`<div class="objective"><b>${esc(C.story.chapters[g.round-1].title)}</b>
           <p>${r.win?esc(C.story.chapters[g.round-1].objective):'保留好汉和装备，重新整队后再战。下次敌人将更弱，金币已补至至少 8 金。'}</p></div>`:
-        `<div class="duels">${matchups.map(q=>`<div>
+          `<div class="duels ${matchups.length>5?'duels-full':''}">${matchups.map(q=>`<div class="${q.a===0?'mine':''}">
           <span class="${q.winner===0?'win':''}">${esc(showName(q.a))}</span><strong>${q.winner===-1?'平':q.winner===0?'胜':'负'}</strong>
           <span class="${q.winner===1?'win':''}">${esc(showName(q.b))}${q.ghost?' · 镜像':''}</span></div>`).join('')}</div>`;
       return `<div class="report ${r.win?'won':'lost'}">
@@ -336,6 +395,7 @@
           <div class="score-rows">${rows.map(u=>`<div data-tip="fighter:${u.uid}">${picture(u.id)}
             <b>${C.heroes[u.id].name}</b>${stars(u.star,13)}<div><i style="width:${C.V.meter(u.stats[c.stat]/max)};background:${C.heroes[u.id].color}"></i></div>
             <strong>${Math.round(u.stats[c.stat])}</strong></div>`).join('')}</div></section></div>
+        ${this.strike(C.BattleStrip.defeats(t),c.strike)}
         <div class="page-end">${action('replay',ico('refresh',20)+' 回放') }
         ${action('next',next+ico('next',17),'ornate',g.net?.waiting?'disabled':'')}
         ${g.net?'<span class="net-clock"></span>':''}</div></div>`;

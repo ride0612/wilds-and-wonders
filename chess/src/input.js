@@ -218,6 +218,7 @@
         return;
       }
       if(pages.current?.type==='margins'&&C.Margins.key(a,e))return;
+      if(pages.current?.type==='revisit'&&a.story.revisitKey(e))return;
       const seeking=e.target.id==='replaySeek'&&a.review&&!pages.current;
       if(e.target.matches('input,textarea,select')&&!seeking){
         if(k==='enter'&&pages.current?.type==='room')a.room.action('room-join');

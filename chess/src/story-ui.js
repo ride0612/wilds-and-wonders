@@ -41,6 +41,75 @@
       return `<i style="top:${m*92}%;left:${r*100}%;animation-delay:-${i*1.78}s;animation-duration:${(k==='snow'?2:4)+r*6}s;--size:${1+i%5}px"></i>`;
     }).join('')}</div>`;
   }
+  // Live playback and the archive share scenery, portraits, timing and sound.
+  // A row in the archive ends at the furthest line the player has reached.
+  function sceneFrame(c,r,part,script,index,review){
+    const ch=C.story.chapters[r-1],step=script[index],bg=landscape(ch.bg,script,index);
+    const choice=!!step.options&&!review,picked=step.options&&review?answer(step,{campaign:c}):null;
+    const speaker=step.options?'n':step[0];
+    const text=step.options?step.prompt+(review?'　'+(picked?.text||'尚未选择'):''):step[1];
+    const ending=part==='ending',id=c.choices.companion,cameo=ending&&keepsakes[id]?.includes(index);
+    const person=cameo?'n':speaker==='me'?c.gender:speaker;
+    const panel=cameo?asset('epilogue/'+id+'.webp'):path(bg);
+    const title=ending?'尾声　·　'+name(id)+'同行':'第'+cn[r]+'回　'+ch.title;
+    const location=cameo&&id==='moon'?'临江市 · 研究所车场':bg===ch.bg?ch.location:locations[bg];
+    const label=step.options?(picked?'我的抉择':'抉择'):location;
+    const duration=1.65+[...text].length*.144;
+    return {bg,panel,location,title,person,speaker,label,text,duration,choice,ending};
+  }
+  function soundCue(state,bg,audio){
+    audio.sfx(amb[bg]||'paper');
+    state.signal=bg==='signal'?{wait:1.12,remaining:2}:null;
+  }
+  function playSignal(state,dt,audio){
+    // The first two calls are complete. Stop scheduling as soon as this
+    // viewer leaves the bridge, even if another viewer is still paused there.
+    if(state.signal&&(state.signal.wait-=dt)<=0){
+      state.signal.wait=1.12;
+      audio.sfx(--state.signal.remaining?'bamboo':'bamboo-cut');
+      if(!state.signal.remaining)state.signal=null;
+    }
+  }
+  function paint(state,{bg,panel,person},audio,art,actor){
+    if(panel!==state.lastBG){
+      state.lastBG=panel;
+      const src=`url("${panel}")`;
+      if(art.id==='scene-art')document.documentElement.style.setProperty('--background',src);
+      art.innerHTML=`<div class="scene-wash" style="background-image:${src.replaceAll('"',"'")}"></div>${motes(bg)}<div class="scene-shade"></div>`;
+      soundCue(state,bg,audio);
+    }
+    if(state.person!==person){
+      state.person=person;
+      const hero=C.heroes[person];
+      const src=hero?asset('speakers/'+person+'.webp'):path(person);
+      actor.innerHTML=person==='n'?'':`<img alt="" class="talker ${hero?'ancient':'modern'}" src="${src}">`;
+      const img=actor.querySelector('img');
+      if(img&&hero)img.addEventListener('error',()=>{img.className='talker cameo';img.src=heroSrc(person);},{once:true});
+    }
+  }
+  function dialogue({speaker,person,text,label},nextLabel,progress,review,archive=false){
+    const id=archive?'archive-speech':'speech';
+    return `<button class="line-panel ${person==='n'?'narrative':''}" data-act="${archive?'read-revisit-next':'read-next'}" aria-label="${nextLabel}" aria-describedby="${id}">
+        <div class="read-text"><div class="line-name">${ico('quill',20)}
+        ${speaker==='n'?`<b>${esc(label)}</b>`:`<b>${name(speaker)}</b> <span>${C.heroes[speaker]?.title||({me:'旧书店店员',lan:'折页计划',qing:'通信组'}[speaker])||''}</span>`}</div>
+        <p id="${id}" aria-live="polite">${esc(text)}</p></div>
+        <span class="line-more">${review?'<em>回看中</em>':''}${nextLabel} ${ico('next',20)}</span>
+        <i class="line-progress" style="width:${progress*100}%"></i></button>`;
+  }
+  function excerpt(g,section){
+    return readSoFar(g).filter(({part,i})=>section===null||(part==='ending'?12:i-1)===section);
+  }
+  function entry(g,part,i,l,index){
+    const text=l.options?l.prompt+'　'+(answer(l,g)?.text||'尚未选择'):l[1];
+    const speaker=l.options?'抉择':name(l[0]),id=g.campaign.choices.companion;
+    const preview=part==='ending'&&index===keepsakes[id]?.[0]?asset('epilogue/'+id+'.webp'):
+      ['signal','breach'].includes(l[2])?path(l[2]):'';
+    return `<p class="${l.options?'log-choice':l[0]==='n'?'narration':''}">
+      <button class="log-line" data-act="read-revisit" data-k="${i}.${part}" data-n="${index}" aria-label="重温画面　${speaker}　${esc(text)}">
+        <b>${speaker}</b><span>${esc(text)}</span>
+        ${preview?`<img loading="lazy" alt="" src="${preview}">`:''}${ico('play',16)}
+      </button></p>`;
+  }
   class Chronicle{
     constructor(a){this.a=a;this.auto=false;this.age=0;this.lastBG=null;this.person=null;}
     leave(){
@@ -74,16 +143,10 @@
     }
     panel(type,g=this.a.game,section=null){
       if(type==='log'){
-        const rows=readSoFar(g).filter(({part,i})=>section===null||(part==='ending'?12:i-1)===section);
-        return `<div class="chron-log retain-scroll" tabindex="0" aria-label="已读剧情">${rows.map(({part,i,lines})=>
-          `${part!=='outro'?`<h3 data-round="${part==='ending'?'end':i}">${part==='ending'?'尾声':'第'+cn[i]+'回　'+C.story.chapters[i-1].title}</h3>`:''}
-          ${lines.map(l=>{
-            if(!Array.isArray(l)){
-              const o=answer(l,g);
-              return `<p class="log-choice"><b>抉择</b><span>${esc(l.prompt)}　${o?esc(o.text):'尚未选择'}</span></p>`;
-            }
-            return `<p class="${l[0]==='n'?'narration':''}"><b>${name(l[0])}</b><span>${esc(l[1])}</span></p>`;
-          }).join('')}`).join('')}</div>`;
+        return `<div class="log-guide">${ico('play',17)} 点任一句，重温当时的画面</div>
+        <div class="chron-log retain-scroll" tabindex="0" aria-label="已读剧情">${excerpt(g,section).map(({part,i,lines})=>
+          `${part!=='outro'?`<h3 data-round="${part==='ending'?'end':i}">${part==='ending'?'尾声':'第'+cn[i]+'回　'+C.story.chapters[i-1].title}</h3>`:'<div class="after-battle">战后</div>'}
+          ${lines.map((line,index)=>entry(g,part,i,line,index)).join('')}`).join('')}</div>`;
       }
       return `<div class="chapter-map">${acts.map((label,i)=>`<article><h3>第${cn[i+1]}幕　${label}</h3>${C.story.chapters.slice(i*3,i*3+3).map((q,j)=>{
         const r=i*3+j+1,past=r<g.round||r===g.round&&(g.campaign.scene==='outro'||g.campaign.scene==='ending'||g.result?.win);
@@ -94,43 +157,123 @@
         <button class="alt" data-act="read-log">${ico('book',19)} 回顾前文</button>${C.Journal.marginLink(this.a)}
         <button class="ornate" data-act="dismiss">返回</button></div>`;
     }
+    // A self-contained, read-only page. Snapshot only one available scene and
+    // its selected answers. Advancing here never dispatches a campaign action.
+    openRevisit(index,key){
+      const a=this.a,source=a.pages.current;
+      if(!['log','memories'].includes(source?.type)||!Number.isInteger(index)||index<0)return;
+      const archive=source.type==='memories';
+      const g=archive?C.Journal.route(a,source.id):a.game;
+      if(!g?.campaign)return;
+      const row=excerpt(g,archive?source.index??12:null).find(s=>s.i+'.'+s.part===key);
+      if(!row||index>=row.lines.length)return;
+      source.returnTop=$('page').querySelector('.chron-log').scrollTop;
+      const focus=document.activeElement?.matches('.log-line:focus-visible');
+      const {gender,choices}=g.campaign;
+      a.pages.open('revisit',{row,index,campaign:{gender,choices:{...choices}},auto:false,age:0,
+        focus:focus?index:null,music:a.audio._name,muted:a.settings.muted,large:a.settings.largeText});
+    }
+    revisit(c){
+      const a=this.a;
+      c.person=c.lastBG=null;
+      a.audio.scene('story');
+      // Pages inserts the returned markup synchronously. Paint only if the
+      // user is still in this exact viewer by the time the DOM is available.
+      queueMicrotask(()=>{if(a.pages.current===c)this.drawRevisit(c);});
+      return '<div id="archive-art"></div><div id="archive-actor"></div><div id="archive-script"></div>';
+    }
+    drawRevisit(c){
+      const {i,part,lines}=c.row,at=c.index,last=at===lines.length-1;
+      const frame=sceneFrame(c.campaign,i,part,lines,at,true);
+      c.duration=frame.duration;c.bg=frame.bg;
+      if(last)c.auto=false;
+      paint(c,frame,this.a.audio,$('archive-art'),$('archive-actor'));
+      const step=part==='intro'?'战前　':part==='outro'?'战后　':'';
+      $('archive-script').innerHTML=`<header class="story-rail">
+        ${iconBtn('dismiss','back','返回原文  Esc')}
+        <div class="cur-title"><small>重温画面　·　${step}${at+1} / ${lines.length}</small><strong>${frame.title}</strong></div>
+        <span>${ico('flag',16)} ${esc(frame.location)}</span></header>
+        <div class="archive-tools">${iconBtn('read-revisit-mute',c.muted?'muted':'sound',c.muted?'开启声音  M':'静音  M')}</div>
+        ${dialogue(frame,last?'返回原文':'下一句',(at+1)/lines.length,false,true)}
+        <nav class="read-controls" aria-label="重温操作">
+          <button data-act="read-revisit-first" ${at?'':'disabled'}>${ico('undo',19)} 从头看</button>
+          <button data-act="read-revisit-prev" ${at?'':'disabled'}>${ico('back',18)} 上一句</button>
+          <button data-act="read-revisit-auto" class="${c.auto?'on':''}" ${last?'disabled':''}>${ico(c.auto?'pause':'play',17)} ${c.auto?'暂停':'自动'}</button>
+          <button data-act="read-revisit-size"><i aria-hidden="true">Aᴀ</i>${c.large?'标准字':'大字'}</button>
+          ${frame.bg==='signal'&&!c.muted?`<button data-act="read-revisit-cue">${ico('music',18)} 重听</button>`:''}
+        </nav>`;
+    }
+    leaveRevisit(c){
+      c.signal=null;c.auto=false;
+      const a=this.a;
+      a.audio.mix(a.settings);a.audio.scene(c.music);
+      document.documentElement.dataset.largeText=a.settings.largeText?'on':'off';
+      if(c.focus!==null)queueMicrotask(()=>{
+        const {i,part}=c.row;
+        $('page').querySelector(`.log-line[data-k="${i}.${part}"][data-n="${c.focus}"]`)?.focus({preventScroll:true});
+      });
+    }
+    revisitFrame(c,dt){
+      playSignal(c,dt,this.a.audio);
+      if(c.auto&&(c.age+=dt)>=c.duration)this.revisitAction('read-revisit-next');
+    }
+    revisitKey(e){
+      const key=e.key.toLowerCase();
+      if(key==='enter'&&e.target.matches('button'))return false;
+      const action={a:'auto',m:'mute',l:'back',arrowleft:'prev',arrowright:'next',
+        ' ':'next',enter:'next',home:'first',end:'last'}[key];
+      if(!action)return false;
+      e.preventDefault();
+      if(!e.repeat)this.revisitAction('read-revisit-'+action);
+      return true;
+    }
+    revisitAction(k){
+      const a=this.a,c=a.pages.current;
+      if(c?.type!=='revisit')return;
+      const end=c.row.lines.length-1,at=c.index;
+      switch(k){
+        case 'read-revisit-back':a.pages.back();return;
+        case 'read-revisit-next':
+          if(at===end){a.pages.back();return;}
+          c.index++;break;
+        case 'read-revisit-prev':c.index=Math.max(0,at-1);c.auto=false;break;
+        case 'read-revisit-first':c.index=0;c.auto=false;break;
+        case 'read-revisit-last':c.index=end;c.auto=false;break;
+        case 'read-revisit-auto':c.auto=!c.auto;break;
+        case 'read-revisit-size':
+          c.large=!c.large;
+          document.documentElement.dataset.largeText=c.large?'on':'off';
+          break;
+        case 'read-revisit-mute':
+          c.muted=!c.muted;
+          a.audio.mix({muted:c.muted});
+          if(!c.muted&&c.bg==='signal')soundCue(c,c.bg,a.audio);
+          break;
+        case 'read-revisit-cue':
+          if(!c.muted&&c.bg==='signal')soundCue(c,c.bg,a.audio);
+          return;
+        default:return;
+      }
+      if(c.index!==at)a.audio.sfx('paper');
+      c.age=0;
+      this.drawRevisit(c);
+    }
     // index belongs only to this viewer. The campaign cursor stays at the latest
     // line so rereading a decision can never reopen it or issue another reward.
     render(index=this.a.game.campaign.cursor){
-      const a=this.a,g=a.game,c=g.campaign,r=g.round,ch=C.story.chapters[r-1];
+      const a=this.a,g=a.game,c=g.campaign,scene=$('chronicle'),review=index<c.cursor;
       const script=C.lines(g),step=script[index],last=index===script.length-1;
-      const bg=landscape(ch.bg,script,index),scene=$('chronicle'),review=index<c.cursor;
-      const choice=!!step.options&&!review,picked=step.options&&review?answer(step,g):null;
-      const speaker=step.options?'n':step[0],text=picked?step.prompt+'　'+picked.text:choice?step.prompt:step[1];
-      const ending=c.scene==='ending';
-      const cameo=ending&&keepsakes[c.choices.companion]?.includes(index);
-      const person=cameo?'n':speaker==='me'?c.gender:speaker;
-      const panel=cameo?asset('epilogue/'+c.choices.companion+'.webp'):path(bg);
-      this.index=index;this.age=0;this.duration=1.65+[...text].length*.144;this.isChoice=choice;
+      const frame=sceneFrame(c,g.round,c.scene,script,index,review),r=g.round;
+      const {choice,text,ending,title,location}=frame;
+      this.index=index;this.age=0;this.duration=frame.duration;this.isChoice=choice;
       if(review||choice)this.auto=false;
       $('stage').dataset.view='story';$('home').hidden=$('match').hidden=true;scene.hidden=false;
       a.hud.tools();a.hud.clearTip();
       if(!$('scene-art')){
         scene.innerHTML='<div id="scene-art"></div><div id="scene-actor"></div><div id="scene-script"></div>';
       }
-      if(panel!==this.lastBG){
-        this.lastBG=panel;
-        const src=`url("${panel}")`;document.documentElement.style.setProperty('--background',src);
-        $('scene-art').innerHTML=`<div class="scene-wash" style="background-image:${src.replaceAll('"',"'")}"></div>${motes(bg)}<div class="scene-shade"></div>`;
-        a.audio.sfx(amb[bg]||'paper');
-        this.signal=bg==='signal'?{wait:1.12,remaining:2}:null;
-      }
-      if(this.person!==person){
-        this.person=person;
-        const hero=C.heroes[person];
-        const src=hero?asset('speakers/'+person+'.webp'):path(person);
-        $('scene-actor').innerHTML=person==='n'?'':`<img alt="" class="talker ${hero?'ancient':'modern'}" src="${src}">`;
-        const img=$('scene-actor').querySelector('img');
-        if(img&&hero)img.addEventListener('error',()=>{img.className='talker cameo';img.src=heroSrc(person);},{once:true});
-      }
-      const title=ending?'尾声　·　'+name(c.choices.companion)+'同行':'第'+cn[r]+'回　'+ch.title;
+      paint(this,frame,a.audio,$('scene-art'),$('scene-actor'));
       const unread=C.Margins?.status(a)?.unread;
-      const location=cameo&&c.choices.companion==='moon'?'临江市 · 研究所车场':bg===ch.bg?ch.location:locations[bg];
       const items=choice?`<section class="decide" aria-labelledby="choice-prompt"><div class="prompt">
         <small>${step.key==='companion'?'归航同行':'折页抉择'}</small>
         <h2 id="choice-prompt">${esc(text)}</h2></div><div class="decide-list">${step.options.map((o,i)=>{
@@ -141,12 +284,7 @@
               <span>${gift.name}<small>${esc(gift.desc.replace(/。$/,''))}</small></span></span>`:''}${ico('next',19)}</button>`;
         }).join('')}</div><p class="choice-hint">${step.key==='companion'?'只能邀请一位好汉。归航后可在「我的战绩」重读这段尾声。':'选定后获得对应散件，后文也会随之改变。'}</p></section>`:'';
       const nextLabel=last?(ending?'卷终':c.scene==='intro'?'前往备战':r===12?'读尾声':'翻至下一回'):'下一句';
-      const main=`<button class="line-panel ${person==='n'?'narrative':''}" data-act="read-next" aria-label="${nextLabel}" aria-describedby="speech">
-          <div class="read-text"><div class="line-name">${ico('quill',20)}
-          ${speaker==='n'?`<b>${picked?'我的抉择':esc(location)}</b>`:`<b>${name(speaker)}</b> <span>${C.heroes[speaker]?.title||({me:'旧书店店员',lan:'折页计划',qing:'通信组'}[speaker])||''}</span>`}</div>
-          <p id="speech" aria-live="polite">${esc(text)}</p></div>
-          <span class="line-more">${review?'<em>回看中</em>':''}${nextLabel} ${ico('next',20)}</span>
-          <i class="line-progress" style="width:${(index+1)/script.length*100}%"></i></button>`;
+      const main=dialogue(frame,nextLabel,(index+1)/script.length,review);
       $('scene-script').innerHTML=`<header class="story-rail">
         ${iconBtn('home','back','存档并返回大厅')}<button class="cur-title" data-act="chapter" data-tip="plain:本章回目 · 点击已读回目可重读前文">
         <small>水浒卷　/　梁山夜渡${unread?`<b class="unread-slips" aria-label="渡口拾遗有 ${unread} 件未读">${unread}</b>`:''}</small><strong>${title}</strong></button>
@@ -162,13 +300,7 @@
         </nav>`;
     }
     frame(dt){
-      // The first two calls are complete. Do not queue the later knocks
-      // if the reader has turned the page or left the story.
-      if(this.signal&&(this.signal.wait-=dt)<=0){
-        this.signal.wait=1.12;
-        this.a.audio.sfx(--this.signal.remaining?'bamboo':'bamboo-cut');
-        if(!this.signal.remaining)this.signal=null;
-      }
+      playSignal(this,dt,this.a.audio);
       if(this.isChoice||!this.auto)return;
       this.age+=dt;
       if(this.age>=this.duration)this.a.act('line');
@@ -181,8 +313,11 @@
       if(k==='arrowleft')this.action('read-prev');
       if(k==='l')this.action('read-log');
     }
-    action(k,n){
+    action(k,n,id){
       const a=this.a;
+      if(k==='read-revisit'){this.openRevisit(n,id);return;}
+      if(k.startsWith('read-revisit-')){this.revisitAction(k);return;}
+      if(a.pages.current?.type==='revisit')return;
       if(!a.game?.campaign)return;
       if(k==='read-section'){
         if(!Number.isInteger(n)||n<1||n>a.game.round)return;

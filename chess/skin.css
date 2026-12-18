@@ -124,6 +124,7 @@ img{display:block;object-fit:cover}
 .enemy svg{color:#ffa17a}
 .watch{min-width:70px;gap:5px;color:var(--jade);font-size:17px;white-space:nowrap}
 .watch.urgent{color:#ff9472}
+#market .battle-foot .extra-time{color:#f6cd9c;font-size:17px}
 .timebar{height:3px;position:absolute;bottom:-1px;left:45px;right:45px;overflow:visible}
 .timebar i{display:block;transform-origin:center left;height:100%;background:#7cfff0;box-shadow:0 0 12px #4bddce}
 [data-phase=combat] .timebar i{background:#ffc86b;box-shadow:0 0 12px #ffb551}

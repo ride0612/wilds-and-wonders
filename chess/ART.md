@@ -43,7 +43,7 @@
 
 同一组二星好汉，林冲、阮小七、燕青对鲁智深、武松、孙二娘。种子为 `20261218`。先逐条核对从快照复演的事件，再对照 7.20 秒起手、7.54 秒命中前、7.55 秒首次退场和 8.64 秒的残局。比较站位时，只在副本里换位置，其他条件不动。重复复演仍算一份样本，不能用这组画面推断真人胜率或修改价格。
 
-加上 `--frames` 可输出图鉴和回放连续帧。下面的命令将它们编码为 [22 秒无声样片](https://github.com/ride0612/wilds-and-wonders/releases/latest/download/Shuihu-Preview.mp4)。逐帧导出不代表实时性能。去掉战报提示后，请没看过答案的人先说出谁打了谁，再看动作是否提供了足够线索。
+加上 `--frames` 可输出图鉴和回放连续帧。下面的命令将它们编码为 [22 秒无声样片](https://github.com/ride0612/wilds-and-wonders/releases/latest/download/Shuihu-Preview.mp4)。前 13 秒看林冲和燕青的近景与动作，接下来依次是 3 秒交锋、2 秒战报和 4 秒半速回看。三段取自同一次战斗。逐帧导出不代表实时性能。去掉战报提示后，请没看过答案的人先说出谁打了谁，再看动作是否提供了足够线索。
 
 ```sh
 node chess/tests/portrait-review.cjs --frames

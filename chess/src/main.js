@@ -30,6 +30,37 @@
       &&Array.isArray(r.board)&&r.board.length<=9&&r.board.every(u=>C.ids.includes(u?.id)&&[1,2,3].includes(u.star))
       &&(!r.companion||C.ids.includes(r.companion))).slice(0,30);
   }
+  // A mute/quality change in a second window must not erase an unlocked
+  // letter, a more recent ending or a match that finished in the first.
+  function mergeArchive(p,other){
+    if(!other)return;
+    const rows=p.history.concat(safeRecords(other.history)).sort((a,b)=>b.at-a.at);
+    const seen=new Set();
+    p.history=rows.filter(r=>!seen.has(r.key)&&seen.add(r.key)).slice(0,30);
+    for(const [id,note] of Object.entries(C.Journal.load(other.journal))){
+      if(!p.journal[id]||p.journal[id].at<note.at)p.journal[id]=note;
+    }
+    for(const [key,mask] of Object.entries(C.Margins.load(other.margins)))
+      p.margins[key]=(p.margins[key]||0)|mask;
+  }
+  // A storage event can be queued behind another writer. Its own payload
+  // may be the only surviving copy of a just-unlocked clue or ending.
+  function syncArchive(a,payload){
+    let incoming;
+    try{incoming=JSON.parse(payload);}catch{return;}
+    if(!incoming||typeof incoming!=='object'||Array.isArray(incoming))return;
+    const current=load('profile');
+    if(!current||typeof current!=='object'||Array.isArray(current))return;
+    mergeArchive(a.profile,incoming);
+    mergeArchive(a.profile,current);
+    // Repair only the archive if information is missing. Keep the latest
+    // writer's settings and favourites, and do not echo identical events.
+    const archive={history:safeRecords(current.history),journal:C.Journal.load(current.journal),
+      margins:C.Margins.load(current.margins)};
+    const before=JSON.stringify(archive);
+    mergeArchive(archive,a.profile);
+    if(JSON.stringify(archive)!==before)a.persist('profile',{...current,...archive});
+  }
   class App {
     constructor(){
       this.corrupt=[];
@@ -39,14 +70,8 @@
         pins:Array.isArray(old?.pins)?[...new Set(old.pins.filter(k=>C.ids.includes(k)))]:[]};
       this.settings=this.profile.settings;
       this.slots={story:null,solo:null};
-      for(const k in this.slots){
-        const g=load(k);
-        if(g&&g.phase!=='end'){
-          if((k==='solo'&&!g.campaign&&C.validGame(g))||(k==='story'&&C.validCampaign(g)))this.slots[k]=g;
-          else this.corrupt.push(k);
-        }
-      }
-      this.game=null;this.inMatch=false;this.paused=false;this.review=false;
+      this.progress=new C.Progress(this,STORAGE);
+      this.game=null;this.inMatch=false;this.paused=false;this.review=false;this.slow=null;
       this.planHistory=new C.PlanHistory();
       this.selected=this.bagIndex=this.scoutId=-1;
       this.meter=false;this.meterKey='damage';this.side=0;
@@ -62,7 +87,18 @@
       const show=()=>{$('splash').classList.add('loaded');setTimeout(()=>$('splash').hidden=true,440);};
       const cover=new Image();cover.src=asset('library.webp');
       Promise.race([cover.decode().catch(()=>{}),new Promise(r=>setTimeout(r,1400))]).then(show);
-      if(this.corrupt.length)setTimeout(()=>this.toast('有一份存档无法读取，已保留原数据',true),700);
+      if(this.corrupt.length)setTimeout(()=>{
+        if(this.corrupt.length&&!this.game)this.toast('有存档无法读取，原数据已保留',true);
+      },700);
+      window.addEventListener('storage',e=>{
+        if(e.key===STORAGE+'profile'){
+          syncArchive(this,e.newValue);
+          if(!this.game&&!this.pages.current)this.hud.home();
+        }
+        if(!this.game&&!this.pages.current&&(e.key===null||e.key===STORAGE+'story'||e.key===STORAGE+'solo')){
+          this.progress.refresh();this.hud.home();
+        }
+      });
       window.addEventListener('resize',()=>this.rescale());
       document.addEventListener('fullscreenchange',()=>{this.rescale();this.hud.tools();});
       window.addEventListener('pagehide',()=>this.save());
@@ -102,10 +138,11 @@
       const ch=C.story.chapters[i-1],step=(i-1)%3+1,stage=Math.ceil(i/3);
       return {step,stage,label:stage+'-'+step,name:i<=this.game.round?ch.title:'未读',type:i%3?'pvp':'pve'};
     }
-    persist(k,v){
+    persist(k,v,raw){
       try{
+        if(k==='profile'&&v===this.profile)mergeArchive(v,load(k));
         if(v===null)localStorage.removeItem(STORAGE+k);
-        else localStorage.setItem(STORAGE+k,JSON.stringify(v));
+        else localStorage.setItem(STORAGE+k,raw??JSON.stringify(v));
         return true;
       }catch{
         if(!this.storageError)this.toast('浏览器无法保存，请保留窗口继续游戏',true);
@@ -115,9 +152,7 @@
     save(){
       const g=this.game;
       if(!g||g.net)return;
-      const k=this.mode;
-      this.slots[k]=g.phase==='end'?null:g;
-      this.persist(k,this.slots[k]);
+      this.progress.save(g);
     }
     record(){
       const g=this.game,p=this.p,mode=this.mode;
@@ -155,6 +190,7 @@
       if(k==='arena'&&this.game)this.hud.arena();
       if(k==='quality'){
         if(this.game&&this.game.phase!=='story')this.board.reconcile();
+        else if(s.quality==='lite')this.board.clearActors();
         this.board.rescale();
       }
       if((k==='seconds'||k==='timed')&&!this.game?.net)this.left=s.seconds;
@@ -162,20 +198,27 @@
       if(this.paused&&this.board.tape&&['items','numbers','motion'].includes(k))this.board.draw(this.clock);
       this.hud.tools();
       if(this.game&&this.game.phase!=='story'){this.hud.hint();this.hud.live(true);}
-      if($('speedValue'))$('speedValue').textContent=s.speed+'×';
+      if(k==='speed'&&this.slow)this.focusStrike();
+      if($('speedValue'))$('speedValue').textContent=(this.slow?.rate||s.speed)+'×';
       if(this.pages.current?.type==='settings'&&!['music','effects'].includes(k))this.pages.repaint();
     }
-    speed(){const r=lists.speed;this.setting('speed',r[(r.indexOf(this.settings.speed)+1)%r.length])}
+    speed(){
+      if(this.slow){this.focusStrike();return;}
+      const r=lists.speed;this.setting('speed',r[(r.indexOf(this.settings.speed)+1)%r.length]);
+    }
     home(){
       if(this.game?.net){this.pages.open('leave');return}
       this.planHistory.clear();
       this.save();this.input.cancelDrag();this.pages.close();this.story.leave();
-      this.board.release();this.inMatch=this.review=this.paused=false;this.game=null;
+      this.board.release();this.inMatch=this.review=this.paused=false;this.game=null;this.slow=null;
       this.selected=this.scoutId=this.bagIndex=-1;
       $('choices').hidden=true;$('callout').replaceChildren();$('toast').replaceChildren();
+      this.progress.refresh();
       this.hud.clearTip();this.hud.home();this.audio.scene('menu');
+      if(this.progress.unsaved.size)this.toast('进度只留在此窗口，请勿关闭或刷新',true);
     }
     start(mode,gender,difficulty=this.settings.difficulty,seed){
+      if(!this.progress.ready(mode))return;
       this.setting('difficulty',difficulty);
       const opt={difficulty,gender,seed:seed??crypto.getRandomValues(new Uint32Array(1))[0]};
       this.corrupt=this.corrupt.filter(k=>k!==mode);
@@ -192,7 +235,7 @@
     }
     resetPlan(){
       this.resetSelection();this.scoutId=-1;this.pages.hideChoices();this.pages.close();
-      this.review=this.paused=this.battleShop=false;
+      this.review=this.paused=this.battleShop=false;this.slow=null;
     }
     transition(action,msg){
       this.planHistory.clear();
@@ -200,7 +243,7 @@
       const g=this.game,p=this.p;
       $('callout').replaceChildren();
       if(g.phase==='story'){
-        this.board.release();this.story.render();this.audio.scene('story');
+        this.board.release(true);this.story.render();this.audio.scene('story');
         if(msg&&action==='answer')this.toast(msg);
         return;
       }
@@ -240,6 +283,7 @@
       const g=this.game;if(!g||this.busy)return;
       if(action==='undo'&&(!this.canPlan||g.net||this.pages.current))return;
       if(g.net)return this.room.send(action,arg,arg2);
+      if(!this.progress.check(this.mode))return;
       const r=this.planHistory.act(g,action,arg,arg2);
       if(!r.ok){this.fail(r.msg);return r;}
       this.after(action,r,arg,arg2);
@@ -329,6 +373,7 @@
     pause(){
       if(!this.combat)return;
       this.paused=!this.paused;this.hud.reviewPaused();
+      if(this.review&&!this.paused&&!this.slow)this.focusStrike();
       // The live strip and meter are throttled during playback. On a pause
       // their last sampled frame must agree with the board and scrubber.
       if(this.paused)this.hud.live(true);
@@ -336,17 +381,36 @@
     }
     replay(){
       if(!this.game.replay)return;
-      this.reviewTab={side:this.pages.current?.side||0,stat:this.pages.current?.stat||'damage'};
+      this.reviewTab={side:this.pages.current?.side||0,stat:this.pages.current?.stat||'damage',strike:this.pages.current?.strike||0};
       this.pages.close();this.paused=false;this.review=true;this.meter=true;
       this.side=this.reviewTab.side;this.meterKey=this.reviewTab.stat;
       this.board.combat(new C.Tape(this.game.replay));
       this.hud.game();this.audio.scene('combat');
     }
-    seekReview(seconds){
+    // A highlight uses the already recorded tape. Its half-speed window
+    // belongs to this viewer only and never changes the player's preference.
+    focusStrike(index,slow=false){
+      const strip=this.hud.strip;if(!this.review||!strip)return;
+      const m=strip.kills[index]||null;
+      this.slow=m&&slow?{rate:.5,stop:m.t+.62}:null;
+      this.board.strike=strip.focus=m;
+      if(m)this.reviewTab.strike=m.index;
+      if($('speedValue'))$('speedValue').textContent=(this.slow?.rate||this.settings.speed)+'×';
+      strip.update(true);
+    }
+    watchStrike(index){
+      if(this.pages.current?.type==='result')this.replay();
+      if(!this.review||this.pages.current)return;
+      const m=this.hud.strip?.kills[index];if(!m)return;
+      this.seekReview(Math.max(0,m.t-1.35),index,true);
+      this.frame=performance.now();
+    }
+    seekReview(seconds,index,slow=false){
       const tape=this.board.tape;
       if(!this.review||!tape||!Number.isFinite(seconds)||this.pages.current)return;
-      this.paused=true;
+      this.paused=!slow;
       tape.seek(seconds);
+      this.focusStrike(index,slow);
       this.hud.clearTip();
       this.hud.reviewPaused();
       this.board.draw(this.clock);
@@ -382,8 +446,12 @@
       switch(k){
         case 'home':this.home();break;
         case 'story':case 'solo':
+          if(!this.progress.ready(k))return;
           if(this.slots[k])this.enter(this.slots[k]);else this.pages.open('new',{mode:k});
           break;
+        case 'slot-recover':this.progress.recover(id);break;
+        case 'slot-lobby':this.progress.resolve(false);break;
+        case 'slot-keep':this.progress.resolve(true);break;
         case 'fresh':this.pages.open('new',{mode:id});break;
         case 'room':this.room.open();break;
         case 'mute':this.setting('muted');break;
@@ -405,8 +473,9 @@
         case 'sides':this.side=1-this.side;this.hud.players();break;
         case 'measure':this.meterKey=id;this.hud.players();break;
         case 'replay':this.replay();break;
+        case 'strike-watch':this.watchStrike(n);break;
         case 'review-step':this.seekReview(this.board.tape.time+n);break;
-        case 'review-mark':this.seekReview(n);break;
+        case 'review-mark':this.seekReview(n,button?.dataset.i);break;
         case 'battle-shop':
           if(this.combat&&!this.review){this.battleShop=!this.battleShop;this.hud.market();}
           break;
@@ -436,7 +505,13 @@
       this.clock+=dt;
       const t=this.board.tape;
       if(this.combat&&t&&!this.paused&&!this.busy){
-        t.seek(t.time+dt*this.settings.speed,(e,u,pos)=>this.event(e,u,pos));
+        const next=this.slow?Math.min(this.slow.stop,t.time+dt*this.slow.rate):t.time+dt*this.settings.speed;
+        t.seek(next,(e,u,pos)=>this.event(e,u,pos));
+        if(this.slow&&t.time>=this.slow.stop){
+          this.focusStrike(this.reviewTab.strike);
+          this.board.draw(this.clock);this.pause();
+          return;
+        }
         if(t.time>=t.total){this.finish();return;}
       }
       if(!g.net&&this.timed){
