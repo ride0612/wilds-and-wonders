@@ -8,10 +8,10 @@ assert(sources.length===2,'node chess/tests/action-compare.cjs older/index.html 
 const dest=path.resolve(args.find(x=>x.startsWith('--out='))?.slice(6)||path.join(__dirname,'../../.build/chess/comparison'));
 const proof=args.includes('--proof');
 const shots=[
-  {name:'雪花双戒',players:3,start:6.15,x:660,y:185,hit:7.55},
-  {name:'五雷天罡',players:9,start:1,x:298,y:189,hit:2.40},
-  {name:'风雪山神庙',players:3,start:23.2,x:390,y:100,hit:24.75},
-  {name:'轻功落步',players:3,start:0,x:664,y:68,pan:117,hit:.55}
+  {name:'雪花双戒',plate:'night',players:3,start:6.15,x:660,y:185,hit:7.55},
+  {name:'五雷天罡',plate:'fire',players:9,start:1,x:298,y:189,hit:2.40},
+  {name:'风雪山神庙',plate:'snow',players:3,start:23.2,x:390,y:100,hit:24.75},
+  {name:'轻功落步',plate:'dawn',players:3,start:0,x:664,y:68,pan:117,hit:.55}
 ];
 const fps=60,frames=144;
 const expected={3:'ede6cfee4540bb43bc8cae6f29ec616418bb28311c70e68405fbaccc18d9f6e7',
@@ -39,9 +39,11 @@ const errors=[],versions=[];
       for(const [i,shot] of shots.entries()){
         const fixture=require(shot.players===3?'./three-v-three.cjs':'./crowd-fixture.cjs');
         if(i)await p.evaluate(()=>Folio.app.home());
+        await p.evaluate(plate=>Folio.app.setting('arena',plate),shot.plate);
         const input=await p.evaluate(fixture.setup);
         const {replay,models}=await p.evaluate(fixture.finish,input);
         assert(models,'3D is required');
+        assert.equal(await p.evaluate(()=>Folio.app.board.weather),shot.plate);
         assert.equal(createHash('sha256').update(JSON.stringify(replay)).digest('hex'),expected[shot.players]);
         await p.evaluate(async()=>{
           const a=Folio.app;a.replay();a.pause();

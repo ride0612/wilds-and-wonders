@@ -31,6 +31,7 @@ function encode(id, mesh, pose) {
   // positions and local translations. For p'=S*p and J'=S*J*S^-1
   // the exported IBM is S*inverseBind*bindMatrix*S^-1.
   assert(mesh.isSkinnedMesh && mesh.bindMode===T.AttachedBindMode);
+  assert(geometry.userData.carved,'Rebake the vertex paint with node chess/tools/relief.cjs for '+id);
   assert(s>0 && mesh.scale.y===s && mesh.scale.z===s);
   assert(mesh.position.lengthSq()===0 && mesh.quaternion.w===1);
   const S=new T.Matrix4().makeScale(s,s,s);
@@ -91,7 +92,8 @@ function encode(id, mesh, pose) {
     JOINTS_0:accessor(a.skinIndex.array,'VEC4',34962),
     WEIGHTS_0:accessor(a.skinWeight.array,'VEC4',34962),
     _FOLIO_LINEAR:accessor(a.color.array,'VEC3',34962),
-    _LACQUER:accessor(a.lacquer.array,'VEC2',34962)
+    _LACQUER:accessor(a.lacquer.array,'VEC2',34962),
+    _SHELTER:accessor(Float32Array.from(a.shelter.array,x=>x/255),'VEC2',34962)
   };
   doc.materials.push({name:id+'_Paint',pbrMetallicRoughness:{
     baseColorFactor:[1,1,1,1],metallicFactor:0,roughnessFactor:.66

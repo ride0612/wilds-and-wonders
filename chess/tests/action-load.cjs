@@ -2,7 +2,10 @@
 // Browser QA, never loaded by the game. In the project root run e.g.
 // node chess/tests/action-load.cjs old.html new.html --shots --trials=2
 // --scene=trio|crowd|both --quality=high|normal|lite --gpu=auto|software
-// --label=run1 --grid=72 --track. Cross-version results require identical replays.
+// --label=run1 --grid=72 --track. Pass a folder containing index.html or a single
+// HTML build. Results are in .build/chess/v15/perf/<label>. Identical replays
+// are required. --audit checks two identical sweeps after all timed samples,
+// including first fade, wiped actors and rewind. It never changes the live loop.
 // --from-start plays each entire tape at 1x, including the victory animation
 // and natural return to the report. Default runs focus on the first knockout.
 // Live: production animation loop, one screenshot-free wall-time run per trial.
@@ -13,17 +16,18 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const {pathToFileURL}=require('node:url');
 const args=process.argv.slice(2),files=args.filter(a=>!a.startsWith('--'));
 if(!files.length)files.push(path.join(__dirname,'../index.html'));
+for(const [i,file] of files.entries())if(fs.statSync(file).isDirectory())files[i]=path.join(file,'index.html');
 const flag=(k,v)=>args.find(a=>a.startsWith('--'+k+'='))?.split('=')[1]??v;
 const name=flag('label','action-load'),quality=flag('quality','high'),gpu=flag('gpu','auto');
 const scene=flag('scene','both'),shots=args.includes('--shots'),track=args.includes('--track');
-const full=args.includes('--from-start');
+const full=args.includes('--from-start'),audit=args.includes('--audit');
 const grid=Number(flag('grid',72)),trials=Number(flag('trials',1));
 assert(/^[a-zA-Z0-9_-]{1,60}$/.test(name)&&['high','normal','lite'].includes(quality));
 assert(['both','trio','crowd'].includes(scene)&&['auto','software'].includes(gpu));
 assert(!track||quality!=='lite','--track needs a skinned WebGL rig');
 assert(Number.isInteger(trials)&&trials>=1&&trials<=8);
 assert(Number.isInteger(grid)&&grid>=0&&grid<=360);
-const out=path.resolve(__dirname,'../../.build/chess/v14/qa',name);
+const out=path.resolve(__dirname,'../../.build/chess/v15/perf',name);
 fs.mkdirSync(out,{recursive:true});
 const scenes={
   trio:{fixture:require('./three-v-three.cjs'),n:3,from:5.6,to:9.25,gridFrom:6,
@@ -146,6 +150,96 @@ async function measure({from,to,gridFrom,count,full}){
   }
   if(probe.hidden||!a.review||!a.paused)throw Error('Fixture lost focus or closed');
   return probe.rows;
+}
+// This optional pass is isolated from live timings, joint sampling and screenshots.
+// Inspect actual renderer calls, not scene.children, which retains fallen actors.
+async function inspectBoard({shots,death}){
+  const a=Folio.app,b=a.board,gl=b.active3D()?b.renderer:null,original=a.settings.arena;
+  if(!a.paused||!a.review||window.actionProbe.phase)throw Error('Expected a paused review after timing');
+  const oldRender=gl?.render,oldShadows=b.shadows;
+  const materials=new Set(),geometries=new Set();
+  const frames=[];
+  let current=null;
+  if(gl)gl.render=function(...args){
+    const result=oldRender.apply(this,args);
+    if(current){
+      current.passes++;
+      current.calls+=gl.info.render.calls;
+      current.triangles+=gl.info.render.triangles;
+    }
+    return result;
+  };
+  b.shadows=function(...args){
+    if(!current)return oldShadows.apply(this,args);
+    const start=performance.now();
+    try{return oldShadows.apply(this,args);}
+    finally{current.shadows+=performance.now()-start;current.groundPasses++;}
+  };
+  try{
+    const times=[...new Set([0,...shots,death+.20,death+.405,death+.78,death+1.2,
+      b.tape.total*.55,b.tape.total-.2,b.tape.total])].sort((x,y)=>x-y);
+    times.push(0);
+    for(let pass=1;pass<=2;pass++){
+      for(const [i,time] of times.entries()){
+        await new Promise(done=>requestAnimationFrame(done));
+        if(document.hidden||!a.review||!a.paused)throw Error('Audit lost the review');
+        // The setting may redraw a paused board. Keep that refresh separate
+        // from the following draw and compare resource counts across courts.
+        const arena=['night','snow','fire','dawn','court'][i%5];
+        a.setting('arena',arena);
+        if(b.weather!==arena)throw Error('Weather not applied: '+arena);
+        current={pass,time,arena,shadows:0,groundPasses:0,passes:0,calls:0,triangles:0};
+        a.seekReview(time);
+        const f=current;current=null;
+        f.shadows=Math.round(f.shadows*1000)/1000;
+        if(f.groundPasses!==1)throw Error('Expected a single shadow layer at '+time);
+        const visible=b.rendered.filter(item=>item.dying!==1);
+        f.visible=visible.length;
+        if(gl){
+          if(f.passes!==1||f.calls!==f.visible)throw Error('Not one draw per visible actor: '+JSON.stringify(f));
+          for(const {u} of visible){
+            const rig=b.actors.get(u.uid);
+            if(!rig?.root.visible)throw Error('Missing mesh '+u.uid+' at '+time);
+            const mesh=rig.root.children[0];
+            materials.add(mesh.material);geometries.add(mesh.geometry);
+          }
+          f.programs=gl.info.programs.length;
+          f.textures=gl.info.memory.textures;
+          f.geometries=gl.info.memory.geometries;
+          f.seenMaterials=materials.size;
+          f.seenGeometries=geometries.size;
+        }else if(b.actors.size)throw Error('2D path retained WebGL meshes');
+        frames.push(f);
+      }
+    }
+    return frames;
+  }finally{
+    if(gl)gl.render=oldRender;
+    b.shadows=oldShadows;
+    a.setting('arena',original);
+  }
+}
+function auditSummary(rows,models,actors){
+  const max=(group,k)=>Math.max(...group.map(f=>f[k]));
+  const groups=[1,2].map(id=>rows.filter(r=>r.pass===id));
+  assert.equal(groups[0].length,groups[1].length);
+  assert.equal(max(rows,'visible'),actors);
+  assert(rows.some(r=>r.visible<actors),'Retirement was not sampled');
+  assert.equal(new Set(rows.map(r=>r.arena)).size,5);
+  const counts=['time','arena','visible','calls','triangles'];
+  for(const [i,f] of groups[0].entries())for(const k of counts)
+    assert.equal(groups[1][i][k],f[k],'Rewind mismatch: '+k+' at '+f.time);
+  const keys=['programs','textures','geometries','seenMaterials','seenGeometries'];
+  const peaks=models?groups.map(group=>Object.fromEntries(keys.map(k=>[k,max(group,k)]))):null;
+  if(models){
+    assert.deepEqual(peaks[1],peaks[0],'Resource counts grew or changed after rewind');
+    assert.equal(peaks[1].seenMaterials,actors,'Unexpected material churn while switching scenes');
+    assert(peaks[1].seenGeometries<=actors,'Unexpected mesh churn while switching scenes');
+    assert.equal(peaks[1].programs,1,'A new shader was compiled for weather or fading');
+  }
+  return {samples:rows.length,maxCalls:max(rows,'calls'),maxVisible:max(rows,'visible'),peaks,
+    shadows:distribution(rows.map(r=>r.shadows)),
+    note:'Two paused sweeps of the same replay. Renderer counts are live objects, not memory bytes. Seen counts identify unique objects. Shadows include ground markers and measure synchronous submission only.'};
 }
 // Handkit's track command demonstrates following named sites at a fixed cadence.
 // https://github.com/Ayushmaniar/3d-accurate-hands/tree/main/crates/handkit-cli
@@ -283,16 +377,22 @@ async function run(browser,file,index,key){
         await p.evaluate(t=>Folio.app.seekReview(t),t);
         await settle();
         const filename=tag+'-'+t.toFixed(2)+(pixels.length===spec.shots.length?'-rewind':'')+'.png';
-        await p.screenshot({path:path.join(out,filename)});
+        const png=await p.screenshot({path:path.join(out,filename)});
         if(t===spec.shots[2]){
-          // Ignore the animated side panels and compare only the central board.
-          const png=await p.screenshot({clip:{x:245,y:64,width:1110,height:553}});
-          boardHashes.push(crypto.createHash('sha256').update(png).digest('hex'));
+          // Hash the pixels from the exact retained pair. A second, clipped
+          // screenshot can invalidate raster tiles or sample a later UI tick.
+          const rgb=await require('sharp')(png).extract({left:245,top:64,width:1110,height:553})
+            .removeAlpha().raw().toBuffer();
+          boardHashes.push(crypto.createHash('sha256').update(rgb).digest('hex'));
         }
         pixels.push(filename);
       }
       report.shots=pixels;
-      report.rewind={time:spec.shots[2],boardHashes,identical:boardHashes[0]===boardHashes[1]};
+      report.rewind={time:spec.shots[2],format:'RGB8',rect:[245,64,1110,553],boardHashes,identical:boardHashes[0]===boardHashes[1]};
+    }
+    if(audit){
+      rows.audit=await p.evaluate(inspectBoard,{shots:spec.shots,death:first.t});
+      report.audit=auditSummary(rows.audit,models,replay.fighters.length);
     }
     const after=await p.evaluate(()=>JSON.stringify(Folio.app.game.replay));
     assert.equal(crypto.createHash('sha256').update(after).digest('hex'),hash);
@@ -305,7 +405,9 @@ async function run(browser,file,index,key){
       live:report.trials.map(t=>({frames:t.submit.n,raf:compact(t.raf),over20:t.raf.over20,
         over33:t.raf.over33,startDelay:t.firstCallbackDelay,submit:compact(t.submit),slowestAt:t.slowest[0].t,
         programs:t.programs,fadeMax:t.firstFade?.models.max})),
-      grid:report.grid&&{submit:compact(report.grid.submit),fx:compact(report.grid.fx),models:compact(report.grid.models)}}));
+      grid:report.grid&&{submit:compact(report.grid.submit),fx:compact(report.grid.fx),models:compact(report.grid.models)},
+      audit:report.audit&&{samples:report.audit.samples,maxCalls:report.audit.maxCalls,
+        peak:report.audit.peaks?.[1],shadows:compact(report.audit.shadows)}}));
     return report;
   }finally{await ctx.close();}
 }

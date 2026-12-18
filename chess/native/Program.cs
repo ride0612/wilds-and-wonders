@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("绝不认书 · 水浒卷")]
 [assembly: AssemblyDescription("第一章 · 梁山夜渡")]
 [assembly: AssemblyProduct("绝不认书")]
-[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
 
 internal static class Program
 {
@@ -205,7 +205,10 @@ internal sealed class WaterMargin : Form
                 await RunStep("if(!a||issues.length)throw Error(issues);hit('mute')", "home");
                 await RunStep("window.saves=JSON.stringify(localStorage);hit('exhibition');a.theatre.seek(2.40);if(!a.theatre.demo||a.board.tape.list.length!==18)throw Error('9v9')", "fire");
                 await RunStep("const t=a.theatre;t.command('bout1');t.seek(7.55);t.follow('B8');if(t.tape.list.length!==6||t.lock.uid!=='B8')throw Error('3v3')", "duel");
-                await RunStep("a.theatre.close();if(a.game||a.board.tape||saves!==JSON.stringify(localStorage))throw Error('exhibition save')", null);
+                await RunStep("a.theatre.chooseScene('snow')", "snow");
+                await RunStep("const t=a.theatre;if(a.board.weather!=='snow'||t.tape.time!==7.55||t.lock?.uid!=='B8')throw Error('scene or camera');t.close();if(a.game||a.board.tape||saves!==JSON.stringify(localStorage))throw Error('exhibition save')", null);
+                await RunStep("a.pages.open('model',{id:'wolf',field:true,plate:'fire'})", "study");
+                await RunStep("const g=a.pages.gallery;if(g.rig){if(g.study?.weather!=='fire'||g.study.mat.terrain.name!=='fire'||!g.rig.root.children[0].geometry.userData.carved)throw Error('study lighting')}else if(!document.querySelector('#model-holder .no-gpu'))throw Error('missing fallback');a.pages.close();if(saves!==JSON.stringify(localStorage))throw Error('gallery save')", null);
                 await RunStep("hit('room');hit('room-host');document.getElementById('lanAddress').value='http://127.0.0.1:47637/#201010';hit('room-join')", "room");
                 if (!testedLink || !testedHost || PrivateAddress("http://example.org:47637/") ||
                     PrivateAddress("http://127.0.0.1:1000/other") || PrivateAddress("http://10.1.2.3:99999/") ||

@@ -84,11 +84,23 @@
       this.loop=this.loop.bind(this);
       requestAnimationFrame(this.loop);
       this.room.boot();
+      // Let the cover paint before preparing the small shared surfaces.
+      // WebGL itself stays lazy for readers browsing the lobby.
+      requestAnimationFrame(()=>{
+        if(!this.game&&!this.pages.current)this.board.prepareSurface();
+      });
       const show=()=>{
         $('splash').classList.add('loaded');
         setTimeout(()=>{
           $('splash').hidden=true;
-          if(!this.game&&!this.pages.current&&/^#show-[39]$/.test(location.hash)){
+          if(this.game||this.pages.current)return;
+          // A local comparison sheet can open one exact figure on its plate.
+          // Restrict both inputs to existing records. Never create a match.
+          const [,id,plate]=/^#model-([a-z]+)-([a-z]+)$/.exec(location.hash)||[];
+          if(C.ids.includes(id)&&plate!=='auto'&&lists.arena.includes(plate)){
+            this.pages.open('codex',{id});
+            this.pages.open('model',{id,plate,field:true});
+          }else if(/^#show-[39]$/.test(location.hash)){
             this.theatre.enter(location.hash==='#show-3'?1:0);
             if(!this.settings.motion)this.theatre.seek(0);
           }
@@ -204,7 +216,7 @@
       }
       if((k==='seconds'||k==='timed')&&!this.game?.net)this.left=s.seconds;
       this.applyPrefs();
-      if(this.paused&&this.board.tape&&['items','numbers','motion'].includes(k))this.board.draw(this.clock);
+      if(this.paused&&this.board.tape&&['arena','items','numbers','motion'].includes(k))this.board.draw(this.clock);
       this.hud.tools();
       if(this.game&&this.game.phase!=='story'){this.hud.hint();this.hud.live(true);}
       if(k==='speed'&&this.slow)this.focusStrike();

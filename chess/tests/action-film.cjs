@@ -12,28 +12,29 @@ const fps=60;
 const expected=['def6f6e13efc6f88102b4ecf10a0ea7d571f11e447f69f1c4714e425232b49f7',
   'ede6cfee4540bb43bc8cae6f29ec616418bb28311c70e68405fbaccc18d9f6e7'];
 // Bout, in, out, in-game playback speed, camera (0 wide, 1 group,
-// 2 event, UID actor, HUD regular battle review). All times use replay seconds.
+// 2 event, UID actor, HUD regular battle review), and optional court.
+// All times use replay seconds. Change the light only on a film cut.
 const cuts=[
-  [0,0,1.65,1,1],
+  [0,0,1.65,1,1,'fire'],
   [0,1.65,3.10,.5,1],
   [0,3.10,4.92,1,'B16'],
-  [0,5.45,6.95,.5,'A1'],
+  [0,5.45,6.95,.5,'A1','court'],
   [0,7.30,9.20,1,1],
   [1,.10,3.90,1,'HUD'],
-  [1,3.90,5.4,1,'A9'],
+  [1,3.90,5.4,1,'A9','night'],
   [1,5.4,6.6,1,'A24'],
   [1,6.6,8.20,.5,2],
-  [1,23.85,25.5,.5,'A9'],
-  [0,9.90,11.3,.5,'A15'],
+  [1,23.85,25.5,.5,'A9','snow'],
+  [0,9.90,11.3,.5,'A15','fire'],
   [0,11.3,13.40,1,1],
-  [0,13.40,15.10,1,2],
+  [0,13.40,15.10,1,2,'dawn'],
   [0,15.10,18.22,1,1],
   [0,18.22,19.05,1,1]
 ];
 const length=cut=>Math.round((cut[2]-cut[1])*fps/cut[3]);
 const frames=cuts.reduce((n,c)=>n+length(c),0);
 const pad=n=>String(n).padStart(5,'0');
-function setScene([bout,start,end,rate,view]){
+async function setScene([bout,start,end,rate,view,plate]){
   const a=Folio.app,t=a.theatre;
   if(view!=='HUD'){
     if(!t.demo)t.enter(bout);
@@ -41,6 +42,7 @@ function setScene([bout,start,end,rate,view]){
     t.lock=null;t.tracking=typeof view==='number'?view:1;
     t.seek(start,true);t.rate=rate;
     if(typeof view==='string')t.follow(view);
+    if(plate&&(!await t.chooseScene(plate)||a.board.weather!==plate))throw Error('Scene '+plate+' unavailable');
     t.draw();
   }
   return a.board.tape.data;

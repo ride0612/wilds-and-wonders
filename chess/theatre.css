@@ -38,6 +38,24 @@
 .film-options{gap:10px}
 #theatre .film-options button{color:#afc4cf;height:48px;min-width:48px}
 #theatre .film-options [aria-pressed=true],#theatre [data-film=back]{color:#ffde9d}
+#theatre .film-options [data-film=scenery]{gap:8px;color:#f2deac;border:1px solid #dec99558;border-radius:3px;
+  background:linear-gradient(112deg,#25534d80,#28526540);padding:0 13px}
+#theatre .film-options [data-film=scenery]:hover{border-color:#edc16e;color:#ffeaba}
+#theatre .film-options [data-film=scenery][aria-busy]{opacity:.68}
+#theatre [data-film=scenery] .ic-next{transform:rotate(90deg)}
+#theatre .film-head:has(.film-scenes)>:not(.film-scenes){display:none}
+.film-scenes,.film-scenes>div,.film-scenes small{display:flex;align-items:center}
+.film-scenes{width:100%;gap:28px}
+.film-scenes h2{font:700 23px var(--serif);letter-spacing:3px;padding-left:24px;border-left:1px solid #e4c97f63}
+.film-scenes>div{flex:1;justify-content:center;gap:14px}
+.film-scenes small{font-size:17px;color:#aec7cb;gap:10px;margin:0 22px}
+.film-scenes kbd{font:700 16px var(--num);color:#f3dbac;border:1px solid #bbcdcb80;border-radius:3px;padding:3px 9px}
+#theatre .film-scenes button{height:60px}
+#theatre .film-scenes [aria-pressed]{padding:0 18px 0 9px;gap:15px;font:700 21px var(--serif);
+  letter-spacing:2px;border-bottom:2px solid transparent}
+#theatre .film-scenes img{width:108px;height:43px;object-position:50% 7%;border:1px solid #829b9c7d;clip-path:var(--cut)}
+#theatre .film-scenes [aria-pressed=true]{color:#ffe2a2;border-color:#efca80;background:linear-gradient(transparent,#d7af4b26)}
+#theatre .film-scenes [aria-pressed=true] img{border-color:#efcb84}
 #theatre .film-foot{bottom:0;height:101px;border-top:1px solid #c7a065a6;box-shadow:0 -12px 22px #03101980}
 .film-call{flex:none;gap:20px;min-width:325px;padding-left:12px;color:#80ede0}
 .film-call.red{color:#ffad87}
@@ -69,6 +87,9 @@
   .film-track{height:60px}
   .film-entry{min-height:60px;gap:12px}
   #theatre .film-options button{height:60px;min-width:60px}
+  #theatre .film-options{gap:6px}
+  #theatre .film-options [data-film=scenery]{padding:0 10px}
+  #theatre .film-scenes [aria-pressed]{font-size:24px}
   #theatre .film-mode{height:60px}
   .film-controls time{font-size:22px}
   .film-entry span{font-size:18px}

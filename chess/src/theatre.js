@@ -5,6 +5,10 @@
   const {$,ico,asset,esc}=C.V;
   const {mix,clamp,ease}=C.space;
   const seed=20261218;
+  const scenery=[
+    ['court','枫庭','grove'],['dawn','破晓','sun'],['night','月夜','luna'],
+    ['snow','风雪','snow'],['fire','火船','flame']
+  ];
   // Board slots are in each owner's own coordinates. Frozen regression
   // fixtures in tests/ have their own lists and compare exact event digests.
   const bouts=[
@@ -146,6 +150,7 @@
       });
       $('field').addEventListener('click',e=>{
         if(!this.active)return;
+        if(this.picker){this.sceneMenu(false);return;}
         const field=$('field').getBoundingClientRect(),l=this.a.board.lens;
         const x=l.x+((e.clientX-field.left)/field.width-.5)*1600/l.zoom;
         const y=l.y+((e.clientY-field.top)/field.height-.5)*728/l.zoom;
@@ -185,14 +190,83 @@
       a.hud.clearTip();a.input.cancelDrag();
       $('stage').dataset.theatre='on';
       $('match').hidden=false;$('home').hidden=true;this.root.hidden=false;
-      if(this.demo)this.start(n);else this.mount();
+      if(this.demo){
+        this.previousCourt={weather:a.board.weather,art:document.documentElement.style.getPropertyValue('--court')};
+        this.start(n);
+      }else this.mount();
+    }
+    setCourt(id){
+      const b=this.a.board;
+      document.documentElement.style.setProperty('--court','url("'+asset(id+'.webp')+'")');
+      b.weather=id;b.lighting();
+    }
+    sceneName(){
+      const btn=this.controls.scenery;
+      const [,label,icon]=scenery.find(([id])=>id===this.a.board.weather);
+      btn.innerHTML=ico(icon,23)+'<span>'+label+'</span>'+ico('next',14);
+      btn.title='切换景色　L 轮换';
+      btn.setAttribute('aria-label','切换景色，当前'+label);
+      btn.removeAttribute('aria-busy');
+      if(this.picker)for(const option of this.picker.querySelectorAll('[aria-pressed]')){
+        option.setAttribute('aria-pressed',String(option.dataset.film==='scene-'+this.a.board.weather));
+      }
+    }
+    // A choice temporarily takes the place of the title bar. Keep the whole
+    // playing field visible, including its back row, at every camera scale.
+    sceneMenu(open){
+      const btn=this.controls.scenery;
+      if(!btn||open===!!this.picker)return;
+      btn.setAttribute('aria-expanded',String(open));
+      if(!open){
+        this.picker.remove();this.picker=null;
+        btn.focus({preventScroll:true});
+        return;
+      }
+      const panel=this.picker=document.createElement('div');
+      panel.className='film-scenes';
+      panel.setAttribute('role','group');panel.setAttribute('aria-label','切换演武景色');
+      panel.innerHTML=`<button type="button" data-film="sceneExit">${ico('back',24)} 返回</button>
+        <h2>棋盘景色</h2>
+        <div>${scenery.map(([id,name])=>`<button type="button" data-film="scene-${id}" aria-pressed="${id===this.a.board.weather}">
+          <img alt="" src="${esc(asset(id+'.webp'))}"><span>${name}</span></button>`).join('')}</div>
+        <small><kbd>L</kbd> 轮换</small>`;
+      this.root.querySelector('.film-head').append(panel);
+      panel.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    }
+    async chooseScene(id){
+      if(!this.active||!this.demo||!scenery.some(s=>s[0]===id))return false;
+      this.sceneMenu(false);
+      this.pendingScene=null;
+      const btn=this.controls.scenery;
+      if(this.a.board.weather===id){btn.removeAttribute('aria-busy');return true;}
+      // Decode first. A slow decode must never overwrite a newer selection,
+      // a different bout or the player's own board after leaving the show.
+      const request=this.pendingScene={id};
+      btn.setAttribute('aria-busy','true');
+      try{
+        const img=new Image();
+        img.src=asset(id+'.webp');
+        await img.decode();
+      }catch{
+        if(this.pendingScene===request){
+          this.pendingScene=null;btn.removeAttribute('aria-busy');
+          this.a.toast('景色载入失败，已保留原景色',true);
+        }
+        return false;
+      }
+      if(this.pendingScene!==request)return false;
+      this.pendingScene=null;
+      this.setCourt(id);
+      this.sceneName();
+      this.draw();
+      return true;
     }
     start(n){
       if(!this.demo||!bouts[n])return;
       const a=this.a,b=a.board,match=bouts[n];
       this.which=n;this.still=false;this.end=false;this.hold=.28;
-      b.weather=match.arena;b.lighting();
-      document.documentElement.style.setProperty('--court','url("'+asset(match.arena+'.webp')+'")');
+      this.pendingScene=this.picker=null;
+      this.setCourt(match.arena);
       document.documentElement.style.setProperty('--background','var(--court)');
       // The six-actor performance can afford the gallery's embroidered rigs.
       b.combat(performanceTape(n),match.count===3);
@@ -215,6 +289,7 @@
         </div>
         <div class="film-score" aria-label="存活人数"><span>我方</span><b id="filmBlue"></b>${ico('pvp',26)}<b id="filmRed"></b><span>敌方</span></div>
         <div class="film-options">
+          ${demo?'<button type="button" data-film="scenery" aria-expanded="false" aria-keyshortcuts="L"></button>':''}
           <button type="button" data-film="camera" aria-pressed="${!!this.tracking}" title="切换镜头 C　点选好汉可单独跟拍">${ico('scout',25)}<span></span></button>
           <button type="button" data-film="clean" aria-pressed="${!this.clean}" title="显示或隐藏血条和装备">${ico('health',23)}<span></span></button>
           ${button('mute','切换声音','sound')}${button('full','全屏','full')}
@@ -234,6 +309,7 @@
         </footer>`;
       this.seekBar=$('filmSeek');this.call=$('filmCall');
       this.controls=Object.fromEntries([...this.root.querySelectorAll('[data-film]')].map(x=>[x.dataset.film,x]));
+      if(demo)this.sceneName();
       if(!this.demo&&a.review&&!this.marks.some(m=>m.kind==='pvp'))this.controls.special.hidden=true;
       a.board.stageView=this;
       this.draw();this.controls.back.focus({preventScroll:true});
@@ -317,6 +393,12 @@
     command(k){
       if(!this.active)return;
       const a=this.a,t=this.tape;
+      if(this.demo){
+        if(k==='scenery'){this.sceneMenu(!this.picker);return;}
+        if(k==='sceneExit'){this.sceneMenu(false);return;}
+        if(k.startsWith('scene-')){this.chooseScene(k.slice(6));return;}
+        if(this.picker)this.sceneMenu(false);
+      }
       switch(k){
         case 'back':this.close();return;
         case 'bout0':case 'bout1':
@@ -364,6 +446,22 @@
     key(e){
       const k=e.key.toLowerCase();
       if(k==='tab'||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+      if(this.demo&&k==='l'){
+        e.preventDefault();if(e.repeat)return;
+        const next=this.pendingScene?.id||this.a.board.weather;
+        this.chooseScene(scenery[(scenery.findIndex(s=>s[0]===next)+1)%scenery.length][0]);return;
+      }
+      if(this.picker){
+        if(k==='escape'){e.preventDefault();this.sceneMenu(false);return;}
+        if(k===' '&&this.picker.contains(e.target))return;
+        if(k==='arrowleft'||k==='arrowright'){
+          e.preventDefault();
+          const choices=[...this.picker.querySelectorAll('[aria-pressed]')];
+          const i=choices.indexOf(document.activeElement),n=choices.length;
+          choices[((i<0&&k==='arrowleft'?0:i)+(k==='arrowleft'?-1:1)+n)%n].focus({preventScroll:true});
+          return;
+        }
+      }
       const key={escape:'back',v:'back',m:'mute',t:'speed',' ':'pause',p:'pause',c:'camera',h:'clean',r:'restart',s:'special'}[k];
       if(key){
         e.preventDefault();
@@ -383,6 +481,7 @@
       if(!this.active)return;
       const a=this.a,demo=this.demo;
       this.active=this.demo=false;
+      this.pendingScene=this.picker=null;
       this.root.hidden=true;this.root.replaceChildren();
       this.lock=this.track=this.controls=this.seekBar=this.call=this.marks=this.lastCue=null;
       this.stopAt=null;this.end=false;
@@ -390,6 +489,8 @@
       a.board.stageView=null;a.board.setLens(null);
       a.audio.mix(a.settings);
       if(demo){
+        document.documentElement.style.setProperty('--court',this.previousCourt.art);
+        a.board.weather=this.previousCourt.weather;a.board.lighting();this.previousCourt=null;
         a.board.release();a.progress.refresh();a.hud.home();a.audio.scene('menu');
       }else if(!leaving){
         a.board.draw(a.clock);a.hud.live(true);

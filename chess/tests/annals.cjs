@@ -54,7 +54,7 @@ function audit({ids, heroes, annals}) {
     assert.equal(h.seat, seat, tag + 'seat');
     assert([tablet, ...(aliases[id] || [])].includes(h.title), tag + 'title');
     assert.match(h.art, art, tag + 'art');
-    assert.deepEqual(Object.keys(a).sort(), ['chapter','intro','star'], tag + 'shape');
+    assert.deepEqual(Object.keys(a).sort(), ['chapter','entrance','intro','star'], tag + 'shape');
     assert.equal(a.star, star, tag + 'star');
     assert.equal(a.chapter, chapter, tag + 'chapter');
     assert.match(a.intro, /^(?:[\p{Script=Han}，、‘’“”]+[。！？]){1,2}$/u, tag + 'sentences');

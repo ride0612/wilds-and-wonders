@@ -91,6 +91,53 @@ footer p{margin:0}
 }
 @media(max-width:440px){.viewer:not(.wiped){width:100%}.step{display:none}.filmbar{gap:4px}#clips button{letter-spacing:0}#loop{padding:3px 6px}.toggle{margin:0 auto}}
 @media(max-height:710px) and (min-width:900px){header{height:56px}.toolbar{margin:9px 0}.viewer{width:min(100%,max(620px,calc((100svh - 226px)*2.2222)))}.bottom{margin:6px 0}.filmbar{margin-top:8px}}
+.subject,#choice,#palette{display:flex;gap:9px;align-items:center}
+.subject{min-width:0;gap:15px}
+#change{color:#ffe2af;background:#c6953213;border-color:#cbab6575}
+#change:hover{background:#c695322e}
+#choice button{font-size:22px;line-height:1.1}
+#choice select{color:#ffe6b1;background:var(--ink);font:inherit;border:1px solid var(--edge);padding:4px 14px;height:38px;cursor:pointer}
+#index{color:var(--mist);font:16px Georgia,serif}
+#palette{justify-content:center;margin:14px auto 0}
+#palette button{display:flex;align-items:center;gap:10px;justify-content:center;padding:5px 17px 5px 7px}
+#palette i{display:block;width:43px;height:31px;border:1px solid #09171d;box-shadow:0 0 0 1px #fff4 inset}
+#palette button[aria-pressed=false] i{opacity:.8}
+#palette button[aria-pressed=true]{color:#ffe5ae;border-color:#e7c2799c;background:#fcc77310}
+body.album #screen{cursor:default}
+#copy{min-width:0}
+@media(max-width:1160px){#clips button{padding:5px 8px}.subject{gap:7px}}
+@media(max-width:990px){
+ .toolbar{align-items:center;flex-wrap:wrap}
+ .subject{flex:1 1 auto;justify-content:space-between}#clips{gap:2px}#clips small{display:none}
+ #choice{margin-right:auto}.toggle{margin-left:auto}#expand{margin-left:4px}
+}
+@media(max-width:880px){
+ .toolbar{display:grid;grid-template-columns:auto 1fr}
+ .subject{display:contents}.toggle{grid-row:1;grid-column:2}
+ #clips,#choice{grid-row:2;grid-column:1 / -1;width:100%;justify-content:center}
+ #clips button{flex:1}.toggle button{padding:4px 8px;margin-right:0}#palette button{padding:5px 10px}
+}
+@media(max-width:600px){
+ #palette{gap:5px;margin-top:8px}#palette button{flex:1;flex-direction:column;gap:2px;padding:4px 0;font-size:13px}
+ #palette i{width:calc(100% - 8px);height:25px}#choice select{flex:1;max-width:205px;padding:5px}
+ #change{padding:4px 7px;min-height:32px}.toggle button{padding:4px 6px}
+ #choice button{min-height:32px;padding:4px 12px}#index{font-size:13px}
+}
+@media(max-width:365px){#expand{display:none}#clips button{font-size:12px}.toggle{margin-right:0}}
+@media(max-height:500px) and (min-width:670px){
+ body{font-size:13px}header{height:40px}header img{width:28px;height:28px}
+ .toolbar{display:flex;margin:5px auto;gap:4px}.subject{display:flex;flex:1}
+ #clips,#choice{width:auto;margin-right:auto}#clips button,.toggle button,#change{font-size:12px;min-height:27px;padding:2px 5px}
+ #choice select,#choice button{font-size:13px;padding:2px 8px;min-height:28px;height:28px}
+ .viewer{width:min(100%,max(320px,calc((100svh - 168px)*2.2222)))}
+ .viewer.wiped{width:min(100%,max(240px,calc((100svh - 168px)*1.1111)))}
+ #palette{margin-top:6px;gap:6px}#palette button{padding:3px 8px;min-height:31px;font-size:13px}
+ #palette i{width:36px;height:24px}.filmbar{margin-top:6px;flex-wrap:nowrap}.timeline{order:0;flex:1}
+ .bottom{margin:5px auto}#copy strong{font-size:16px}.legend{padding:2px 6px;top:5px;font-size:11px}
+}
+@media(max-width:760px){body.album nav #game{display:inline-block}}
+@media(max-width:479px){body.album h1{font-size:13px;letter-spacing:0}body.album nav{font-size:12px;gap:7px}body.album nav button{padding:4px 8px}}
+@media(max-width:340px){body.album header img{display:none}}
 </style>
 </head>
 <body>
@@ -104,20 +151,30 @@ footer p{margin:0}
   </nav>
  </header>
  <div class="toolbar">
-  <div id="clips"></div>
+  <div class="subject">
+   <button id="change" aria-pressed="false">好汉图册</button>
+   <div id="clips"></div>
+   <div id="choice" hidden>
+    <button id="back" aria-label="上一位 / 前の人物">‹</button>
+    <select id="pick" aria-label="选择好汉 / 人物を選択"></select>
+    <button id="forward" aria-label="下一位 / 次の人物">›</button>
+    <span id="index"></span>
+   </div>
+  </div>
   <div class="toggle"><button id="together" aria-pressed="true" data-text="two">左右并排</button>
    <button id="split" aria-pressed="false" data-text="split">滑动对照</button>
    <button id="expand" data-text="full">全屏</button></div>
  </div>
  <section id="viewer" class="viewer">
-  <canvas id="screen" width="1920" height="864" aria-label="v1.3.0 / v1.4.0"></canvas>
+  <canvas id="screen" width="1920" height="864" aria-label="v1.4.0 / v1.5.0"></canvas>
   <div class="divider"></div>
-  <div class="legend"><b data-text="before">原版</b>v1.3.0</div>
-  <div class="legend next"><b data-text="after">新版</b>v1.4.0</div>
+  <div class="legend"><b data-text="before">原版</b>v1.4.0</div>
+  <div class="legend next"><b data-text="after">新版</b>v1.5.0</div>
   <input id="sweep" type="range" aria-label="对照位置 / 比較位置" min="0" max="1000" value="500">
   <div id="wipe-mark"><b>↔</b></div>
   <p id="notice" data-text="loading">正在展开画卷…</p>
  </section>
+ <div id="palette" role="group" aria-label="棋盘 / 盤面" hidden></div>
  <div class="filmbar">
   <button id="play" aria-label="播放 / 再生"><svg viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z"/></svg></button>
   <button class="step" id="prev" aria-label="上一帧 / 前のフレーム">−1</button>
@@ -130,8 +187,9 @@ footer p{margin:0}
  </div>
  <div class="bottom"><div id="copy"></div><span id="help" data-text="keys">空格 暂停　← → 逐帧　1–4 换段</span></div>
  <footer><p data-text="note">固定阵容 · 同步取样 60 帧/秒 · 静音对照。上方两个本地链接需要同目录的 MP4 和离线版。</p>
-  <a href="https://github.com/ride0612/wilds-and-wonders/releases/tag/v1.4.0" data-text="download">下载完整版本 ↗</a></footer>
+  <a href="https://github.com/ride0612/wilds-and-wonders/releases/tag/v1.5.0" data-text="download">下载完整版本 ↗</a></footer>
 </main>
+<script id="data" type="application/json">@@PAIRS@@</script>
 <video muted playsinline loop preload="auto" id="film" hidden src="data:video/mp4;base64,@@FILM@@"></video>
 <script>
 const meta=@@DATA@@;
@@ -139,16 +197,87 @@ const {fps,frames,shots}=meta,el=k=>document.getElementById(k);
 const film=el('film'),screenCanvas=el('screen'),ctx=screenCanvas.getContext('2d'),seek=el('seek');
 const strings=[{head:'水浒卷 · 演武对照',film:'有声战斗实机 ↗',game:'进入演武场 ↗',two:'左右并排',split:'滑动对照',full:'全屏',exit:'退出全屏',before:'原版',after:'新版',loading:'正在展开画卷…',keys:'空格 暂停　← → 逐帧　1–4 换段',repeat:'单段循环',download:'下载完整版本 ↗',play:'播放',pause:'暂停',note:'固定阵容 · 同步取样 60 帧/秒 · 静音对照。上方两个本地链接需要同目录的 MP4 和离线版。',failure:'请用新版 Chrome 或 Edge 打开。',
   titles:['雪花双戒','五雷天罡','风雪山神庙','轻功落步'],
-  details:[['武松 · 双刀','看右手先劈，另一把刀从低处接上。光弧从两柄刀刃划出。'],['公孙胜 · 雷击','雷落在武松身上，他没能挥完双刀。留意旁边的衣甲与地面。'],['林冲 · 一枪破阵','枪随腰转，雪线绕身。鲁智深和武松在同一刻倒下。'],['武松 · 跃入后排','顺着落点看双脚着地、屈膝与抬刀。']]},
+  details:[['武松 · 双刀','月光落在刀背上。看武松接连出刀，袖口和脚下的影子一起转动。'],['公孙胜 · 雷击','火船旁，雷光截断双刀。看武松和身边好汉的衣甲怎样接住这道冷光。'],['林冲 · 一枪破阵','枪随腰转，雪线绕身。鲁智深和武松在同一刻倒下。'],['武松 · 跃入后排','顺着落点看双脚着地、屈膝与抬刀。']]},
  {head:'水滸の巻 · 演武比較',film:'音声付き映像 ↗',game:'演武場へ ↗',two:'並べる',split:'スライド比較',full:'全画面',exit:'全画面を終了',before:'旧版',after:'新版',loading:'読み込み中…',keys:'スペースで停止　← → コマ送り　1–4 で選択',repeat:'区間ループ',download:'配布ページへ ↗',play:'再生',pause:'一時停止',note:'同じ編成を毎秒 60 コマで収録した無音の比較映像です。上部のリンクを使う場合は MP4 とオフライン版を同じフォルダーに置いてください。',failure:'新しい Chrome または Edge で開いてください。',
  titles:['雪花双戒','五雷天罡','風雪山神廟','跳躍と着地'],
- details:[['武松の双刀','一方の刀を振り下ろし、もう一方の刀を下から繰り出します。刃先が描く光の弧に注目。'],['公孫勝の雷','雷を受けて武松の攻撃が中断します。鎧と地面に映る光も見比べてください。'],['林冲の槍','腰をひねり、雪を巻き上げる一撃で魯智深と武松を同時に倒します。'],['武松の跳躍','後衛に飛び込んだ武松が着地してから、膝を曲げて刀を構えるまでの動きです。']]}];
+ details:[['武松の双刀','月明かりを受け、武松が二本の刀を続けて振るいます。袖口と足元の影にもご注目ください。'],['公孫勝の雷','雷を受けて武松の攻撃が中断します。鎧と地面に映る光も見比べてください。'],['林冲の槍','雪を巻き上げ、魯智深と武松を同時に倒す一撃。槍と笠の影も追ってみてください。'],['武松の跳躍','後衛に飛び込んだ武松が着地してから、膝を曲げて刀を構えるまでの動きです。']]}];
 let lang=0,index=0,current=0,wiped=false,repeat=false;
+const {entries,plates}=meta.album;
+const names=[
+ ['枫庭','破晓','月夜','风雪','火船'],
+ ['紅葉の庭','夜明け','月夜','吹雪','火船']
+];
+const catalog=[
+ {open:'好汉图册',close:'战斗片段',keys:'← → 换人　1–5 换景',caption:'高画质 · 同一机位的待机姿态',note:'24 位好汉，五幅原棋盘。同一时刻的精细模型，收起了战斗界面。试招需同目录的离线版。'},
+ {open:'好漢図鑑',close:'戦闘映像',keys:'← → 人物　1–5 盤面',caption:'高画質 · 同じ視点での待機姿勢',note:'24 人の好漢と従来の盤面 5 種類。戦闘表示を隠し、同じ時刻の精細モデルを比較できます。技を試すにはオフライン版を同じフォルダーに置いてください。'}
+];
+const jp='魯楊獣孫関勝呉盧義時雲竜双広栄頭轟風張閻羅順医顧紋進遷'.split('');
+const cn='鲁杨兽孙关胜吴卢义时云龙双广荣头轰风张阎罗顺医顾纹进迁';
+const localized=s=>lang?[...s].map(c=>jp[cn.indexOf(c)]||c).join(''):s;
+let album=false,pairs,portrait,pending=0,hero=entries.findIndex(h=>h.id==='wolf'),plate=3;
+const paints=plates.map((_,i)=>{
+ const b=document.createElement('button'),chip=document.createElement('i');
+ chip.style.background='url(data:image/webp;base64,'+meta.album.tiles[i]+') center/cover no-repeat';chip.setAttribute('aria-hidden','true');
+ b.append(chip,document.createElement('span'));b.onclick=()=>choose(hero,i);el('palette').append(b);
+ return b;
+});
+function labelPortrait(){
+ const h=entries[hero],l=catalog[lang];
+ el('game').href='Shuihu-Offline.html#model-'+h.id+'-'+plates[plate];
+ el('game').textContent=lang?'技を試す ↗':'实机试招 ↗';
+ el('pick').value=h.id;
+ el('index').textContent=(hero+1)+' / '+entries.length;
+ for(const [i,b] of paints.entries()){
+   b.lastChild.textContent=names[lang][i];b.setAttribute('aria-pressed',String(i===plate));
+ }
+ el('copy').innerHTML='<strong>'+localized(h.name)+' · '+names[lang][plate]+'</strong>'+l.caption;
+ el('help').textContent=l.keys;document.querySelector('footer p').textContent=l.note;
+}
+async function choose(who,where){
+ hero=(who+entries.length)%entries.length;plate=where;
+ const serial=++pending;
+ portrait=null;labelPortrait();
+ if(!pairs){
+   const data=el('data');pairs=JSON.parse(data.textContent);data.remove();
+ }
+ const key=entries[hero].id+'-'+plates[plate];
+ ctx.clearRect(0,0,screenCanvas.width,screenCanvas.height);
+ delete screenCanvas.dataset.still;
+ el('notice').textContent=strings[lang].loading;el('notice').hidden=false;
+ try{
+   const decoded=await Promise.all(pairs[hero*plates.length+plate].map(async bytes=>{
+     const im=new Image();im.src='data:image/webp;base64,'+bytes;await im.decode();return im;
+   }));
+   if(serial!==pending||!album)return;
+   portrait=decoded;screenCanvas.dataset.still=key;
+   paint();
+ }catch{
+   if(serial===pending)el('notice').textContent=strings[lang].failure;
+ }
+}
+function page(show){
+ album=show;pending++;document.body.classList.toggle('album',album);
+ el('change').setAttribute('aria-pressed',String(album));
+ el('clips').hidden=document.querySelector('.filmbar').hidden=album;
+ el('palette').hidden=el('choice').hidden=!album;
+ if(album)film.pause();
+ translate();
+ if(album)choose(hero,plate);
+ else{delete screenCanvas.dataset.still;portrait=null;paint();}
+}
+el('change').onclick=()=>{
+ page(!album);
+ if(!album&&!matchMedia('(prefers-reduced-motion: reduce)').matches)film.play().catch(playIcon);
+};
+el('pick').onchange=()=>choose(el('pick').selectedIndex,plate);
+el('back').onclick=()=>choose(hero-1,plate);
+el('forward').onclick=()=>choose(hero+1,plate);
 const tabs=shots.map((s,i)=>{
  const b=document.createElement('button');b.onclick=()=>jump(i*frames,true);
  el('clips').append(b);return b;
 });
 function nameScene(i){
+ el('game').textContent=strings[lang].game;
  index=i;tabs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
  const shot=shots[i],pair=strings[lang].details[i];
  el('copy').innerHTML='<strong>'+pair[0]+'</strong>'+pair[1];
@@ -157,16 +286,19 @@ function nameScene(i){
  seek.parentNode.style.setProperty('--event',100*(shot.hit-shot.start)*fps/(frames-1)+'%');
 }
 function paint(){
- if(film.readyState<2)return;
+ if(album?!portrait:film.readyState<2)return;
  if(wiped){
    const p=Number(el('sweep').value)/1000,x=Math.round(960*p);
-   ctx.drawImage(film,960,0,960,864,0,0,960,864);
-   if(x)ctx.drawImage(film,0,0,x,864,0,0,x,864);
+   ctx.drawImage(album?portrait[1]:film,album?0:960,0,960,864,0,0,960,864);
+   if(x)ctx.drawImage(album?portrait[0]:film,0,0,x,864,0,0,x,864);
    el('wipe-mark').style.left=(p*100)+'%';
+ }else if(album){
+   ctx.drawImage(portrait[0],0,0);ctx.drawImage(portrait[1],960,0);
  }else ctx.drawImage(film,0,0);
  el('notice').hidden=true;
 }
 function present(frame){
+ if(album)return;
  const i=Math.max(0,Math.min(shots.length*frames-1,frame)),scene=Math.floor(i/frames);
  if(repeat&&scene!==index&&!film.paused){jump(index*frames,true);return;}
  if(scene!==index)nameScene(scene);
@@ -191,7 +323,7 @@ function tick(now,meta){
  if(!film.seeking&&!film.paused)present(Math.round(meta.mediaTime*fps));
  film.requestVideoFrameCallback(tick);
 }
-function toggle(){if(film.paused)film.play().catch(playIcon);else film.pause();}
+function toggle(){if(album)return;if(film.paused)film.play().catch(playIcon);else film.pause();}
 function mode(split){
  wiped=split;el('viewer').classList.toggle('wiped',wiped);
  el('together').setAttribute('aria-pressed',String(!wiped));el('split').setAttribute('aria-pressed',String(wiped));
@@ -203,7 +335,10 @@ function translate(){
  tabs.forEach((b,i)=>b.innerHTML='<small>0'+(i+1)+'</small>'+strings[lang].titles[i]);
  el('lang').textContent=lang?'简体中文':'日本語';
  el('expand').textContent=strings[lang][document.fullscreenElement?'exit':'full'];
- nameScene(index);playIcon();
+ el('change').textContent=catalog[lang][album?'close':'open'];
+ el('pick').replaceChildren(...entries.map(h=>new Option(localized(h.title+' · '+h.name),h.id)));
+ if(album)labelPortrait();else nameScene(index);
+ playIcon();
 }
 el('sweep').oninput=paint;el('split').onclick=()=>mode(true);el('together').onclick=()=>mode(false);
 el('lang').onclick=()=>{lang=1-lang;translate();};
@@ -221,9 +356,15 @@ el('impact').onclick=()=>jump(index*frames+Math.round((shots[index].hit-shots[in
 seek.oninput=()=>jump(index*frames+seek.valueAsNumber);
 film.onpause=film.onplay=playIcon;
 film.onseeked=()=>present(Math.floor(film.currentTime*fps+.00001));
-film.onerror=()=>{el('notice').textContent=strings[lang].failure;el('notice').hidden=false;};
+film.onerror=()=>{if(!album){el('notice').textContent=strings[lang].failure;el('notice').hidden=false;}};
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+ if(album){
+  if(e.target===el('pick')||e.target===el('sweep'))return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();choose(hero+(e.key==='ArrowLeft'?-1:1),plate);}
+  if(/^[1-5]$/.test(e.key))choose(hero,Number(e.key)-1);
+  return;
+ }
  if(e.key===' '){e.preventDefault();if(!e.repeat)toggle();}
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
   if(e.target===el('sweep'))return;
@@ -231,10 +372,16 @@ document.addEventListener('keydown',e=>{
  }
  if(/^[1-4]$/.test(e.key))tabs[Number(e.key)-1].click();
 });
-translate();film.playbackRate=.5;
+const [,which,weather]=/^#([a-z]+)-([a-z]+)$/.exec(location.hash)||[];
+if(entries.some(h=>h.id===which)&&plates.includes(weather)){
+ hero=entries.findIndex(h=>h.id===which);plate=plates.indexOf(weather);
+}
+if(location.hash==='#film')translate();else page(true);
+film.playbackRate=.5;
 if(film.requestVideoFrameCallback)film.requestVideoFrameCallback(tick);
 else {const loop=()=>{if(!film.seeking&&!film.paused)present(Math.floor(film.currentTime*fps));requestAnimationFrame(loop);};loop();}
 function start(){
+ if(album)return;
  present(0);
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)film.play().catch(playIcon);
 }

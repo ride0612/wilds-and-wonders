@@ -134,6 +134,7 @@
         case 'model-motion':this.gallery.motion(id);break;
         case 'model-spin':this.gallery.orient(id);break;
         case 'model-focus':this.gallery.focus(id);break;
+        case 'model-scene':this.gallery.scenery(id);break;
         case 'cycle':this.cycle(n);break;
         case 'tab-hero':this.open('codex',{id});break;
         case 'hero-slot':this.open('unit',{unit:a.p.board.concat(a.p.bench).find(u=>u?.uid===id),side:0});break;

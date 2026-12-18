@@ -64,6 +64,7 @@ function run(){
     assert.deepEqual(attrs.NORMAL,raw.normal.array);
     assert.deepEqual(attrs._FOLIO_LINEAR,raw.color.array);
     assert.deepEqual(attrs._LACQUER,raw.lacquer.array);
+    assert.deepEqual(attrs._SHELTER,Float32Array.from(raw.shelter.array,x=>x/255));
     assert.deepEqual(attrs.COLOR_0,raw.color.array.map(x=>Math.min(1,Math.max(0,x))));
     assert.deepEqual(attrs.POSITION,raw.position.array.map(x=>x*m.scale.x));
     assert.equal(skin.joints.length,bones.length);

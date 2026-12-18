@@ -56,17 +56,27 @@ ffmpeg -framerate 60 -i .build/chess/film/frame-%05d.jpg -i .build/chess/film/au
 
 ```sh
 node chess/tools/views.cjs
+node chess/tools/stone.cjs --check
+node chess/tools/relief.cjs
+node chess/tools/relief.cjs --check
 node chess/tests/figures.cjs
 node chess/tests/figures.cjs --detail
 node chess/tests/figures-render.cjs
 node chess/tests/figures-render.cjs --turns
 node chess/tests/figures-render.cjs --poses
 node chess/tests/figures-render.cjs --gallery
+node chess/tests/figures-board.cjs
 node chess/tools/pawns.cjs
+node chess/tests/court-study.cjs
+node chess/tests/grounded.cjs
+node chess/tests/tailoring.cjs
+node chess/tests/portrait-form.cjs
 node chess/tools/export-models.cjs
 node chess/tests/export-models.cjs
 node chess/tests/export-models-blender.cjs
 ```
+
+改动角色形体后要重算衣纹与遮挡数据，打包会核对每个模型的顶点、关节索引和三角面。只有重新绘制棋盘或改变取景位置时才需运行 `node chess/tools/stone.cjs` 更新颜色采样。上阵试景、影子落点、同角度对照及 v1.5.0 的实测过程见[棋盘与人物](COURT.md)。
 
 普通对局和九对九演武使用轻量蒙皮，图鉴、导出的 GLB 和高画质三对三演武使用精细版。两者关节命名和动作时序一致。精细版人物会放低下巴，细分眼睑、眉毛、手指、织纹和金工。普通棋盘中角色会稍微抬头，燕青还会把弩移到身侧。
 

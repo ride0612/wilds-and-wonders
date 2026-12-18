@@ -3,6 +3,9 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 require('./views.cjs')();
+// An edited mesh may have the same vertex count as its predecessor. Validate
+// its topology and bind positions before embedding the baked paint masks.
+require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'relief.cjs'),'--check'],{stdio:'inherit'});
 const source=path.resolve(__dirname,'..'),root=path.resolve(source,'..');
 const build=path.join(root,'.build/chess'),release=path.join(root,'release');
 const dir=s=>path.join(source,s),read=s=>fs.readFileSync(dir(s),'utf8');

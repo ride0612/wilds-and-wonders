@@ -14,7 +14,7 @@
     }
     return rgb;
   }
-  // Attach two uniforms to the existing enamel shader. Each figure receives
+  // Attach two uniforms to the painted surface shader. Each figure receives
   // one combined key, regardless of how many skills overlap in a crowd.
   function bind(rig){
     const material=rig.mat;
@@ -32,7 +32,7 @@
           outgoingLight += riverKey * riverLight * (vec3(.31+.29*vLacquer.x)+diffuseColor.rgb*.91);
           #include <opaque_fragment>`);
     };
-    material.customProgramCacheKey=()=> 'water-margin-board-v2';
+    material.customProgramCacheKey=()=> 'water-margin-board-v3';
   }
   const hitHue=(e,source)=>e.kind==='skill'&&source?C.heroes[source.id].color:e.crit?'#ffc76d':'#ffd396';
   class Radiance{

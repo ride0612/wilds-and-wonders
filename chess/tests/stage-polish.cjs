@@ -5,21 +5,30 @@ const assert = require('node:assert/strict');
 for (const file of ['roster','rules','combat','league','tape','effects']) require('../src/'+file+'.js');
 const C = globalThis.Folio;
 const fills = [], captions = [];
-const ink = new Proxy({canvas:{},globalAlpha:1},{
+const context = (canvas,stage=false)=>new Proxy({canvas,globalAlpha:1},{
   get(obj,k){
     if(k in obj)return obj[k];
     return (...args)=>{
       for(const v of args)if(typeof v==='number')assert(Number.isFinite(v),k);
-      if(k==='clearRect')fills.push(k);
+      if(stage&&k==='clearRect')fills.push(k);
       if(k==='fillText')captions.push(args);
       if(k==='createLinearGradient'||k==='createRadialGradient')return {addColorStop(){}};
     };
   }
 });
+const ink=context({},true);
+globalThis.document={createElement(name){
+  assert.equal(name,'canvas');
+  const canvas={};const ctx=context(canvas);
+  canvas.getContext=kind=>{assert.equal(kind,'2d');return ctx;};
+  return canvas;
+}};
 const nodes={ground:{getContext:()=>ink},magic:{getContext:()=>ink},world:{},targets:{}};
 C.V={$:id=>nodes[id],asset:id=>id,itemSrc:id=>id};
 Object.assign(globalThis,{innerWidth:1280,innerHeight:720,devicePixelRatio:1,Image:class {naturalWidth=24;}});
 require('../src/battle-light.js');
+require('../src/stone.js');require('../src/patina.js');
+require('../src/ground.js');
 require('../src/board.js');
 const b=new C.Board({grid:true,quality:'lite',items:true,numbers:true,motion:false});
 const unit=(id,...items)=>({id,uid:id,star:2,items});

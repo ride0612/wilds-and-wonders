@@ -4,6 +4,47 @@
   'use strict';
   const {$,esc,ico,asset,picture,item,colors,stars,cost,statGrid,plate,traitLabel}=C.V;
   const heroIds=C.ids.slice().sort((a,b)=>C.heroes[a].cost-C.heroes[b].cost||C.heroes[a].seat-C.heroes[b].seat);
+  const plates={court:'枫庭',dawn:'破晓',night:'月夜',snow:'风雪',fire:'火船'};
+  const pitch=37*Math.PI/180;
+  // Preview the real rig on the very same court, using the board's camera
+  // angle and shadow projector. Nothing here opens a match or a save slot.
+  class Study {
+    constructor(rig,id,host){
+      this.host=host;
+      this.shadow=new C.ShadowField(1600,728,Math.sin(pitch));
+      const view=document.createElement('canvas');
+      view.width=1600;view.height=728;
+      this.g=view.getContext('2d');
+      host.append(view);
+      this.actors=new Map([[id,rig]]);
+      this.over=-1;this.settings={quality:'high'};
+      this.units=[{u:{uid:id,id,star:1},x:848,y:0,size:1,lift:0,dying:-1}];
+      this.mat=rig.root.children[0].material;
+    }
+    active3D(){return true;}
+    async select(name){
+      if(!Object.hasOwn(plates,name))return;
+      this.request=name;
+      const image=new Image();image.src=asset(name+'.webp');
+      try{await image.decode();}catch{return;}
+      if(this.request!==name||!this.host.isConnected)return;
+      this.host.style.backgroundImage='url("'+image.src+'")';
+      this.weather=name;
+      for(const b of this.host.parentElement.querySelectorAll('[data-act="model-scene"]')){
+        b.setAttribute('aria-pressed',String(b.dataset.k===name));
+      }
+    }
+    shade(cam,center){
+      const field=this.shadow,f=this.units[0];
+      f.size=field.scale=728*cam.zoom/(cam.top-cam.bottom);
+      field.cx=f.x;field.cy=f.y=364+center.y*field.up*f.size;
+      C.CourtLight.dress(this.mat,this.weather||this.request,f.x,f.y);
+    }
+    draw(){
+      this.g.clearRect(0,0,1600,728);
+      this.shadow.draw(this.g,this,this.units,-1);
+    }
+  }
   const viewBtn=(type,label,current)=>`<button data-act="watch-art" data-k="${type}" class="${type===current?'active':''}">${ico(type==='turns'?'book':'grid',19)} ${label}</button>`;
   const matches=(id,f)=>!f||f==='all'||C.heroes[id].traits.includes(f)||String(C.heroes[id].cost)===f;
   const pick=(k,active=false)=>`<button data-act="role" data-k="${k}" aria-pressed="${active}" class="${active?'on':''}">${k==='all'?'全部':traitLabel(k,17)}</button>`;
@@ -72,16 +113,23 @@
         ${c.type==='compare'?this.compare(c):turns?`<img class="turnaround" alt="${h.name}的正面、侧面及背面造型" src="${asset('turns/'+id+'.webp')}">
           <div class="turn-labels"><span>正　面</span><span>侧　面</span><span>背　面</span></div>`:
           `<div class="model-stage">
+            <div class="study-floor" aria-hidden="true"></div>
             <div id="model-holder"></div>
             <div class="model-bio">${picture(id)}<span>${C.annals[id].star}</span>
-              <h2>${h.name}</h2><p>${esc(h.art)}。</p><small>拖动棋子旋转视角</small></div>
+              <h2>${h.name}</h2><p class="studio-bio">${esc(h.art)}。</p>
+              <div class="study-bio">
+                <b>${esc(h.skill)}</b><p>${esc(C.annals[id].entrance||C.annals[id].intro)}</p>
+                <div class="study-plates" role="group" aria-label="试阵场景"></div>
+              </div>
+              <small>拖动棋子旋转视角</small></div>
             <div class="pose-select">${Object.entries({idle:'待机',walk:'走动',attack:'普攻',cast:'招式',win:'胜利'}).map(([k,v])=>
               `<button data-act="model-motion" data-k="${k}" class="${k==='idle'?'active':''}">${v}</button>`).join('')}</div>
           </div><div class="model-control">${Object.entries({front:'正面',side:'侧面',back:'背面',spin:'自动旋转'}).map(([k,v])=>
             `<button data-act="model-spin" data-k="${k}">${ico(k==='spin'?'roll':'scout',16)} ${v}</button>`).join('')}
             <span class="lens-divider" aria-hidden="true"></span>
             <button data-act="model-focus" data-k="full">全身</button>
-            <button data-act="model-focus" data-k="near">近看</button></div>`}
+            <button data-act="model-focus" data-k="near">近看</button>
+            <button data-act="model-focus" data-k="field">${ico('grid',17)} 上阵</button></div>`}
       </div>`;
     }
     mount(c){
@@ -107,7 +155,7 @@
           canvas.addEventListener('pointermove',e=>{
             if(!hold||!e.isPrimary)return;
             this.yaw=hold.side+(e.clientX-hold.x)/this.a.scale*.012;
-            this.angle=C.space.clamp(hold.angle+(e.clientY-hold.y)/this.a.scale*.005,-.08,.84);
+            if(!this.field)this.angle=C.space.clamp(hold.angle+(e.clientY-hold.y)/this.a.scale*.005,-.08,.84);
           });
           canvas.addEventListener('lostpointercapture',()=>{hold=null});
           canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.stop();this.renderer=null;this.staticPreview(c);});
@@ -116,15 +164,12 @@
         this.renderer.setSize(w,h,false);host.append(this.renderer.domElement);
         this.scene=new T.Scene();
         this.cam=new T.OrthographicCamera(-v*w/h,v*w/h,v,-v,.01,20);
-        const hemi=new T.HemisphereLight(0xfff6dc,0x97aec5,1.93);
-        const key=new T.DirectionalLight(0xffebcc,2.25),fill=new T.DirectionalLight(0xb0d9ff,1.04),rim=new T.DirectionalLight(0xffdfa9,2.38);
-        key.position.set(-3,5,3.2);fill.position.set(3,2,1);rim.position.set(3,2,-4);
         this.rig=C.figure(c.id,{detail:true});
         this.pivot=new T.Vector3();
         this.head=this.rig.root.getObjectByName('head');
         this.unit=this.rig.root.children[0].scale.x;
-        this.focus(c.near?'near':'full');
-        this.scene.add(hemi,key,fill,rim,this.rig.root);
+        this.focus(c.field?'field':c.near?'near':'full');
+        this.scene.add(this.rig.root);
         this.yaw=.24;this.angle=.11;this.spin=false;this.mode='idle';this.age=0;
         if(c.angle)this.orient(['front','side','back'][c.angle]);
         this.frame(0,0);
@@ -134,11 +179,13 @@
     }
     staticPreview(c){
       const host=$('model-holder');if(!host)return;
+      host.parentElement.classList.remove('on-court','near');
       host.innerHTML=`<div class="no-gpu"><div><img class="proof" src="${asset('rigs/'+(this.currentId||c.id)+'.webp')}" alt="正面、侧面和背面"></div>当前设备不支持 WebGL 2，已显示实机棋子预渲染图。</div>`;
       document.querySelector('.model-bio small')?.setAttribute('hidden','');
       for(const x of document.querySelectorAll('.pose-select,.model-control'))x.hidden=true;
     }
     stop(){
+      this.study=null;this.field=false;
       if(!this.rig)return;
       this.rig.dispose();this.rig=this.scene=this.cam=this.pivot=this.head=null;
       this.renderer?.domElement.remove();
@@ -148,12 +195,27 @@
     }
     focus(k){
       if(!this.rig)return;
-      const near=this.a.pages.current.near=k==='near';
-      this.cam.zoom=near?1.16/(.618*this.unit):1;
+      const cur=this.a.pages.current,stage=$('model-holder').parentElement;
+      const near=cur.near=k==='near';
+      this.field=cur.field=k==='field';
+      this.cam.zoom=near?1.16/(.618*this.unit):this.field?.9:1;
       this.cam.updateProjectionMatrix();
-      $('model-holder').parentElement.classList.toggle('near',near);
+      stage.classList.toggle('near',near);
+      stage.classList.toggle('on-court',this.field);
+      if(this.field&&!this.study){
+        this.study=new Study(this.rig,cur.id,stage.querySelector('.study-floor'));
+        stage.querySelector('.study-plates').innerHTML=Object.entries(plates).map(([name,text])=>
+          `<button data-act="model-scene" data-k="${name}" aria-pressed="false"><img src="${asset(name+'.webp')}" alt="">${text}</button>`).join('');
+        this.scenery(cur.plate||this.a.board.weather||(cur.id==='wolf'?'snow':'night'));
+      }
+      if(!this.field)C.CourtLight.dress(this.rig.root.children[0].material,'portrait');
       this.highlight('model-focus',k);
       for(const b of document.querySelectorAll('[data-act="model-focus"]'))b.setAttribute('aria-pressed',String(b.dataset.k===k));
+    }
+    scenery(k){
+      if(!this.field||!this.study||!Object.hasOwn(plates,k))return;
+      this.a.pages.current.plate=k;
+      return this.study.select(k);
     }
     motion(k){this.mode=k;this.age=0;this.highlight('model-motion',k);}
     orient(k){
@@ -166,13 +228,13 @@
       if(!this.rig)return;
       this.age+=dt;
       if(this.spin)this.yaw+=dt*.72;
-      const a=this.angle,m=this.mode,t=this.age;
+      const a=this.field?pitch:this.angle,m=this.mode,t=this.age;
       const progress=(d,gap)=>(t%(d+gap))>d?-1:(t%(d+gap))/d;
       const root=this.rig.root;
       root.rotation.y=this.yaw;
       this.rig.pose({time:t,dt,walk:m==='walk'?1:0,attack:m==='attack'?progress(.75,.45):-1,
         cast:m==='cast'?progress(1.3,.7):-1,win:m==='win'?1:0});
-      const center=this.pivot.set(0,.84,0);
+      const center=this.pivot.set(0,this.field?.624:.84,0);
       if(this.a.pages.current.near){
         // Track the head through a full turn. Leave the movement of the
         // shoulders visible, even when the hero lunges or draws a bow.
@@ -181,7 +243,9 @@
       }
       this.cam.position.set(center.x,center.y+Math.sin(a)*4,center.z+Math.cos(a)*4);
       this.cam.lookAt(center);
+      if(this.field)this.study.shade(this.cam,center);
       this.renderer.render(this.scene,this.cam);
+      if(this.field)this.study.draw();
     }
   }
   C.Gallery=Gallery;

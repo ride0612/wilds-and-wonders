@@ -20,8 +20,9 @@ fs.mkdirSync(dir,{recursive:true});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-    for(const path of ['chess/vendor/three.js','chess/src/roster.js',draft?'.build/chess/figures-water.js':'chess/src/figures.js']) await page.addScriptTag({path});
-    const roster=await page.evaluate(({gallery,turns})=>{
+    const program=draft?['.build/chess/figures-water.js']:['stone','patina','relief','figures'].map(k=>'chess/src/'+k+'.js');
+    for(const path of ['chess/vendor/three.js','chess/src/roster.js',...program])await page.addScriptTag({path});
+    const roster=await page.evaluate(({gallery,turns,draft})=>{
       const T=THREE, scene=new T.Scene();
       const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
       renderer.setSize(768,768);
@@ -32,25 +33,33 @@ fs.mkdirSync(dir,{recursive:true});
       const pitch=37*Math.PI/180;
       camera.position.set(0,6*Math.sin(pitch),6*Math.cos(pitch));
       camera.lookAt(0,0,0);
-      scene.add(new T.HemisphereLight(0xfff6e7,0x8996bd,1.9));
-      const key=new T.DirectionalLight(0xfff1da,2.05);
-      key.position.set(-3,5,4);
-      const rim=new T.DirectionalLight(0xb8deff,1.66);
-      rim.position.set(2,3,-4);
-      scene.add(key,rim);
-      if(gallery){
-        scene.clear();
+      if(draft&&!gallery){
+        scene.add(new T.HemisphereLight(0xfff6e7,0x8996bd,1.9));
+        const key=new T.DirectionalLight(0xfff1da,2.05);
+        key.position.set(-3,5,4);
+        const rim=new T.DirectionalLight(0xb8deff,1.66);
+        rim.position.set(2,3,-4);
+        scene.add(key,rim);
+      }
+      if(draft&&gallery){
         scene.add(new T.HemisphereLight(0xfff6dc,0x97aec5,1.93));
         for(const [color,power,x,y,z] of [[0xffebcc,2.25,-3,5,3.2],[0xb0d9ff,1.04,3,2,1],[0xffdfa9,2.38,3,2,-4]]){
           const light=new T.DirectionalLight(color,power);
           light.position.set(x,y,z);scene.add(light);
         }
+      }
+      if(gallery){
         camera.top=camera.right=1.16;camera.bottom=camera.left=-1.16;
         camera.position.set(0,.84+Math.sin(.11)*4,Math.cos(.11)*4);
         camera.lookAt(0,.84,0);camera.updateProjectionMatrix();
       }
       window.capture=(id,mode)=>{
         const fig=Folio.figure(id,{detail:gallery||turns});
+        const mesh=fig.root.children[0];
+        if(mesh.material.terrain){
+          if(!mesh.geometry.userData.carved)throw Error('Rebake the occlusion for '+id);
+          if(!gallery&&!turns)Folio.CourtLight.dress(mesh.material,'court',800,398);
+        }
         const pose={time:0};
         if(mode==='cast')pose.cast=.45;
         if(mode==='attack')pose.attack=.45;
@@ -77,7 +86,7 @@ fs.mkdirSync(dir,{recursive:true});
         return data;
       };
       return Folio.ids;
-    },{gallery,turns});
+    },{gallery,turns,draft});
     const ids=roster.filter(id=>(!chosen.length||chosen.includes(id))&&fs.existsSync('chess/art/turns/'+id+'.webp'));
     assert(ids.length&&(!chosen.length||chosen.length===ids.length),'Missing concept views');
     const views=gallery?['idle','walk','attack','cast','win']:turns?['anterior','profile','posterior']:samples?['prep','attack','cast','walk','win','dead']:['front','back'];

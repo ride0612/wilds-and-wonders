@@ -8,7 +8,7 @@ v1.4.0　[有声实机](https://github.com/ride0612/wilds-and-wonders/releases/d
 2. 在「火照连营」看左下方。公孙胜在 2.35 秒击晕武松，武松这一招没挥完。冷光照到周围的人与地面，半空中的箭仍在飞。九对九的这段与三对三有不同的结局。
 3. 三对三拖到 24.40 秒，点林冲。看他跨步转腰，长枪划出雪弧。24.75 秒，鲁智深和武松一起倒下。按 `C` 解除单人跟拍，按 `H` 查看剩余血量。
 
-[![夜渡交锋](screens/duel.jpg)](https://github.com/ride0612/wilds-and-wonders/releases/download/v1.4.0/Shuihu-Preview.mp4)
+[![夜渡交锋](https://raw.githubusercontent.com/ride0612/wilds-and-wonders/v1.4.0/chess/screens/duel.jpg)](https://github.com/ride0612/wilds-and-wonders/releases/download/v1.4.0/Shuihu-Preview.mp4)
 
 ## 哪些地方返工了
 
@@ -33,7 +33,7 @@ v1.4.0　[有声实机](https://github.com/ride0612/wilds-and-wonders/releases/d
 
 另读了 [Hiroyuki Akasaki 的姿势衔接实验](https://github.com/akasaki1211/MuscleInertialization/tree/21b67c29f345438a911ceefd9dd6060d141c84c9)与 [Daniel Holden 的 Motion Matching 代码](https://github.com/orangeduck/Motion-Matching/tree/57b7250e0d34a4e456a34d47e24c2f05fdcc711e)，两者代码采用 MIT 许可。重点看关节空间、脚底接触及惯性回弹。移植到水浒卷时用可倒带的动作曲线自行求值。
 
-![林冲在 24.75 秒横扫](screens/snowcut.jpg)
+![林冲在 24.75 秒横扫](https://raw.githubusercontent.com/ride0612/wilds-and-wonders/v1.4.0/chess/screens/snowcut.jpg)
 
 ## 固定样片与验收范围
 
@@ -74,7 +74,7 @@ Windows，Chrome 159 无头模式，ANGLE 报告 AMD Radeon RX 9070 XT / D3D11�
 | 三对三 | 720 | 28.85 秒 | `ede6cfee4540bb43bc8cae6f29ec616418bb28311c70e68405fbaccc18d9f6e7` |
 | 九对九 | 1293 | 17.20 秒 | `def6f6e13efc6f88102b4ecf10a0ea7d571f11e447f69f1c4714e425232b49f7` |
 
-从仓库根目录执行。`old/chess/index.html` 指向单独展开的 v1.3.0 源码。测试需要本机 Chrome、Playwright，视频编码还要 FFmpeg。对照页的同一视频帧包含两个版本，截取相同棋盘区域。轻功落步一段使用相同的向下平移。合成时不插帧，不额外绘制特效。有声视频另用[实机导出流程](ART.md#一场可以复查的战斗)生成。
+下面的复现命令对应 [v1.4.0 源码](https://github.com/ride0612/wilds-and-wonders/tree/v1.4.0)，本版的双语图册和五景取样见[棋盘与人物](COURT.md)。从该版本的仓库根目录执行。`old/chess/index.html` 指向单独展开的 v1.3.0 源码。测试需要本机 Chrome、Playwright，视频编码还要 FFmpeg。对照页的同一视频帧包含两个版本，截取相同棋盘区域。轻功落步一段使用相同的向下平移。合成时不插帧，不额外绘制特效。有声视频另用[实机导出流程](ART.md#一场可以复查的战斗)生成。
 
 ```sh
 node chess/tests/battle-playback.cjs

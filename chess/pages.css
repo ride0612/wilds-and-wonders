@@ -160,11 +160,40 @@
 .model-control{margin-top:14px;justify-content:center}
 .model-control .lens-divider{height:22px;width:1px;margin:0 9px;background:#dabe84a8}
 .model-stage.near:before{display:none}
+.model-stage .study-floor,.model-stage .study-bio,.model-stage.on-court .studio-bio,.model-stage.on-court:before{display:none}
+.model-stage.on-court .study-floor{display:block;position:absolute;inset:0;background-position:50% 40.28%;background-size:100% 109.89%;background-repeat:no-repeat;pointer-events:none}
+.study-floor canvas{display:block;width:100%;height:100%}
+.study-floor:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#051725fc 0%,#081c2ae8 17%,#0618238c 25%,transparent 35%,transparent 77%,#02101f45 81%,#041623e8 99%),linear-gradient(0deg,#02132266,transparent 12%)}
+.model-stage.on-court .model-bio{top:31px}
+.model-stage.on-court .model-bio>img{width:245px;height:140px;margin-bottom:14px}
+.model-stage.on-court .model-bio h2{font-size:42px;line-height:1.35}
+.model-stage.on-court .study-bio{display:block;text-shadow:0 1px 5px #03111f}
+.model-stage.on-court .study-bio b{display:block;font:600 18px/1.6 var(--serif);letter-spacing:3px;color:#f1d390;margin-top:6px}
+.model-stage.on-court .model-bio p{font:18px/1.7 var(--serif);margin:4px 0 14px;min-height:93px;text-wrap:balance}
+.study-plates{display:flex;gap:6px;pointer-events:auto;margin-bottom:14px}
+.study-plates button{display:flex;flex-direction:column;flex:0 0 54px;gap:5px;min-height:68px;color:#cadde6;border:1px solid #87adc080;background:#071d2c;text-shadow:0 1px 3px black;padding:3px 3px 6px;font:16px/1.05 var(--serif)}
+.model-bio .study-plates img{display:block;width:46px;height:34px;object-fit:cover;object-position:25% 0;clip-path:none;margin:0;border:none}
+.study-plates button:is([aria-pressed=true],:hover,:focus-visible){color:#ffe2a3;border-color:#f7ca75;background:#4b3b27}
+.model-stage.on-court .pose-select button{background:#081f2eed;color:#e2edf3}
+.model-stage.on-court .pose-select button:is(.active,:hover){background:#493b26ed;color:#ffe4a0}
 .model-stage.near #model-holder{mask-image:linear-gradient(90deg,transparent,#000 10%,#000 92%,transparent)}
 .model-stage.near .model-bio{background:linear-gradient(90deg,#163341 50%,transparent)}
 .no-gpu{height:100%;display:grid;align-content:center;text-align:center;color:#f5ddad}
 .no-gpu>div{display:flex;justify-content:center;height:330px}
 .no-gpu img{width:340px;height:320px;object-fit:contain}
+@media (max-height:640px), (max-width:1100px){
+  .model-stage.on-court .model-bio{top:15px;width:390px}
+  .model-stage.on-court .model-bio>img{height:116px;margin-bottom:7px}
+  .model-stage.on-court .model-bio>span,.model-stage.on-court .model-bio small{font-size:22px}
+  .model-stage.on-court .study-bio b{font-size:24px;margin-top:0}
+  .model-stage.on-court .model-bio p{font-size:26px;line-height:1.4;min-height:110px}
+  .model-stage.on-court .study-plates button{flex-basis:70px;font-size:22px}
+  .model-stage.on-court .study-plates img{width:62px}
+  .model-stage.on-court .study-floor:after{background:linear-gradient(90deg,#051725fc 0%,#081c2ae8 22%,#0618238c 32%,transparent 39%,transparent 77%,#02101f45 81%,#041623e8 99%),linear-gradient(0deg,#02132266,transparent 12%)}
+  .exhibit .view-picker button,.model-control button{font-size:23px;min-height:46px}
+  .model-stage .pose-select button{font-size:24px;min-height:60px}
+  .model-control{margin-top:11px}
+}
 
 
 .folio-split{display:grid;grid-template-columns:1fr 484px;gap:30px;min-height:548px;align-items:stretch}
