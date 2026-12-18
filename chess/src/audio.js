@@ -313,7 +313,7 @@
     let name;
     switch(e.type){
       case 'release':
-        name=u?.id==='ember'?'cannon':u?.id==='frost'&&e.fx==='burst'?'thunder':
+        name=e.muzzle?e.fx:u?.id==='ember'?'cannon':u?.id==='frost'&&e.fx==='burst'?'thunder':
           e.fx==='chain'||e.fx==='burst'?'bolt':e.fx;
         break;
       case 'cast': name='cast';break;

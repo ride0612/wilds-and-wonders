@@ -8,10 +8,11 @@ assert(sources.length===2,'node chess/tests/action-compare.cjs older/index.html 
 const dest=path.resolve(args.find(x=>x.startsWith('--out='))?.slice(6)||path.join(__dirname,'../../.build/chess/comparison'));
 const proof=args.includes('--proof');
 const shots=[
-  {name:'雪花双戒',plate:'night',players:3,start:6.15,x:660,y:185,hit:7.55},
-  {name:'五雷天罡',plate:'fire',players:9,start:1,x:298,y:189,hit:2.40},
-  {name:'风雪山神庙',plate:'snow',players:3,start:23.2,x:390,y:100,hit:24.75},
-  {name:'轻功落步',plate:'dawn',players:3,start:0,x:664,y:68,pan:117,hit:.55}
+  {name:'雪花双戒',plate:'night',players:3,start:6.15,x:655,y:359,hit:7.55},
+  {name:'雷击断招',plate:'fire',players:9,start:1,x:258,y:338,hit:2.35},
+  {name:'风雪山神庙',plate:'snow',players:3,start:23.2,x:375,y:204,track:183,hit:24.75},
+  {name:'轻功落步',plate:'dawn',players:3,start:0,x:670,y:91,pan:264,hit:.55},
+  {name:'轻量双刀',plate:'court',players:3,start:6.15,x:655,y:359,hit:7.55,lite:true}
 ];
 const fps=60,frames=144;
 const expected={3:'ede6cfee4540bb43bc8cae6f29ec616418bb28311c70e68405fbaccc18d9f6e7',
@@ -37,31 +38,46 @@ const errors=[],versions=[];
         return document.querySelector('.version span').textContent;
       }));
       for(const [i,shot] of shots.entries()){
-        const fixture=require(shot.players===3?'./three-v-three.cjs':'./crowd-fixture.cjs');
-        if(i)await p.evaluate(()=>Folio.app.home());
-        await p.evaluate(plate=>Folio.app.setting('arena',plate),shot.plate);
-        const input=await p.evaluate(fixture.setup);
-        const {replay,models}=await p.evaluate(fixture.finish,input);
-        assert(models,'3D is required');
-        assert.equal(await p.evaluate(()=>Folio.app.board.weather),shot.plate);
-        assert.equal(createHash('sha256').update(JSON.stringify(replay)).digest('hex'),expected[shot.players]);
-        await p.evaluate(async()=>{
-          const a=Folio.app;a.replay();a.pause();
+        const {replay,models,weather}=await p.evaluate(async s=>{
+          const a=Folio.app,t=a.theatre,b=a.board;
+          a.setting('quality',s.lite?'lite':'high');
+          const bout=s.players===3?1:0;
+          if(!t.active)t.enter(bout);
+          else t.start(bout);
+          t.tracking=0;t.seek(s.start);
+          if(b.weather!==s.plate)await t.chooseScene(s.plate);
           await document.fonts.ready;
           await Promise.all([...document.images].map(i=>i.decode()));
-          await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
-        });
+          await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+          return {replay:b.tape.data,models:!!b.active3D(),weather:b.weather};
+        },shot);
+        assert.equal(models,!shot.lite,'Unexpected renderer');
+        assert.equal(weather,shot.plate);
+        assert.equal(createHash('sha256').update(JSON.stringify(replay)).digest('hex'),expected[shot.players]);
+        if(shot.lite)await p.evaluate(async start=>{
+          // Resolve each direction needed in the clip before a paused capture.
+          const a=Folio.app,b=a.board;
+          for(let k=0;k<=48;k++)a.theatre.seek(start+k/20);
+          const poses=b.cels?[...b.cels.sheets.values()]:[];
+          await Promise.all([...poses.map(s=>s.loading),...Object.values(b.sprites).map(i=>i.decode())]);
+          if(poses.some(s=>!s.ready))throw Error('Lite poses missing');
+          await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+        },shot.start);
         const {x,y}=shot,clip={x,y,width:480,height:432};
         const head=Math.round((shot.hit-shot.start)*fps);
         for(let j=0;j<frames;j++){
-          if(proof&&j!==0&&j!==head&&j!==frames-1)continue;
+          if(proof&&j!==0&&j!==head&&j!==frames-1&&![15,24,42,69,111,129].includes(j))continue;
           const time=shot.start+j/fps;
           if(shot.pan){
             const q=Math.max(0,Math.min(1,(time-.145)/.46));
             clip.y=y+Math.round(shot.pan*q*q*(3-2*q));
           }
+          if(shot.track){
+            const q=Math.max(0,Math.min(1,(time-24.97)/.57));
+            clip.x=x+Math.round(shot.track*q*q*(3-2*q));
+          }
           const actual=await p.evaluate(t=>{
-            const a=Folio.app;a.seekReview(t);
+            const a=Folio.app;a.theatre.seek(t);
             return a.board.tape.time;
           },time);
           assert.equal(actual,time);

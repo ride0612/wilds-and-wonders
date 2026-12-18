@@ -11,7 +11,7 @@ const src=pathToFileURL(path.resolve(process.argv[2]||'release/Shuihu-Compare.ht
     p.on('pageerror',e=>errors.push(e.message));
     p.on('requestfailed',r=>{if(!r.failure()?.errorText?.includes('ABORTED'))errors.push(r.url().slice(0,100)+' '+r.failure()?.errorText)});
     p.setDefaultTimeout(20000);
-    const open=async()=>{await p.goto(src);await p.waitForSelector('canvas[data-still="wolf-snow"]');};
+    const open=async()=>{await p.goto(src+'#album');await p.waitForSelector('canvas[data-still="wolf-snow"]');};
     for(const [id,key,number] of [['wolf','snow',4],['moon','night',3],['ash','fire',5]]){
       await open();
       await p.locator('#pick').selectOption(id);

@@ -152,7 +152,7 @@ body.album #screen{cursor:default}
  </header>
  <div class="toolbar">
   <div class="subject">
-   <button id="change" aria-pressed="false">好汉图册</button>
+   <button id="change" aria-pressed="false">动作图册</button>
    <div id="clips"></div>
    <div id="choice" hidden>
     <button id="back" aria-label="上一位 / 前の人物">‹</button>
@@ -166,15 +166,15 @@ body.album #screen{cursor:default}
    <button id="expand" data-text="full">全屏</button></div>
  </div>
  <section id="viewer" class="viewer">
-  <canvas id="screen" width="1920" height="864" aria-label="v1.4.0 / v1.5.0"></canvas>
+  <canvas id="screen" width="1920" height="864" aria-label="v1.5.0 / v1.6.0"></canvas>
   <div class="divider"></div>
-  <div class="legend"><b data-text="before">原版</b>v1.4.0</div>
-  <div class="legend next"><b data-text="after">新版</b>v1.5.0</div>
+  <div class="legend"><b data-text="before">原版</b>v1.5.0</div>
+  <div class="legend next"><b data-text="after">新版</b>v1.6.0</div>
   <input id="sweep" type="range" aria-label="对照位置 / 比較位置" min="0" max="1000" value="500">
   <div id="wipe-mark"><b>↔</b></div>
   <p id="notice" data-text="loading">正在展开画卷…</p>
  </section>
- <div id="palette" role="group" aria-label="棋盘 / 盤面" hidden></div>
+ <div id="palette" role="group" aria-label="动作 / 動作" hidden></div>
  <div class="filmbar">
   <button id="play" aria-label="播放 / 再生"><svg viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z"/></svg></button>
   <button class="step" id="prev" aria-label="上一帧 / 前のフレーム">−1</button>
@@ -185,9 +185,9 @@ body.album #screen{cursor:default}
   <button id="speed">0.5×</button>
   <button id="loop" aria-pressed="false" data-text="repeat">单段循环</button>
  </div>
- <div class="bottom"><div id="copy"></div><span id="help" data-text="keys">空格 暂停　← → 逐帧　1–4 换段</span></div>
+ <div class="bottom"><div id="copy"></div><span id="help" data-text="keys">空格 暂停　← → 逐帧　1–5 换段</span></div>
  <footer><p data-text="note">固定阵容 · 同步取样 60 帧/秒 · 静音对照。上方两个本地链接需要同目录的 MP4 和离线版。</p>
-  <a href="https://github.com/ride0612/wilds-and-wonders/releases/tag/v1.5.0" data-text="download">下载完整版本 ↗</a></footer>
+  <a href="https://github.com/ride0612/wilds-and-wonders/releases/tag/v1.6.0" data-text="download">下载完整版本 ↗</a></footer>
 </main>
 <script id="data" type="application/json">@@PAIRS@@</script>
 <video muted playsinline loop preload="auto" id="film" hidden src="data:video/mp4;base64,@@FILM@@"></video>
@@ -195,21 +195,21 @@ body.album #screen{cursor:default}
 const meta=@@DATA@@;
 const {fps,frames,shots}=meta,el=k=>document.getElementById(k);
 const film=el('film'),screenCanvas=el('screen'),ctx=screenCanvas.getContext('2d'),seek=el('seek');
-const strings=[{head:'水浒卷 · 演武对照',film:'有声战斗实机 ↗',game:'进入演武场 ↗',two:'左右并排',split:'滑动对照',full:'全屏',exit:'退出全屏',before:'原版',after:'新版',loading:'正在展开画卷…',keys:'空格 暂停　← → 逐帧　1–4 换段',repeat:'单段循环',download:'下载完整版本 ↗',play:'播放',pause:'暂停',note:'固定阵容 · 同步取样 60 帧/秒 · 静音对照。上方两个本地链接需要同目录的 MP4 和离线版。',failure:'请用新版 Chrome 或 Edge 打开。',
-  titles:['雪花双戒','五雷天罡','风雪山神庙','轻功落步'],
-  details:[['武松 · 双刀','月光落在刀背上。看武松接连出刀，袖口和脚下的影子一起转动。'],['公孙胜 · 雷击','火船旁，雷光截断双刀。看武松和身边好汉的衣甲怎样接住这道冷光。'],['林冲 · 一枪破阵','枪随腰转，雪线绕身。鲁智深和武松在同一刻倒下。'],['武松 · 跃入后排','顺着落点看双脚着地、屈膝与抬刀。']]},
- {head:'水滸の巻 · 演武比較',film:'音声付き映像 ↗',game:'演武場へ ↗',two:'並べる',split:'スライド比較',full:'全画面',exit:'全画面を終了',before:'旧版',after:'新版',loading:'読み込み中…',keys:'スペースで停止　← → コマ送り　1–4 で選択',repeat:'区間ループ',download:'配布ページへ ↗',play:'再生',pause:'一時停止',note:'同じ編成を毎秒 60 コマで収録した無音の比較映像です。上部のリンクを使う場合は MP4 とオフライン版を同じフォルダーに置いてください。',failure:'新しい Chrome または Edge で開いてください。',
- titles:['雪花双戒','五雷天罡','風雪山神廟','跳躍と着地'],
- details:[['武松の双刀','月明かりを受け、武松が二本の刀を続けて振るいます。袖口と足元の影にもご注目ください。'],['公孫勝の雷','雷を受けて武松の攻撃が中断します。鎧と地面に映る光も見比べてください。'],['林冲の槍','雪を巻き上げ、魯智深と武松を同時に倒す一撃。槍と笠の影も追ってみてください。'],['武松の跳躍','後衛に飛び込んだ武松が着地してから、膝を曲げて刀を構えるまでの動きです。']]}];
+const strings=[{head:'水浒卷 · 演武对照',film:'有声战斗实机 ↗',game:'进入演武场 ↗',two:'左右并排',split:'滑动对照',full:'全屏',exit:'退出全屏',before:'原版',after:'新版',loading:'正在展开画卷…',keys:'空格 暂停　← → 逐帧　1–5 换段',repeat:'单段循环',download:'下载完整版本 ↗',play:'播放',pause:'暂停',note:'固定阵容 · 同步取样 60 帧/秒 · 静音对照。上方两个本地链接需要同目录的 MP4 和离线版。',failure:'请用新版 Chrome 或 Edge 打开。',
+  titles:['双刀','断招','枪势','落地','轻量版'],
+  details:[['武松 · 双刀','看武松的两把刀先后切过燕青，刀光从刃尖拖出。'],['公孙胜 · 雷击','雷光打断武松的双刀。看他如何顺势卸力，再站稳脚跟。'],['林冲 · 一枪破阵','顺着枪尖看林冲刺出、转腰和收枪。武松和鲁智深同时倒下。'],['武松 · 跃入后排','看武松落在燕青身边，屈膝后随即起身出刀。'],['轻量版 · 武松','对照第一段，切到轻量画质再看同一回合。']]},
+ {head:'水滸の巻 · 演武比較',film:'音声付き映像 ↗',game:'演武場へ ↗',two:'並べる',split:'スライド比較',full:'全画面',exit:'全画面を終了',before:'旧版',after:'新版',loading:'読み込み中…',keys:'スペースで停止　← → コマ送り　1–5 で選択',repeat:'区間ループ',download:'配布ページへ ↗',play:'再生',pause:'一時停止',note:'同じ編成を毎秒 60 コマで収録した無音の比較映像です。上部のリンクを使う場合は MP4 とオフライン版を同じフォルダーに置いてください。',failure:'新しい Chrome または Edge で開いてください。',
+ titles:['双刀','中断','槍技','着地','軽量版'],
+ details:[['武松の双刀','武松が燕青に二本の刀を振るいます。それぞれの切っ先に残る光を見比べてください。'],['公孫勝の雷','武松の双刀を止める雷。振りかけた刀をどう収め、体勢を戻すかにご注目ください。'],['林冲の槍','雪を巻き上げ、魯智深と武松を同時に倒す一撃。槍と笠の影も追ってみてください。'],['武松の跳躍','燕青のそばに飛び込んだ武松が、膝を曲げてすぐに斬りかかります。'],['軽量版の武松','最初の映像と同じ場面を、軽量設定で再生しています。']]}];
 let lang=0,index=0,current=0,wiped=false,repeat=false;
 const {entries,plates}=meta.album;
 const names=[
- ['枫庭','破晓','月夜','风雪','火船'],
- ['紅葉の庭','夜明け','月夜','吹雪','火船']
+ ['迈步','蓄力','接招','施技','受击'],
+ ['踏み出し','溜め','連携','技の発動','被弾']
 ];
 const catalog=[
- {open:'好汉图册',close:'战斗片段',keys:'← → 换人　1–5 换景',caption:'高画质 · 同一机位的待机姿态',note:'24 位好汉，五幅原棋盘。同一时刻的精细模型，收起了战斗界面。试招需同目录的离线版。'},
- {open:'好漢図鑑',close:'戦闘映像',keys:'← → 人物　1–5 盤面',caption:'高画質 · 同じ視点での待機姿勢',note:'24 人の好漢と従来の盤面 5 種類。戦闘表示を隠し、同じ時刻の精細モデルを比較できます。技を試すにはオフライン版を同じフォルダーに置いてください。'}
+ {open:'动作图册',close:'战斗片段',keys:'← → 换人　1–5 换动作',caption:'同一机位与动作时点',note:'24 位好汉依次迈步、普攻、接技和受击。两版采用同一套试招指令。实机试招需同目录的离线版。'},
+ {open:'動作図鑑',close:'戦闘映像',keys:'← → 人物　1–5 動作',caption:'同じ視点・同じ時刻で比較',note:'24 人が共通の手順で一歩踏み出し、通常攻撃から技につなぎ、敵の一撃を受けます。技を試すにはオフライン版を同じフォルダーに置いてください。'}
 ];
 const jp='魯楊獣孫関勝呉盧義時雲竜双広栄頭轟風張閻羅順医顧紋進遷'.split('');
 const cn='鲁杨兽孙关胜吴卢义时云龙双广荣头轰风张阎罗顺医顾纹进迁';
@@ -230,7 +230,7 @@ function labelPortrait(){
  for(const [i,b] of paints.entries()){
    b.lastChild.textContent=names[lang][i];b.setAttribute('aria-pressed',String(i===plate));
  }
- el('copy').innerHTML='<strong>'+localized(h.name)+' · '+names[lang][plate]+'</strong>'+l.caption;
+ el('copy').innerHTML='<strong>'+localized(h.name)+' · '+names[lang][plate]+'</strong>'+l.caption+' · '+meta.album.times[plate].toFixed(3)+' s';
  el('help').textContent=l.keys;document.querySelector('footer p').textContent=l.note;
 }
 async function choose(who,where){
@@ -370,13 +370,13 @@ document.addEventListener('keydown',e=>{
   if(e.target===el('sweep'))return;
   e.preventDefault();el(e.key==='ArrowLeft'?'prev':'next').click();
  }
- if(/^[1-4]$/.test(e.key))tabs[Number(e.key)-1].click();
+ if(/^[1-5]$/.test(e.key))tabs[Number(e.key)-1].click();
 });
 const [,which,weather]=/^#([a-z]+)-([a-z]+)$/.exec(location.hash)||[];
 if(entries.some(h=>h.id===which)&&plates.includes(weather)){
  hero=entries.findIndex(h=>h.id===which);plate=plates.indexOf(weather);
 }
-if(location.hash==='#film')translate();else page(true);
+if((which&&plates.includes(weather)&&entries.some(h=>h.id===which))||location.hash==='#album')page(true);else translate();
 film.playbackRate=.5;
 if(film.requestVideoFrameCallback)film.requestVideoFrameCallback(tick);
 else {const loop=()=>{if(!film.seeking&&!film.paused)present(Math.floor(film.currentTime*fps));requestAnimationFrame(loop);};loop();}

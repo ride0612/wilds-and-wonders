@@ -3,7 +3,7 @@
 // node chess/tests/action-load.cjs old.html new.html --shots --trials=2
 // --scene=trio|crowd|both --quality=high|normal|lite --gpu=auto|software
 // --label=run1 --grid=72 --track. Pass a folder containing index.html or a single
-// HTML build. Results are in .build/chess/v15/perf/<label>. Identical replays
+// HTML build. Results are in .build/chess/v16/perf/<label>. Identical replays
 // are required. --audit checks two identical sweeps after all timed samples,
 // including first fade, wiped actors and rewind. It never changes the live loop.
 // --from-start plays each entire tape at 1x, including the victory animation
@@ -27,7 +27,7 @@ assert(['both','trio','crowd'].includes(scene)&&['auto','software'].includes(gpu
 assert(!track||quality!=='lite','--track needs a skinned WebGL rig');
 assert(Number.isInteger(trials)&&trials>=1&&trials<=8);
 assert(Number.isInteger(grid)&&grid>=0&&grid<=360);
-const out=path.resolve(__dirname,'../../.build/chess/v15/perf',name);
+const out=path.resolve(__dirname,'../../.build/chess/v16/perf',name);
 fs.mkdirSync(out,{recursive:true});
 const scenes={
   trio:{fixture:require('./three-v-three.cjs'),n:3,from:5.6,to:9.25,gridFrom:6,

@@ -3018,7 +3018,7 @@
     // The roll ends on the boot heels. The monk's string of prayer
     // beads is deeper than the heels and takes the weight of his back.
     const floorHeight=id==='oak'?.242:.230;
-    const stride=role==='guard'?.302:magic?.298:.322;
+    const stride=role==='guard'?.344:magic?.339:.35;
     const inverse=new T.Quaternion();
     const sightLine=new T.Quaternion(),releaseAim=new T.Quaternion();
     const armEuler=new T.Euler(0,0,0,'YXZ');
@@ -3049,14 +3049,14 @@
       const r=Math.max(0,soft-Math.abs(p-max));
       return Math.min(p,max)-r*r/(4*soft);
     }
-    // Analytic damped recoil from a strike. Its initial slope and endpoint
-    // both vanish, so any pose can be sampled without a stored previous frame.
+    // Resistance through the point, then the much smaller rebound of the
+    // hands. Both lobes can be sampled directly, even when rewinding.
     function recoil(u){
-      if(u<=.405||u>=.987)return 0;
-      const t=(u-.405)*20;
-      return t*Math.exp(-.58*t)*sin(t)*settle(u,.987,.827);
+      return .612*weight(u,.398,.508,.694)-.251*weight(u,.566,.724,.976);
     }
-    return function pose({time=0,walk=0,stridePhase,attack=-1,cast=-1,hit=0,dead=-1,seed=0,win=0}={}) {
+    return function pose({time=0,walk=0,stridePhase,attack=-1,cast=-1,hit=0,dead=-1,seed=0,win=0,
+      actionWeight=1,cutPhase=-1,chain=0,exchange=0,air=0,land=0,turn=0,
+      hitSide=0,hitBack=1,hitLag=hit}={}) {
       // Absolute-time sampling supports pauses, seeking and replay speed changes.
       // The chest takes the blow, the knees yield, then the weight rolls
       // onto the back. The head and loose cloth settle after contact.
@@ -3065,11 +3065,16 @@
       const fall=smooth((dead-.092)/.786), alive=1-fall;
       const footing=settle(dead,.35,.009);
       const roll=weight(dead,.365,.622,.85);
-      const land=weight(dead,.799,.906,1);
+      const thud=weight(dead,.799,.906,1);
       const offset=seed*6.28+index*.831,t=time+offset;
       const phase=stridePhase??(time*11.4+seed*3.19);
       const beat=sin(phase),stepRate=cos(phase);
       walk=clamp(walk)*footing; hit=clamp(hit)*alive; win=clamp(win)*alive;
+      air=clamp(air)*footing;land=clamp(land)*footing;
+      turn=Math.max(-1,Math.min(1,turn))*footing;
+      chain=clamp(chain)*footing;
+      actionWeight=clamp(actionWeight);
+      hitLag=clamp(hitLag)*alive;
       // Keep idle, walking and victory cyclic at their own authored periods.
       const breath=lerp(lerp(sin(t*2.64),sin(phase+.53),walk),sin(t*8),win)*alive;
       const wave=lerp(lerp(sin(time*2.64+offset*3.14),sin(phase-.82),walk),sin(t*8+.82),win)*alive;
@@ -3078,13 +3083,21 @@
       // A blow may interrupt a cast. Let the arms finish their momentum
       // after the knees give way, then stop driving the cape into the floor.
       const releaseArm=dead>0?settle(dead,.484,.042):1;
-      const active=alive*releaseArm;
-      const sight=shooter?hold(u,.151,.404,.485,.911)*active:0;
-      const cock=shooter?weight(u,0,.169,.342)*active:0;
-      const kick=shooter?weight(u,.45,.537,.718)*active:0;
-      const prep=weight(u,0,.211,.427)*active;
-      const strike=weight(u,.19,.462,.957)*active;
-      const follow=weight(u,.419,.624,1)*active;
+      // A cancelled wind-up loses weight at the joints, before either IK
+      // solve. Don't play the swing backwards or pull the hands off a shaft.
+      const active=alive*releaseArm*actionWeight,step=footing*actionWeight;
+      const sight=shooter?hold(u,.098,.411,.486,.956)*active:0;
+      const cock=shooter?weight(u,0,.198,.411)*active:0;
+      const kick=shooter?weight(u,.45,.561,.772)*active:0;
+      const prep=weight(u,0,.207,.459)*active*(special?1:.844);
+      const strike=weight(u,.143,.487,.989)*active;
+      const follow=weight(u,.373,.646,1)*active;
+      const gather=weight(u,.512,.741,1)*active;
+      // Keep the same guard as the outgoing arm relinquishes control and the
+      // next attack takes over. It also spans a short gap with no action.
+      const transition=1-hold(u,.01,.296,.474,.983)*actionWeight;
+      const ready=chain*transition,pass=exchange*transition*footing;
+      const inhale=sin((time+seed*6.28)*2.64)*(1-walk)*(1-win)*footing*(1-.8*strike);
       const spell=cast>=0?strike:0;
       const invoke=magic&&special?weight(u,.039,.322,.606)*active:0;
       const release=magic&&special?hold(u,.257,.466,.527,.875)*active:0;
@@ -3092,11 +3105,15 @@
       const cheer=win*(.87+.13*sin(t*8));
       const leap=win*Math.max(0,sin(t*8))**2*.14;
       const ward=(role==='guard')?spell:0;
-      const spin=id==='forge'&&special?TAU*smooth((u-.014)/.501):0;
+      // Once Li Kui's momentum carries the axes past a half turn, complete
+      // the pivot. Use the frozen interruption phase plus a little coast,
+      // so the chosen rest angle cannot flip partway through the fade.
+      const spin=id==='forge'&&special&&actionWeight>0?
+        TAU*lerp(cutPhase+.032>.2645?1:0,smooth((u-.014)/.501),actionWeight):0;
       const reach=magic||shooter?.076:dual?.242:spear&&special?.299:.226;
       const sweep=spear?-(special?.389:.206)*prep+.761*strike+.111*follow:
         thrust?-.315*prep+.774*strike+.146*follow:
-        id==='knight'?-.671*prep+1.023*strike+.686*follow:
+        id==='knight'?-.671*prep+1.023*strike+.574*follow+.164*ready-.131*pass:
         id==='page'?-.434*prep+.736*strike+.292*follow:
         id==='oak'?-.453*prep+1.052*strike+.216*follow:
         crossbow?-.305*cock+.284*sight-.116*kick+.161*follow:
@@ -3107,43 +3124,62 @@
         (bow?.586:dual?-.69:-.45)*prep+(bow?.48:.39)*strike+.24*follow;
       // The hip commits before the hand. The front boot plants while the
       // arm is accelerating; the back boot bears the initial weight transfer.
-      const load=weight(u,0,.192,.40)*footing;
-      const transfer=weight(u,.178,.427,.942)*footing;
-      const stepIn=hold(u,.115,.417,.582,.94)*footing;
-      const plant=weight(u,.355,.486,.676)*footing;
+      const load=weight(u,0,.166,.395)*step;
+      const transfer=weight(u,.088,.408,.949)*step;
+      const stepIn=hold(u,.081,.389,.562,.984)*step;
+      const plant=weight(u,.304,.467,.728)*step;
       const impact=recoil(u)*active;
       // A braced or kneeling fighter can still flinch in the face and hands
       // without taking the full standing knockback a second time.
-      const stagger=hit*(1-.681*hold(u,.021,.192,.57,.825))*(1-.731*buckle);
-      const brace=.051*stagger+.067*buckle;
-      const drive=(shooter?(.068*sight-(cannon?.099:.043)*kick)*footing-.047*load:
-        reach*transfer-.084*load-.025*impact*footing)-brace;
+      const resolve=(1-.724*hold(u,0,.201,.539,.951)*actionWeight)*(1-.731*buckle);
+      const stagger=hit*resolve,echo=hitLag*resolve;
+      const back=stagger*hitBack,side=stagger*hitSide;
+      const brace=.068*back+.067*buckle;
+      const drive=(shooter?(.064*sight-(cannon?.097:.046)*kick)*footing-.048*load:
+        reach*transfer-.073*load-.019*impact*footing)-brace+
+        .037*walk+.046*air+.047*ready-.031*pass+.032*land;
       const spread=role==='guard'||dual?.121:.079;
       const pressure=shooter?(special?.563:.272):special?1:.72;
-      const tilt=.079*stagger+.029*stepRate*walk-.043*load+.026*plant;
-      const sway=.011*breath-.035*stepRate*walk-.045*load+.036*transfer;
-      let depth=.729-(dual?.04:0)-.082*load-.037*stagger-.067*plant*pressure-.119*buckle
-        +.018*walk*(stepRate*stepRate-1.12);
-      const hipYaw=.37*sweep*footing+.077*walk*beat;
+      const tilt=.036*stagger-.11*side+.041*stepRate*walk-.051*load+.042*plant-.044*turn;
+      const sway=.011*breath-.049*stepRate*walk-.053*load+.055*transfer+
+        .06*side+.025*turn-.021*ready-.026*pass+.019*gather*footing;
+      let depth=.729-(dual?.04:0)+.009*inhale-.084*load-.061*stagger-.076*plant*pressure-.119*buckle
+        -(.084-.046*stepRate*stepRate)*walk-.046*air-.113*land-.055*ready;
+      // Landing and winding up may coincide. The knees share the available
+      // bend. Dai Zong's long streamers need a little more clearance.
+      depth=-limitReach(-depth,id==='shen'?-.624:dual?-.578:-.596,.024);
+      // The pelvis starts unwinding before the chest, then turns back under
+      // the receding weapon. Counter-rotate it briefly when changing heading.
+      const wind=(turn*.151+.071*air)*(1-.73*strike);
+      const hipYaw=.37*sweep*footing-.083*load+.139*(transfer-strike*footing)
+        -.059*gather*footing-.075*ready-.043*pass+.119*walk*beat-wind-.085*side;
       stance.setFromEuler(hipEuler.set(0,hipYaw,tilt));
       unwind.copy(stance).invert();
+      // Pick up the trailing heel before it comes forward and land after
+      // the foot has begun moving back. The stance travels almost linearly
+      // relative to the hip, the airborne leg covers more ground in less time.
+      const lift=walk*(1.638-.638*walk);
       for(const s of sides){
         const front=s>0,leg=front?j.thighL:j.thighR;
-        const swing=Math.max(0,s*stepRate);
-        const strideZ=s*stride*beat*(1-.142*stepRate*stepRate);
-        const lunge=front?reach*1.165*stepIn-.053*load:0;
-        const rise=front?((magic||shooter?.064:.101)*weight(u,.042,.228,.397)+.041*weight(u,.61,.771,.942))*footing:0;
+        const swing=Math.max(0,(s*stepRate+.417)/1.417);
+        const strideZ=s*stride*beat*(1+.304*s*stepRate+.118*stepRate*stepRate*(1-.565*s*stepRate));
+        // At the ends of a run the trailing foot steps under the body.
+        // Clear the toe before blending its horizontal reach back to rest.
+        const rear=Math.max(0,-s*beat);
+        const tuck=walk*(1-walk)*rear*rear*smooth((s*stepRate+.46)/.52);
+        const lunge=front?reach*1.232*stepIn-.045*load:0;
+        const rise=front?((magic||shooter?.059:.091)*weight(u,0,.207,.407)+.062*weight(u,.545,.747,.994))*step:0;
         const ankle=ankles[Number(front)];
         // Plan the sole on the ground plane before undoing pelvis rotation.
         // The stance leg is independent of the swing of the upper body.
-        ankle.set(leg.position.x+s*spread-sway,
-          .09+.144*walk*swing*swing+rise*(1-walk),
-          lerp(s*.074+lunge,strideZ,walk)-drive);
+        ankle.set(leg.position.x+s*spread-sway-s*.034*walk,
+          .09+.164*lift*swing*swing*(1-.173*s*beat)+.171*tuck+rise*(1-walk)+(front?.148:.076)*air,
+          lerp(lerp(s*.074+lunge,strideZ,walk+.238*tuck),front?.241:-.217,air)-drive);
         ankle.sub(socket.copy(leg.position).applyQuaternion(stance));
         depth=limitReach(depth,ankle.y+Math.sqrt(Math.max(.01,.672**2-ankle.x**2-ankle.z**2)),.029);
       }
       j.hips.position.set(sway,(depth+leap)*cos(fall*PI*.5)+floorHeight*fall+
-        (.043+.035*buckle+(dual?.022:0))*sin(fall*PI)-.041*roll+.009*land,drive-.165*fall);
+        (.043+.035*buckle+(dual?.022:0))*sin(fall*PI)-.041*roll+.009*thud,drive-.165*fall);
       if(spin){
         // Pivot Li Kui's weight on the right boot during his full turn.
         const x=j.thighR.position.x-spread,z=-.074,c=cos(spin),s=sin(spin);
@@ -3152,17 +3188,19 @@
       }
       j.hips.rotation.set(-1.51*fall,spin+hipYaw,tilt+.11*fall,'YXZ');
       j.spine.rotation.set(
-        (.037+(dual?.135:0))*alive+.126*walk+.019*breath-.224*prep+
-        (magic||shooter?.055:.23)*strike-(cannon?.187:.092)*kick-.292*stagger-.235*cheer-.24*ward+
-        .192*fall-.163*reel+.092*buckle+.027*land,
-        .63*sweep-(dual?.156:bow?.036:.093)*alive-.175*walk*beat,
-        -.066*prep+.086*strike-.087*stagger+.054*win*wave,'YXZ');
+        (.037+(dual?.135:0))*alive+(dual?.193:.246)*walk+.019*breath-.016*inhale-.171*prep+
+        (magic||shooter?.064:.228)*strike-(cannon?.151:.078)*kick-.209*back-.235*cheer-.24*ward+
+        .103*ready+.176*land+.077*air+.044*gather+
+        .192*fall-.163*reel+.092*buckle+.027*thud,
+        .63*sweep-(dual?.156:bow?.036:.093)*alive-.254*walk*beat+.136*ready-.088*pass-.057*side+.044*turn+.029*inhale,
+        -.077*prep+.11*strike-.043*back-.138*side+.054*win*wave-.057*turn+.035*walk*stepRate-.062*gather,'YXZ');
       // The board camera looks down from above. In the exhibition the
       // player's eye level is much lower, so let the chin settle naturally.
-      j.head.rotation.set(-.356+(detail?.278*alive:0)-.092*walk-(dual?.104:0)-.019*breath+
-        -.073*strike-.053*prep-.172*cheer-.139*hit+(id==='wolf'?.768:.37)*fall-.147*reel+.113*buckle+.068*land,
-        -.75*sweep+.062*wave+.09*walk*beat,
-        .036*breath+.156*hit+.22*fall+.118*reel,'YXZ');
+      j.head.rotation.set(-.356+(detail?.278*alive:0)-.177*walk-(dual?.104:0)-.019*breath+
+        -.104*strike-.038*prep-.172*cheer+.038*back-.151*echo*hitBack-.065*ready-.087*land+
+        (id==='wolf'?.768:.37)*fall-.147*reel+.113*buckle+.068*thud,
+        -.77*sweep+.062*wave+.113*walk*beat+.214*turn-.075*ready+.101*pass+.068*side,
+        .036*breath+.084*echo-.121*echo*hitSide+.084*side+.22*fall+.118*reel,'YXZ');
       if(j.beard)j.beard.rotation.x=.18*alive+.062*wave-.134*strike;
       if(j.lids){
         // Sample from simulation time, including when scrubbing backwards.
@@ -3176,35 +3214,38 @@
       j.locks.scale.z=1-.76*fall;
       j.hem.scale.z=1-.49*fall;
       j.cape.scale.z=1-.63*fall;
-      j.hem.scale.y=1-.045*buckle-.031*stagger;
+      const folds=robe?-limitReach(depth-.694,0,.017)*footing:0;
+      j.hem.scale.y=1-.045*buckle-.031*stagger-folds;
       j.cape.scale.y=1-.049*buckle-.056*stagger;
-      const catchUp=weight(u,.329,.579,.911)*active;
-      const drift=weight(u,.579,.79,1)*active;
-      const lag=catchUp-.40*drift-.56*strike;
-      j.locks.rotation.set(.042*wave+.24*walk+.21*strike-.131*prep-.28*fall+.14*lag+.127*hit-.109*land,
-        .087*wave+.116*impact,.09*breath-.32*sweep-.17*lag-.128*reel);
+      const catchUp=weight(u,.291,.587,.951)*active;
+      const drift=weight(u,.556,.804,1)*active;
+      const lag=catchUp-.56*drift-.53*strike;
+      const trail=.264*turn+.126*ready-.137*pass+.169*air+.217*echo*hitSide;
+      j.locks.rotation.set(.042*wave+.26*walk+.21*strike-.131*prep-.28*fall+.236*lag+.124*echo-.109*thud+.172*air-.124*land,
+        .087*wave+.116*impact-.609*trail,.09*breath-.32*sweep-.17*lag-.128*reel-.54*trail);
       j.hem.rotation.set(robe?-.044-.194*walk-.205*prep-.113*strike-.05*fall:
-        .053+.119*walk+.128*strike-.148*fall,-.247*sweep+.113*lag,.056*beat*walk-.056*impact);
-      j.cape.rotation.set(.128+.062*wave+(.454-.05*stepRate)*walk+.24*strike-.115*prep-.454*fall+.245*lag+
-        .129*hit+.17*reel-.085*land,.143*breath-.427*sweep+.26*lag,.072*wave+.14*walk*beat-.096*impact+.096*catchUp);
+        .053+.119*walk+.128*strike-.148*fall,-.247*sweep+.154*lag-.623*trail,.09*beat*walk-.056*impact+.044*echo);
+      j.cape.rotation.set(.128+.062*wave+(.429-.081*stepRate)*walk+.249*strike-.077*prep-.454*fall+.296*lag+
+        .129*echo+.17*reel-.085*thud+.152*air+.106*ready-.092*land,.143*breath-.493*sweep+.326*lag-trail,
+        .072*wave+.139*walk*beat-.096*impact+.136*catchUp-.107*drift-.348*trail);
 
       if(pole){
         const shaft=j.shaft;
-        let rx=.018+.022*wave+.024*cheer-.074*hit,rz;
-        let high=.181+.011*breath+.227*cheer+.041*reel-.056*buckle;
+        let rx=.018+.022*wave+.024*cheer-.051*echo*hitBack+.244*ready-.125*pass+.094*walk-.071*turn,rz;
+        let high=.181+.011*breath+.227*cheer+.041*reel-.056*buckle-.042*ready-.027*walk;
         if(thrust){
           // A spear is chambered under the arm, a fork plunges and the
           // long staff strikes slightly higher, at the shoulder.
-          rx+=(spear?(special?.217:.364):.171)*prep+(spear&&special?.766:.73)*strike+.036*follow-.054*impact;
+          rx+=(spear?(special?.217:.324):.171)*prep+(spear&&special?.766:.73)*strike+.123*follow-.042*impact;
           const rest=id==='lion'?1.258:1.018;
           const finish=spear?1.143:id==='lion'?1.439:1.602;
-          rz=rest+(spear&&special?.591:.197)*prep+(finish-rest)*strike+.133*follow+.027*impact+.034*cheer;
-          high+=(spear?-.026:.111)*prep+.093*strike+.033*follow;
+          rz=rest+(spear&&special?.504:.197)*prep+(finish-rest)*strike+.18*follow+.027*impact+.034*cheer;
+          high+=(spear?-.044:.099)*prep+.086*strike+.018*follow;
         }else if(id==='knight'){
           // Carry the crescent across the target and out past the left shoulder.
-          rx+=-.188*prep+.574*strike+.164*follow;
+          rx+=-.188*prep+.574*strike+.164*follow+.141*ready-.084*pass;
           rz=1.018-.084*prep+.196*strike+.265*follow+.112*cheer;
-          high+=.099*prep+.134*strike+.081*follow;
+          high+=.099*prep+.117*strike+.013*follow;
         }else if(id==='page'){
           // Shi Jin draws low, then lets the blade rise through the stroke.
           rx+=.189*prep+.619*strike+.183*follow;
@@ -3214,13 +3255,23 @@
           rx+=-.239*prep+.153*strike+.117*follow;
           rz=.124+.182*prep+1.121*strike+.346*follow+.25*spell+.398*cheer;
         }
+        // A low, outward recovery keeps the butt clear of the upper body.
+        // The pole owns both palms, even through a flinch or a change of gait.
+        rz+=.159*ready-.074*pass+.118*walk+.102*gather+.043*echo*hitSide;
+        high-=.055*gather;
         shaft.rotation.set(rx*alive,0,lerp(rz,1.564,fall),'ZXY');
         direction.set(0,1,0).applyQuaternion(shaft.quaternion);
-        shaft.position.set(-.044*prep+(thrust?.103:.083)*strike,high,.331-.016*prep+.029*strike+.013*follow);
+        shaft.position.set(-.044*prep+(thrust?.103:.083)*strike-.031*gather,high,.331-.016*prep+.029*strike+.013*follow);
         if(id==='oak'){
           shaft.position.set(-.493+.228*strike+.082*cheer,.141+.265*prep+.124*strike+.289*cheer+.025*walk,
             .18+.238*strike+.112*follow+.054*prep);
           shaft.position.addScaledVector(direction,-.184);
+          // When a side blow tips the monk towards his staff, the ferrule
+          // plants first and pushes the gripping hand up. Solve the elbow
+          // afterwards so that it remains on the same physical handle.
+          const heel=held.copy(shaft.position).addScaledVector(direction,-.715)
+            .applyQuaternion(j.spine.quaternion).add(j.spine.position).applyQuaternion(j.hips.quaternion).y+j.hips.position.y;
+          shaft.position.y-=limitReach(heel-.012,0,.018)*footing;
         }
         for(const s of sides){
           if(id==='oak'&&s>0)continue;
@@ -3238,7 +3289,7 @@
         const leg=j['thigh'+k], shin=j['shin'+k], foot=j['foot'+k];
         // Two-link leg solve with stance and swing phases. The ankle offsets
         // in bind space are factored out before leveling the sole.
-        const swing=Math.max(0,s*stepRate);
+        const swing=Math.max(0,(s*stepRate+.417)/1.417);
         const target=ankles[Number(s>0)];
         target.y-=depth;
         target.applyQuaternion(unwind);
@@ -3248,7 +3299,8 @@
         leg.rotation.set(lerp(pitch+kneeBias,.058*s,fall),0,alive*Math.atan2(target.x,-target.y),'ZXY');
         shin.rotation.x=lerp(bend-kneeBias-ankleBias,.164,fall);
         foot.quaternion.copy(stance).multiply(leg.quaternion).multiply(shin.quaternion).invert();
-        foot.quaternion.multiply(angle.setFromAxisAngle(axis,(.236-.394*s*beat)*walk*swing*swing-.43*fall));
+        foot.quaternion.multiply(angle.setFromAxisAngle(axis,(.251-.406*s*beat)*lift*swing*swing+
+          (s>0?-.119:.287)*air-.43*fall));
 
         if(pole&&(id!=='oak'||right))continue;
         const arm=j['upperArm'+k], elbow=j['forearm'+k], palm=j['palm'+k];
@@ -3256,7 +3308,7 @@
         let x=carryPitch, flex=.635, out=.32, twist=0;
         let rx=.021,ry=-.29,rz=-s*.215;
         if(bow){
-          const aim=hold(u,.04,.385,.461,.955)*releaseArm;
+          const aim=hold(u,.03,.385,.461,.97)*active;
           if(right){
             x=-.39-1.139*aim-.252*cock;
             flex=.866-.622*aim+.152*kick;
@@ -3274,23 +3326,27 @@
         } else if(blade&&(right||dual)){
           // The leading wrist takes a different path from the following
           // wrist. Both blades are in flight at the recorded impact key.
-          const load=(right?weight(u,0,.174,.383):weight(u,.046,.251,.473))*active*(special?1:.637);
-          const lead=twin&&special?.411:.453;
-          const swing=(right?weight(u,.124,lead,.874):weight(u,.216,special?.507:.573,.958))*active;
-          const cut=swing*(special?1:right?.90:.637);
-          const cross=twin?cut*(id==='swift'?.86:special?1:.72):0;
-          const wrap=(right?weight(u,.339,.516,.862):weight(u,.393,.603,.931))*active;
+          const power=active*(special?1:.598),force=active*(special?1:right?.90:.637);
+          const load=(right?weight(u,0,.181,.404):weight(u,.027,.233,.493))*power;
+          const windup=(right?weight(u,0,.239,.473):weight(u,.042,.274,.516))*power;
+          const lead=twin&&special?.416:.45;
+          const cut=(right?weight(u,.091,lead,.911):weight(u,.177,special?.507:.573,.956))*force;
+          // Unwind the wrist after the elbow. Keep the leading arm extended
+          // while the trailing blade crosses, then fold it back past the hip.
+          const edge=(right?weight(u,.153,lead+.036,.945):weight(u,.213,special?.536:.609,.986))*force;
+          const cross=twin?edge*(id==='swift'?.86:special?1:.72):0;
+          const wrap=(right?weight(u,.309,.522,.906):weight(u,.376,.616,.966))*active;
           const scissor=twin&&special?weight(u,.352,.566,.794)*active:0;
           x=.026+(heavy?-.361:.228)*load-(right?1.575:1.357)*cut-.083*wrap+s*(.166*cross+.133*scissor);
-          flex=1.047+(heavy?.91:.424)*load-.764*cut+.223*wrap;
+          flex=1.047+(heavy?.91:.424)*load-.764*cut+.223*wrap+.106*gather;
           out=.451+(.63+(right?.094:.016))*load-.292*cut+
-            (heavy?.302*cut:0)+.136*wrap;
+            (heavy?.302*cut:0)+.136*wrap+.094*gather;
           twist=s*(.115*cut-.162*cross-.054*load);
           const restPitch=id==='frost'?.453:id==='forge'?2.609:2.163;
-          rx=restPitch-(heavy?2.446:1.436)*load-
-            (restPitch-(twin?(right?.956:1.105):1.491))*cut+.093*wrap+s*.112*scissor;
-          ry=-.26+(.192+s*.09)*cut-.082*load;
-          rz=-s*(.693+.316*load-.608*cut-.91*cross-.142*wrap);
+          rx=restPitch-(heavy?2.446:id==='frost'?.87:1.436)*windup-
+            (restPitch-(twin?(right?.956:1.105):1.491))*edge+.093*wrap+s*.112*scissor;
+          ry=-.26+(.192+s*.09)*edge-.082*windup;
+          rz=-s*(.693+.316*windup-.608*edge-.91*cross-.142*wrap-.072*gather);
           if(id==='forge'){ry=-.018;rz*=.6;}
           if(id==='frost'&&special){
             // Lift the sword first. The talisman catches up on the downbeat.
@@ -3300,6 +3356,9 @@
             rx=.453-.669*invoke+.513*release+.358*finish;
             rz=.693-.348*invoke-.504*release+.127*finish;
           }
+          x-=(right?.243:.124)*ready+s*.105*pass;
+          rx+=(id==='frost'?.207:-.289)*ready-.115*pass;
+          rz+=s*.182*ready-.106*pass;
         } else if(id==='sage'&&!right){
           x-=.706*invoke+.266*release;
           flex=.876+.544*invoke+.116*release;
@@ -3321,21 +3380,21 @@
           // Yan Qing braces the free hand against the turn. The bow comes
           // level before the string releases, then his elbow absorbs recoil.
           if(right){
-            x=-.33+.261*cock-1.072*sight-.035*spell-.031*kick;
-            flex=1.11+.614*cock-.812*sight+.275*kick;
-            out=.539+.152*cock-.124*sight+.085*kick;
+            x=-.33+.206*cock-1.072*sight-.035*spell-.031*kick-.213*ready+.092*pass;
+            flex=1.11+.548*cock-.812*sight+.275*kick-.094*ready;
+            out=.539+.145*cock-.124*sight+.085*kick+.072*gather;
             twist=.118-.226*sight-.173*kick;
-            rx=.145-.137*sight-.086*follow;ry=-.307+.225*sight;
-            rz=.29+.246*cock-.236*sight;
+            rx=.145-.137*sight-.086*follow+.146*gather;ry=-.307+.225*sight+.127*ready;
+            rz=.29+.216*cock-.236*sight-.139*gather;
             // At board scale the back view hides a forward-held crossbow.
             // Lower it out to the side between shots, then return to aim.
             if(!detail){
-              const carry=(1-smooth(u/.23)*(1-smooth((u-.62)/.38)))*(1-cheer);
+              const carry=(1-hold(u,0,.323,.567,1)*active)*(1-cheer)*(1-.364*ready+.096*pass);
               out+=.286*carry;ry-=.717*carry;rx+=.21*carry;
             }
           }else{
-            x=-.041+.252*beat*walk-.234*cock+.436*sight-.154*kick;
-            flex=.912+.366*cock-.216*sight+.134*follow;
+            x=-.041+.224*beat*walk-.234*cock+.436*sight-.154*kick-.283*gather;
+            flex=.912+.366*cock-.216*sight+.134*follow+.154*gather;
             out=.449+.23*cock+.136*sight+.168*spell+.14*kick;
             twist=-.474+.328*sight;
             rx=.172;ry=-.533;rz=.12;
@@ -3403,9 +3462,18 @@
         }
         if(id==='forge')out-=.484*cheer;
         if(id==='falcon'&&right)rz+=.886*spell;
-        x+=.044*wave+.237*stagger-(right?.739:.692)*cheer-.192*reel+.238*buckle;
-        twist+=s*.522*cheer;
-        out+=.041*breath+.458*stagger+.939*cheer+.144*reel;
+        // The elbow absorbs the blow before the cuff and wrist, with less
+        // deflection on a loaded arm. At a run the two arms counter the legs.
+        const stability=right&&shooter?1-.76*sight:1;
+        const pump=(right&&shooter?.172:.306)*walk*beat;
+        x+=.044*wave+(.153*back+.074*echo)*stability-(right?.739:.692)*cheer-.192*reel+.238*buckle+
+          s*(pump+.238*air)-.106*land-.056*ready;
+        flex+=.119*walk+.093*air+.121*echo*stability+.077*pass;
+        twist+=s*.522*cheer-.142*side-.085*turn;
+        out+=.041*breath+(.227*stagger+.092*echo+s*.109*side)*stability+.939*cheer+.144*reel+
+          .092*ready+.119*air+.094*land;
+        rx+=.078*echo*hitBack-.043*inhale;
+        rz+=.081*echo*hitSide-.057*turn;
         // Keep the loaded crossbow's fletching clear of the floor on landing.
         const restTwist=crossbow&&right?.064:0;
         arm.rotation.set(lerp(x,.033,fall),twist*alive+restTwist*fall,s*lerp(out,.682,fall),'YZX');
@@ -3428,10 +3496,10 @@
         // Tape.actionProgress maps projectile launch to .45. The flying
         // bolt belongs to the board effect from that frame onwards.
         const snap=smooth((u-.405)/.045),reset=smooth((u-.7)/.17);
-        const loose=snap*(1-reset);
+        const loose=snap*(1-reset)*actionWeight;
         j.catch.position.z=-.170+.168*loose;
         j.bolt.position.z=-.170+.354*loose;
-        j.bolt.scale.setScalar(1-.998*smooth((u-.432)/.018)*(1-smooth((u-.86)/.084)));
+        j.bolt.scale.setScalar(1-.998*smooth((u-.432)/.018)*(1-smooth((u-.86)/.084))*actionWeight);
       }
       if(j.draw){
         // Build the nock along the arrow in bow space, then bring the
@@ -3472,19 +3540,23 @@
     mesh.castShadow=true;
     mesh.receiveShadow=true;
     mesh.boundingSphere=entry.g.boundingSphere.clone();
-    const joints={}, bones=[];
-    for(const {name,parent,x,y,z} of entry.bones){
-      const joint=new T.Bone();
-      joint.name=name;
-      joint.position.set(x,y,z);
-      joints[name]=joint;
-      (parent<0?mesh:bones[parent]).add(joint);
-      bones.push(joint);
+    function articulate(body){
+      const joints={},bones=[];
+      for(const {name,parent,x,y,z} of entry.bones){
+        const joint=new T.Bone();
+        joint.name=name;
+        joint.position.set(x,y,z);
+        joints[name]=joint;
+        (parent<0?body:bones[parent]).add(joint);
+        bones.push(joint);
+      }
+      const edges=entry.edges?.map(({index,guard,tip})=>({hand:bones[index],guard,tip}));
+      return {bones,edges,pose:animator(id,joints,detail)};
     }
+    const {bones,edges,pose}=articulate(mesh);
     const rig=new T.Skeleton(bones);
     mesh.bind(rig);
     root.add(mesh);
-    const pose=animator(id,joints,detail);
     pose();
     if(!entry.unit){
       mesh.updateMatrixWorld(true);
@@ -3493,11 +3565,25 @@
     }
     mesh.scale.setScalar(entry.unit);
     root.updateMatrixWorld(true);
-    let released=false;
-    const edges=entry.edges?.map(({index,guard,tip})=>({hand:bones[index],guard,tip}));
-    return {root,pose,edges,dispose(){
+    // Historical trail samples share the weapon sockets and joint layout.
+    // They never pose the visible rig or allocate a second skinned mesh.
+    let released=false,sample;
+    function sampler(){
+      if(!sample){
+        const root=new T.Group(),body=new T.Group();
+        body.scale.setScalar(entry.unit);
+        root.add(body);
+        const {pose,edges}=articulate(body);
+        pose();
+        root.updateMatrixWorld(true);
+        sample={root,pose,edges};
+      }
+      return sample;
+    }
+    return {root,pose,edges,sampler,dispose(){
       if(released) return;
       released=true;
+      sample=null;
       root.removeFromParent();
       rig.dispose();
       mesh.material.dispose();

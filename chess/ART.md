@@ -22,7 +22,7 @@
 | 当代人物与十二幅剧情场景 | [剧情美术](art/story)、[现代角色](tools/modern-prompts.json)、[场景制作](tools/scenes-prompts.json)、[书页与竹筒](tools/ink-prompts.json) |
 | 归航纪念画 | [三条路线](art/epilogue)、[绘制记录](tools/epilogue-prompts.json) |
 | 棋盘、封面、标题与装备 | [场景和图标](art)、[绘制记录](tools/art-prompts.json) |
-| 游戏模型与动画 | [建模脚本](src/figures.js)、[实机三视图](art/rigs)、[轻量棋子](art/pawns) |
+| 游戏模型与动画 | [建模脚本](src/figures.js)、[实机三视图](art/rigs)、[轻量棋子](art/pawns)、[战斗动作](art/cels) |
 
 场景、插画与立绘使用图像生成工具绘制、复核和修订。现代主角与方晴、沈岚延续原项目设定。仓库包含游戏使用的最终图像和绘图记录。重建游戏不需要找回生成工具的临时 PNG。
 
@@ -43,7 +43,7 @@
 
 同一组二星好汉，林冲、阮小七、燕青对鲁智深、武松、孙二娘。种子为 `20261218`。先逐条核对从快照复演的事件，再对照 7.20 秒起手、7.54 秒命中前、7.55 秒首次退场和 8.64 秒的残局。比较站位时，只在副本里换位置，其他条件不动。重复复演仍算一份样本，不能用这组画面推断真人胜率或修改价格。
 
-加上 `--frames` 可输出图鉴和回放的 24 帧/秒对照素材。另用下面的命令制作[有声战斗实机](https://github.com/ride0612/wilds-and-wonders/releases/latest/download/Shuihu-Preview.mp4)。两组阵容均由实机生成，含原速和半速片段。声音按同一组事件通过 Web Audio 输出。逐帧导出不能用于测量实时性能。按[动作与特效复查](MOTION.md)单独记录帧间隔。首次观看的可读性还要请没看过答案的人在隐藏战报后辨认谁打了谁。
+加上 `--frames` 可输出图鉴和回放的 24 帧/秒对照素材。另用下面的命令制作[有声战斗实机](https://github.com/ride0612/wilds-and-wonders/releases/latest/download/Shuihu-Preview.mp4)。两组阵容均由实机生成，含原速和半速片段。声音按同一组事件通过 Web Audio 输出。逐帧导出不能用于测量实时性能。按[动作与特效复查](MOTION.md)单独记录帧间隔。v1.6.0 的接招、打断、切速和镜头复测见[战斗动作复查](FLOW.md)。首次观看的可读性还要请没看过答案的人在隐藏战报后辨认谁打了谁。
 
 ```sh
 node chess/tests/action-film.cjs
@@ -67,6 +67,9 @@ node chess/tests/figures-render.cjs --poses
 node chess/tests/figures-render.cjs --gallery
 node chess/tests/figures-board.cjs
 node chess/tools/pawns.cjs
+node chess/tools/cels.cjs
+node chess/tools/cels.cjs --check
+node chess/tests/cel-motion.cjs
 node chess/tests/court-study.cjs
 node chess/tests/grounded.cjs
 node chess/tests/tailoring.cjs
@@ -75,6 +78,8 @@ node chess/tools/export-models.cjs
 node chess/tests/export-models.cjs
 node chess/tests/export-models-blender.cjs
 ```
+
+先用 `node chess/tools/cels.cjs wolf moon` 检查不同持物的样片。指定角色时只写入 `.build/chess/cels/`，不覆盖游戏文件。不指定角色时重绘 24 人前、侧、后三个角度的战斗动作。每个角度含 82 个骨骼姿态，工具同步保存脚底原点、武器握点与尖端。修改动作、网格或着色器后要重新生成，打包时会核对输入和输出。轻量版备战仍用小静帧，以便动作图解码时保留可见的棋子。
 
 改动角色形体后要重算衣纹与遮挡数据，打包会核对每个模型的顶点、关节索引和三角面。只有重新绘制棋盘或改变取景位置时才需运行 `node chess/tools/stone.cjs` 更新颜色采样。上阵试景、影子落点、同角度对照及 v1.5.0 的实测过程见[棋盘与人物](COURT.md)。
 

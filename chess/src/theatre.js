@@ -96,41 +96,61 @@
       return {duel,team:constrain(cx,cy,zoom)};
     });
   }
-  function smoothPath(frames){
-    const shots=frames.map(({team},i)=>{
-      let x=0,y=0,zoom=0,w=0;
-      for(let j=-6;j<=6;j++){
-        const p=frames[clamp(i+j,0,frames.length-1)].team,c=1+Math.cos(j*Math.PI/7);
-        x+=c*p.x;y+=c*p.y;zoom+=c*p.zoom;w+=c;
+  // Average the *ratio* of adjacent magnifications. Moving the same
+  // distance in either direction then takes the same amount of screen time.
+  function glide(points,radius){
+    return points.map((_,i)=>{
+      let x=0,y=0,log=0,sum=0;
+      for(let j=-radius;j<=radius;j++){
+        const p=points[clamp(i+j,0,points.length-1)],w=1+Math.cos(j*Math.PI/(radius+1));
+        x+=w*p.x;y+=w*p.y;log+=w*Math.log(p.zoom);sum+=w;
       }
-      return constrain(x/w,y/w,zoom/w);
+      return constrain(x/sum,y/sum,Math.exp(log/sum));
     });
-    return frames.map((p,i)=>[wide,shots[i],p.duel]);
+  }
+  function smoothPath(frames){
+    const team=glide(frames.map(f=>f.team),7),duel=glide(frames.map(f=>f.duel),6);
+    return frames.map((_,i)=>[wide,team[i],duel[i]]);
   }
   // Follow a tapped actor. Leave room in the direction of the attack and
   // ease back to the surviving team once the actor has fallen. Build on a
   // separate playback head so even a backwards seek keeps the same framing.
   function followPath(data,uid,track){
-    const t=new C.Tape(data),centres=[];
+    const t=new C.Tape(data),centres=[],boxes=[];
     for(let i=0;i<track.length;i++){
       t.seek(i/hz);
       const u=t.units.get(uid),p=t.at(uid),q=t.at(u.focus)||p;
       const height=p.size*C.space.scale(u),lift=p.lift||0;
+      boxes.push(u.deathAt<0?{top:p.y-lift-height*1.88,bottom:p.y-lift+height*.45}:null);
       const x=p.x+clamp((q.x-p.x)*.39,-117,117);
       const dy=clamp((q.y-p.y+(lift-(q.lift||0)))*.38,-37,37);
-      const y=p.y-lift*.79-height*.78+dy;
+      const y=p.y-lift-height*.71+dy*.68;
       const z=clamp(674/(2.32*height+1.6*Math.abs(dy)+lift*.91),1.63,3.37);
-      const back=track[i][1],fade=u.deathAt<0?0:ease(clamp((t.time-u.deathAt-.47)/.85));
-      centres.push(constrain(mix(x,back.x,fade),mix(y,back.y,fade),mix(z,back.zoom,fade)));
+      const back=track[i][1],fade=u.deathAt<0?0:ease(clamp((t.time-u.deathAt-.31)/1.47));
+      // Pull out first so the pan travels a shorter distance in the viewport.
+      const out=fade+.42*fade*(1-fade);
+      centres.push(constrain(mix(x,back.x,fade),mix(y,back.y,fade),z*(back.zoom/z)**out));
     }
-    return centres.map((c,i)=>{
-      let x=0,y=0,zoom=0,s=0;
-      for(let j=-4;j<=4;j++){
-        const w=1+Math.cos(j*Math.PI/5),p=centres[clamp(i+j,0,centres.length-1)];
-        x+=p.x*w;y+=p.y*w;zoom+=p.zoom*w;s+=w;
-      }
-      return constrain(x/s,y/s,zoom/s);
+    // Smoothing the centre alone makes a tall jump outrun the camera:
+    // the hat hits the top edge on the way up and the boots are lost on
+    // landing. Measure both ends against the actual smoothed camera.
+    const path=glide(centres,7);
+    const limits=path.map((p,i)=>{
+      const box=boxes[i];
+      if(!box)return p;
+      const reach=Math.max(p.y-box.top,box.bottom-p.y);
+      // Fast travel consumes more of the vertical margin between 10 Hz
+      // knots. Reserve another 24 px at full extension.
+      const halfHeight=318-24*ease(clamp((reach-123)/76));
+      return {...p,zoom:clamp(halfHeight/reach,1.055,p.zoom)};
     });
+    // Propagate safe magnifications in both directions. Pull back before
+    // a crossing, then ease in again without a sudden zoom on touchdown.
+    const rate=Math.exp(.49/hz);
+    for(let i=1;i<limits.length;i++)limits[i].zoom=Math.min(limits[i].zoom,limits[i-1].zoom*rate);
+    for(let i=limits.length-2;i>=0;i--)limits[i].zoom=Math.min(limits[i].zoom,limits[i+1].zoom*rate);
+    const lens=glide(limits,3);
+    return glide(path.map((p,i)=>constrain(p.x,p.y,lens[i].zoom)),2);
   }
   function cubic(a,b,c,d,f){
     return b+.5*f*((c-a)+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)));
@@ -169,9 +189,30 @@
       }else{
         this.lock={uid,name:C.heroes[u.id].name,path:followPath(this.tape.data,uid,this.track)};
       }
+      this.changeShot();
+    }
+    changeShot(){
+      const from=this.a.board.lens,t=this.tape.time;
+      this.blend=null;
+      if(!this.paused&&from&&this.a.settings.motion){
+        const to=this.targetShot(t),travel=Math.hypot(from.x-to.x,from.y-to.y);
+        const stops=Math.abs(Math.log(to.zoom/from.zoom));
+        const seconds=clamp(.23+.00058*travel*Math.sqrt(from.zoom*to.zoom)+.376*stops,.23,.88);
+        this.blend={from,t,duration:seconds*this.speed};
+      }
       this.draw();
     }
     camera(t){
+      const shot=this.targetShot(t),b=this.blend;
+      if(!b||t<b.t||t>=b.t+b.duration)return shot;
+      const p=ease(clamp((t-b.t)/b.duration)),start=b.from;
+      const k=Math.log(shot.zoom/start.zoom),z=start.zoom*Math.exp(k*p);
+      // Travel inversely to magnification so panning in a close shot costs
+      // the same number of screen pixels as panning in the wide shot.
+      const q=Math.abs(k)<1e-6?p:Math.expm1(-k*p)/Math.expm1(-k);
+      return constrain(mix(start.x,shot.x,q),mix(start.y,shot.y,q),z);
+    }
+    targetShot(t){
       if(!this.tracking&&!this.lock)return wide;
       const f=clamp(t*hz,0,this.track.length-1),i=Math.floor(f);
       const at=j=>this.lock?this.lock.path[j]:this.track[j][this.tracking];
@@ -264,18 +305,19 @@
     start(n){
       if(!this.demo||!bouts[n])return;
       const a=this.a,b=a.board,match=bouts[n];
-      this.which=n;this.still=false;this.end=false;this.hold=.28;
+      this.which=n;this.still=false;this.end=false;
       this.pendingScene=this.picker=null;
       this.setCourt(match.arena);
       document.documentElement.style.setProperty('--background','var(--court)');
       // The six-actor performance can afford the gallery's embroidered rigs.
       b.combat(performanceTape(n),match.count===3);
+      b.cueOpening(.28);
       a.audio.scene('combat');
       this.mount();
     }
     mount(){
       const a=this.a,t=this.tape;
-      this.lock=null;
+      this.blend=this.lock=null;
       this.track=smoothPath(planCamera(t.data));
       this.marks=new C.BattleStrip(t,true).marks;
       this.lastCue=null;this.lastButtons=null;this.lastTime=-1;
@@ -364,9 +406,8 @@
     tick(dt){
       const t=this.tape;
       if(this.still)return;
-      if(this.hold>0){this.hold-=dt;return;}
-      const next=this.stopAt!=null?Math.min(this.stopAt,t.time+dt*this.rate):t.time+dt*this.rate;
-      t.seek(next,(...args)=>this.a.event(...args));
+      if(this.a.board.opening&&this.a.board.openingFrame(dt))return;
+      t.step(dt,this.rate,this.stopAt??t.total,(...args)=>this.a.event(...args));
       if(t.time>=t.total){
         this.still=true;this.end=true;this.stopAt=null;
         if(t.data.winner>=0)this.a.audio.sfx(t.data.winner===0?'win':'loss');
@@ -379,9 +420,10 @@
     }
     seek(time,play=false){
       if(!this.canSeek||!Number.isFinite(time))return;
+      this.blend=null;
       if(this.demo){
         if(this.stopAt!=null){this.rate=this.previousRate;this.stopAt=null;}
-        this.hold=0;this.still=!play;
+        this.a.board.opening=null;this.still=!play;
         this.tape.seek(time);this.end=this.tape.time>=this.tape.total;
         this.a.frame=performance.now();
       }else{
@@ -437,7 +479,7 @@
         case 'camera':
           if(this.lock)this.lock=null;
           else this.tracking=(this.tracking+1)%3;
-          this.draw();return;
+          this.changeShot();return;
         case 'clean':this.clean=!this.clean;this.draw();return;
         default:return;
       }
@@ -483,7 +525,7 @@
       this.active=this.demo=false;
       this.pendingScene=this.picker=null;
       this.root.hidden=true;this.root.replaceChildren();
-      this.lock=this.track=this.controls=this.seekBar=this.call=this.marks=this.lastCue=null;
+      this.blend=this.lock=this.track=this.controls=this.seekBar=this.call=this.marks=this.lastCue=null;
       this.stopAt=null;this.end=false;
       delete $('stage').dataset.theatre;
       a.board.stageView=null;a.board.setLens(null);

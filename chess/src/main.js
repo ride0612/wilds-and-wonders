@@ -284,6 +284,8 @@
         this.audio.scene(g.campaign?g.round===12?'finale':'combat':g.round>=16?'finale':'combat');
         $('toast').replaceChildren();
         this.banner('交 锋');
+        if(!g.net)this.board.cueOpening();
+        this.frame=performance.now();
       }else if(g.phase==='result'){
         this.audio.sfx(g.result.win?'win':'loss');
         this.audio.scene('prepare');this.pages.result(action==='return'?this.reviewTab:undefined);
@@ -408,7 +410,11 @@
       this.pages.close();this.paused=false;this.review=true;this.meter=true;
       this.side=this.reviewTab.side;this.meterKey=this.reviewTab.stat;
       this.board.combat(new C.Tape(this.game.replay));
+      // The report and the replay strip use different compositor layers.
+      // Present the opening pose while those layers settle, as for a live bout.
+      if(!this.game.net)this.board.cueOpening(.082);
       this.hud.game();this.audio.scene('combat');
+      this.frame=performance.now();
     }
     // A highlight uses the already recorded tape. Its half-speed window
     // belongs to this viewer only and never changes the player's preference.
@@ -431,6 +437,7 @@
     seekReview(seconds,index,slow=false){
       const tape=this.board.tape;
       if(!this.review||!tape||!Number.isFinite(seconds)||this.pages.current)return;
+      this.board.opening=null;
       this.paused=!slow;
       tape.seek(seconds);
       this.focusStrike(index,slow);
@@ -523,8 +530,11 @@
       this.clock+=dt;
       const t=this.board.tape;
       if(this.combat&&t&&!this.paused&&!this.busy){
-        const next=this.slow?Math.min(this.slow.stop,t.time+dt*this.slow.rate):t.time+dt*this.settings.speed;
-        t.seek(next,(e,u,pos)=>this.event(e,u,pos));
+        if(!g.net&&this.board.opening&&this.board.openingFrame(dt))return;
+        const rate=this.slow?.rate??this.settings.speed,stop=this.slow?.stop??t.total;
+        const sounds=(e,u,pos)=>this.event(e,u,pos);
+        if(g.net&&!this.review)t.seek(Math.min(stop,t.time+dt*rate),sounds);
+        else t.step(dt,rate,stop,sounds);
         if(this.slow&&t.time>=this.slow.stop){
           this.focusStrike(this.reviewTab.strike);
           this.board.draw(this.clock);this.pause();this.theatre.sync(true);

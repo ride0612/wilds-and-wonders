@@ -199,16 +199,18 @@
       const a=this.mask,{u,x,y,size,yaw}=f;
       const back=Math.cos(yaw)<0,key=u.id+(back?'-back':'-front');
       const img=b.sprites[key];
-      if(!img?.complete||!img.naturalWidth)return;
+      if(!f.cel&&(!img?.complete||!img.naturalWidth))return;
       const k=opacity/(1+this.above*.1);
       this.ink(g,x,y,size*.412,size*.153,k*.84);
       for(const d of signs)this.ink(g,x+d*size*.184,y+1,size*.2,size*.115,k*.7);
       if(f.bench)return;
-      const w=size*2.56,sign=(Math.sin(yaw)<0)!==back?-1:1;
+      const w=size*2.56,sign=(f.cel?C.Cels.flipped(f):(Math.sin(yaw)<0)!==back)?-1:1;
       a.save();
       a.translate(x+this.above*this.dx,y+this.above*this.dy);
       a.transform(sign,0,-this.dx/this.up,-this.dy/this.up,0,0);
-      a.drawImage(img,-w*.5,-w*.76,w,w);a.restore();
+      if(f.cel)C.Cels.draw(a,f);
+      else a.drawImage(img,-w*.5,-w*.76,w,w);
+      a.restore();
     }
     static seal(g,x,y,s,color,mark,stars,lit){
       // Leave the upper half clear so the soles and spear shadows touch

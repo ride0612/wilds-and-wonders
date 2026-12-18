@@ -56,6 +56,25 @@
     }
     g.restore();
   }
+  const cosPitch=Math.cos(37*Math.PI/180);
+  function placeRig(rig,f,time,dt,extra=0){
+    const root=rig.root;
+    root.position.set(f.x-W/2,0,(f.y-H/2-f.lift-extra)/sinPitch);
+    root.rotation.y=f.yaw;root.scale.setScalar(f.size);
+    rig.pose({time,dt,walk:f.walk,stridePhase:f.stridePhase,attack:f.attack,cast:f.poseCast??f.cast,
+      hit:f.hitImpulse??f.hit,hitLag:f.hitLag,hitSide:f.hitSide,hitBack:f.hitBack,
+      dead:f.dying,seed:f.u.seed,win:f.win,actionWeight:f.actionWeight,chain:f.chain,exchange:f.exchange,cutPhase:f.cutPhase,
+      turn:f.turn,land:f.land,air:f.air});
+  }
+  // Orthographic projection in the board's own coordinate system. The camera
+  // transforms both canvas layers afterwards, including previously sampled tips.
+  function projectEdges(rig) {
+    const project=(hand,v)=>{
+      const p=v.clone().applyMatrix4(hand.matrixWorld);
+      return {x:W*.5+p.x,y:H*.5+p.z*sinPitch-p.y*cosPitch};
+    };
+    return rig.edges.map(({hand,guard,tip})=>[project(hand,guard),project(hand,tip)]);
+  }
   class Board {
     constructor(settings) {
       this.settings=settings;
@@ -136,19 +155,47 @@
       this.actors.clear();
       if(!keepMeshes)this.pool?.clear();
     }
+    // Give the browser a chance to present the assembled board before
+    // consuming a jump or a wind-up. This is local, before replay time
+    // zero. A missing image or a slow device cannot hold the fight open.
+    cueOpening(minimum=.125){
+      this.opening={minimum,elapsed:0,settled:0,draws:0};
+    }
+    openingFrame(dt){
+      const o=this.opening;
+      if(!o||!this.tape||this.tape.time>0){this.opening=null;return false;}
+      o.elapsed+=dt;
+      const loading=this.cels&&[...this.cels.sheets.values()].some(i=>!i.ready&&!i.failed);
+      o.settled=dt>1/30||loading?0:o.settled+dt;
+      if(o.elapsed>=.56||o.elapsed>=o.minimum&&o.settled>=.072&&o.draws>=3){
+        this.opening=null;
+        return false;
+      }
+      // Reuse the opening pose for the first canvas composites. A late
+      // texture also invalidates the board independently while paused.
+      if(o.draws++<13||dt>1/30)this.draw(this.clock);
+      return true;
+    }
     release(keepMeshes=false) {
+      this.opening=null;
       this.showcase=false;
       this.strike=null;this.stageView=null;this.setLens(null);
       this.still=this.captions=null;
       const hadScene=!!(this.tape||this.stand.length);
       this.clearActors(keepMeshes);
-      this.stand=[];this.rendered=[];this.flares=[];this.tape=null;
+      this.cels?.dispose();
+      this.stand=[];this.rendered=[];this.flares=[];this.tape=this.cels=null;
       this.player=this.foe=null;
       if(hadScene&&this.renderer&&!this.failed)this.renderer.clear();
     }
     reconcile() {
       this.init3D();
-      if(!this.active3D()){this.clearActors();return;}
+      if(!this.active3D()){
+        this.clearActors();
+        if(C.sheets)(this.cels??=new C.Cels.Studio()).prime(this);
+        return;
+      }
+      this.cels?.dispose();this.cels=null;
       this.pool??=new C.BoardMeshes();
       const group=this.tape?this.tape.list.concat(this.stand.map(k=>k.u)):this.stand.map(k=>k.u);
       const detail=!!this.showcase&&this.settings.quality==='high';
@@ -182,11 +229,13 @@
       for(const [uid,model] of this.actors)if(!uids.has(uid)){model.dispose();this.actors.delete(uid);}
     }
     plan(p,foe,snap=false) {
+      this.opening=null;
       this.showcase=false;
       this.strike=null;
       this.still=null;
       const previous=new Map(this.rendered.map(f=>[f.u.uid,f]));
       this.tape=null;this.stand=[];this.player=p;this.foe=foe;
+      for(const actor of this.actors.values())actor.trailTape=actor.past=null;
       const add=(owner,unit,slot,side)=>{
         if(!unit)return;
         const s=C.stats(unit,owner), pt=point(slot,side),slotId=side?slot+100:slot;
@@ -202,6 +251,7 @@
       this.reconcile();this.targets();
     }
     combat(tape,showcase=false) {
+      this.opening=null;
       this.showcase=showcase;
       this.strike=null;
       this.selected=this.over=this.drag=-1;this.focus=this.preview=null;
@@ -399,8 +449,7 @@
           const obj=this.actors.get(u.uid); if(!obj)continue;
           const {root,mat}=obj;
           root.visible=true;
-          root.position.set(x-W/2,0,(y-H/2-liftY)/sinPitch);
-          root.rotation.y=yaw;root.scale.setScalar(size);
+          placeRig(obj,f,time,dt,selected?5:0);
           mat.blending=fade<1?THREE.NormalBlending:THREE.NoBlending;
           mat.opacity=fade;
           const highlight=f.hit*(f.dying<0?.086:.023)+(selected?.085:0);
@@ -408,32 +457,52 @@
           mat.emissive.setRGB(highlight+flare,highlight*.78,highlight*.58+flare*.34);
           C.CourtLight.dress(mat,this.weather,x,y,f.bench);
           this.radiance.illuminate(obj,f);
-          obj.pose({time,dt,walk:f.walk,stridePhase:f.stridePhase,attack:f.attack,cast:f.cast,
-            hit:f.hitImpulse??f.hit,dead:f.dying,seed:u.seed,win:f.win});
         }else{
           const back=Math.cos(yaw)<0,key=u.id+(back?'-back':'-front');
-          const img=this.sprites[key] ||= this.image(asset('pawns/'+key+'.webp'));
-          if(!img.complete||!img.naturalWidth)continue;
+          const img=f.cel?null:(this.sprites[key] ||= this.image(asset('pawns/'+key+'.webp')));
+          if(!f.cel&&(!img.complete||!img.naturalWidth))continue;
           const g=this.g,w=size*2.56;
           g.save();g.translate(x,y-liftY);
-          if((Math.sin(yaw)<0)!==back)g.scale(-1,1);
+          if(f.cel?C.Cels.flipped(f):(Math.sin(yaw)<0)!==back)g.scale(-1,1);
           g.globalAlpha=fade;
-          const sprite=f.bench?img:C.CourtLight.sprite(img,this.weather,this.spriteLight);
-          g.drawImage(sprite,-w*.5,-w*.76,w,w);g.restore();
+          if(f.cel)C.Cels.draw(g,f);
+          else{
+            const sprite=f.bench?img:C.CourtLight.sprite(img,this.weather,this.spriteLight);
+            g.drawImage(sprite,-w*.5,-w*.76,w,w);
+          }
+          g.restore();
         }
       }
       if(usd)this.renderer.render(this.scene,this.cam);
     }
-    bladeEdges(uid) {
+    bladeEdges(uid,time) {
+      if(!this.active3D()){
+        const tape=this.tape,u=tape?.units.get(uid);
+        if(!this.cels||!u)return null;
+        const t=Number.isFinite(time)?clamp(time,0,tape.total):tape.time;
+        return this.cels.project(tape.motionAt(u,t),t);
+      }
       const actor=this.actors.get(uid);
-      if(!actor?.root.visible||!actor.edges||!this.active3D())return null;
-      // models() has already rendered and updated the joints for this frame.
-      const project=(hand,v)=>{
-        const p=v.clone().applyMatrix4(hand.matrixWorld).project(this.cam);
-        const l=this.lens;
-        return l?{x:l.x+p.x*W*.5/l.zoom,y:l.y-p.y*H*.5/l.zoom}:{x:(1+p.x)*W*.5,y:(1-p.y)*H*.5};
-      };
-      return actor.edges.map(({hand,guard,tip})=>[project(hand,guard),project(hand,tip)]);
+      if(!actor?.edges)return null;
+      if(!Number.isFinite(time))return actor.root.visible?projectEdges(actor):null;
+      const tape=this.tape,u=tape?.units.get(uid);
+      if(!u)return null;
+      time=clamp(time,0,tape.total);
+      // The effect supplies canonical times relative to release. Sampling
+      // only those knots is independent of playback rate and seek direction.
+      if(actor.trailTape!==tape){
+        actor.trailTape=tape;
+        actor.past=new Map();
+      }
+      const past=actor.past;
+      if(past.has(time))return past.get(time);
+      const sample=actor.sampler();
+      placeRig(sample,tape.motionAt(u,time),time,0);
+      sample.root.updateMatrixWorld(true);
+      const result=projectEdges(sample);
+      if(past.size>=36)past.delete(past.keys().next().value);
+      past.set(time,result);
+      return result;
     }
     plateLayout(frames,plates) {
       const bars=[];
@@ -601,9 +670,10 @@
       // its pose first so cast shadows use these exact joints even on seek.
       const skinned=this.active3D();
       if(skinned)this.models(frames,t,dt,view.chosen);
+      else if(tape&&C.sheets)(this.cels??=new C.Cels.Studio()).prepare(this,frames,t);
       this.ground(this.settings.motion===false||this.settings.quality==='lite'?0:t,frames,view);
       if(!skinned)this.models(frames,t,dt,view.chosen);
-      if(tape) C.FX.drawFX(g,fx,tape,this.settings.quality!=='high',uid=>this.bladeEdges(uid),this.settings.motion!==false);
+      if(tape) C.FX.drawFX(g,fx,tape,this.settings.quality!=='high',(uid,time)=>this.bladeEdges(uid,time),this.settings.motion!==false);
       if(lens){g.restore();fx.restore();}
       const plates=view.action?[]:null;
       const barFrames=lens?frames.map(f=>({...f,x:W/2+(f.x-lens.x)*lens.zoom,

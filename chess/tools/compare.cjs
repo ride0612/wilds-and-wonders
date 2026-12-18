@@ -5,8 +5,8 @@ const dir=path.resolve(process.argv[2]||path.join(__dirname,'../../.build/chess/
 const meta=JSON.parse(fs.readFileSync(path.join(dir,'shots.json'),'utf8'));
 const video=fs.readFileSync(path.join(dir,'Duel.mp4'));
 assert.equal(video.toString('ascii',4,8),'ftyp');
-assert.deepEqual(meta.versions,['1.4.0','1.5.0']);
-assert.equal(meta.shots.length,4);
+assert.deepEqual(meta.versions,['1.5.0','1.6.0']);
+assert.equal(meta.shots.length,5);
 assert.equal(meta.fps,60);
 assert.equal(meta.frames,144);
 const album=JSON.parse(fs.readFileSync(path.join(dir,'album.json'),'utf8'));

@@ -15,20 +15,20 @@ const expected=['def6f6e13efc6f88102b4ecf10a0ea7d571f11e447f69f1c4714e425232b49f
 // 2 event, UID actor, HUD regular battle review), and optional court.
 // All times use replay seconds. Change the light only on a film cut.
 const cuts=[
-  [0,0,1.65,1,1,'fire'],
-  [0,1.65,3.10,.5,1],
-  [0,3.10,4.92,1,'B16'],
-  [0,5.45,6.95,.5,'A1','court'],
-  [0,7.30,9.20,1,1],
-  [1,.10,3.90,1,'HUD'],
-  [1,3.90,5.4,1,'A9','night'],
-  [1,5.4,6.6,1,'A24'],
-  [1,6.6,8.20,.5,2],
-  [1,23.85,25.5,.5,'A9','snow'],
-  [0,9.90,11.3,.5,'A15','fire'],
-  [0,11.3,13.40,1,1],
-  [0,13.40,15.10,1,2,'dawn'],
-  [0,15.10,18.22,1,1],
+  [1,0,1.4,0.5,'B8','dawn'],
+  [1,1.4,3.9,1,1,'night'],
+  [1,5.2,6.6,1,'A24'],
+  [1,6.6,8.3,0.5,2],
+  [0,0.1,1.65,1,'HUD','fire'],
+  [0,1.65,3.1,0.5,'B12','fire'],
+  [0,3.1,4.92,1,'B16'],
+  [0,5.45,6.95,0.5,'A1','court'],
+  [0,7.3,8.9,1,1],
+  [1,23.85,25.5,0.5,'A9','snow'],
+  [0,9.9,11.3,0.5,'A15','fire'],
+  [0,11.3,13.4,1,1],
+  [0,13.4,15.1,1,2,'dawn'],
+  [0,15.1,18.22,1,1],
   [0,18.22,19.05,1,1]
 ];
 const length=cut=>Math.round((cut[2]-cut[1])*fps/cut[3]);
@@ -40,7 +40,9 @@ async function setScene([bout,start,end,rate,view,plate]){
     if(!t.demo)t.enter(bout);
     if(t.which!==bout)t.start(bout);
     t.lock=null;t.tracking=typeof view==='number'?view:1;
-    t.seek(start,true);t.rate=rate;
+    // Select a locked shot on the cut, before resuming playback. A click
+    // while playing normally eases between shots for up to 880 ms.
+    t.seek(start,false);t.rate=rate;
     if(typeof view==='string')t.follow(view);
     if(plate&&(!await t.chooseScene(plate)||a.board.weather!==plate))throw Error('Scene '+plate+' unavailable');
     t.draw();
@@ -141,7 +143,7 @@ function wave(bytes,rate){
       const n=length(cut);
       if(hud){
         const fixture=require(bout?'./three-v-three.cjs':'./crowd-fixture.cjs');
-        await p.evaluate(()=>Folio.app.home());
+        await p.evaluate(plate=>{Folio.app.home();Folio.app.setting('arena',plate);},cut[5]);
         const saved=await p.evaluate(fixture.setup);await p.evaluate(fixture.finish,saved);
         await p.evaluate(()=>Folio.app.replay());
       }else if(mode==='HUD')await p.evaluate(()=>Folio.app.home());

@@ -85,10 +85,33 @@ async function checkFirstPaint(page,label){
   // A WebP header can supply naturalWidth before pixels exist. A cached
   // wash without those pixels becomes an opaque rectangle for the bout.
   await page.evaluate(async()=>{
-    await Promise.all(Object.values(Folio.app.board.sprites).map(img=>img.decode()));
+    const b=Folio.app.board;
+    // A paused seek starts independent loads for both the animated sheets
+    // and their fallback pawns. Wait for decode and the *automatic* repaint.
+    // Do not draw over the first image before measuring it.
+    await Promise.all([...Object.values(b.sprites).map(img=>img.decode()),
+      ...[...b.cels.sheets.values()].map(sheet=>sheet.loading)]);
     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+    const visible=b.rendered.filter(f=>!f.bench&&f.dying!==1);
+    if(!visible.length||visible.some(f=>!f.cel))throw Error('Paused frame missing a decoded actor');
   });
+  // Fractional zoom may resample the CSS stone background between two
+  // screenshots, even while the canvases stay still. Verify the full field,
+  // then measure the two actual gameplay layers before compositing.
   const field=page.locator('#field');
+  // File-backed images can make canvas readback unavailable. Photograph
+  // each visible layer over the same backing at the player's resolution.
+  const layers=async()=>{
+    const sky=await page.evaluate(()=>{
+      const court=document.getElementById('court');
+      return [court.style.transform,getComputedStyle(court).backgroundImage];
+    });
+    const solo=async id=>(await field.screenshot({style:
+      `#field{background:#123345!important}#field>:not(#${id}){visibility:hidden!important}`
+    })).toString('base64');
+    return [await solo('ground'),await solo('magic'),...sky];
+  };
+  const first=await layers();
   const capture=async pass=>{
     const png=await field.screenshot();
     if(out)fs.writeFileSync(path.join(out,'paint-'+label+'-'+pass+'.png'),png);
@@ -96,17 +119,29 @@ async function checkFirstPaint(page,label){
   };
   const initial=await capture('initial');
   await page.evaluate(()=>{const a=Folio.app;a.board.lighting();a.theatre.draw();});
-  // Browser compositing may round a translucent pixel one level either way.
-  const drift=await page.evaluate(async shots=>{
+  const next=await layers();
+  assert.deepEqual(next.slice(2),first.slice(2),'Court or camera changed on redraw');
+  const refresh=await capture('refresh');
+  const compare=shots=>page.evaluate(async shots=>{
     const [a,b]=await Promise.all(shots.map(async src=>{
       const img=new Image();img.src='data:image/png;base64,'+src;await img.decode();
       const g=new OffscreenCanvas(img.width,img.height).getContext('2d');
       g.drawImage(img,0,0);
       return g.getImageData(0,0,img.width,img.height).data;
     }));
-    return a.reduce((n,v,i)=>n+(Math.abs(v-b[i])>8),0)/a.length;
-  },[initial,await capture('refresh')]);
-  assert(drift<.001,'cold start and fully loaded 2D colours differ by '+drift);
+    let error=0,large=0;
+    for(let i=0;i<a.length;i++){
+      const d=Math.abs(a[i]-b[i]);error+=d;if(d>8)large++;
+    }
+    return {mean:error/a.length,drift:large/a.length};
+  },shots);
+  const all=await compare([initial,refresh]);
+  const actors=await compare([first[0],next[0]]);
+  const effects=await compare([first[1],next[1]]);
+  console.log(label,'paused full field, actors, effects',all,actors,effects);
+  assert(all.mean<1,'Full field average colour drift '+all.mean);
+  assert(actors.drift<.001,'cold start and fully loaded 2D colours differ by '+actors.drift);
+  assert(effects.drift<.001,'Effects changed on redraw '+effects.drift);
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});

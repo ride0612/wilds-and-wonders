@@ -21,14 +21,13 @@ fs.mkdirSync(out,{recursive:true});
     };
     const shot=name=>p.screenshot({path:path.join(out,name+'.jpg'),quality:94,fullPage:true});
     await p.goto(pathToFileURL(source).href);
-    await p.waitForSelector('canvas[data-still="wolf-snow"]');
-    await p.click('#change');
+    await p.waitForSelector('#play',{state:'visible'});
     await p.waitForSelector('#notice',{state:'hidden'});
     assert.deepEqual(await p.evaluate(()=>{
       const v=document.querySelector('video');return [v.videoWidth,v.videoHeight,v.duration,v.playbackRate];
-    }),[1920,864,9.6,.5]);
+    }),[1920,864,12,.5]);
     await check('6.15');
-    for(const [i,t] of ['7.55','2.40','24.75','0.55'].entries()){
+    for(const [i,t] of ['7.55','2.35','24.75','0.55','7.55'].entries()){
       if(i)await p.click('#clips button:nth-child('+(i+1)+')');
       await p.click('#impact');await check(t);
       if(i===0)await shot('side-by-side');
@@ -47,7 +46,7 @@ fs.mkdirSync(out,{recursive:true});
     await p.click('#play');
     await p.waitForFunction(()=>{const v=document.querySelector('video');return !v.paused&&v.currentTime<1;});
     await p.click('#play');
-    for(const [width,height] of [[844,390],[390,844],[1600,900]]){
+    for(const [width,height] of [[844,390],[390,844],[320,720],[1366,768],[1600,900]]){
       await p.setViewportSize({width,height});
       await p.click('#impact');await check('7.55');
       await shot('wipe-'+width);
@@ -108,6 +107,6 @@ fs.mkdirSync(out,{recursive:true});
     await deep.click('#change');await deep.click('#impact');
     await deep.waitForFunction(()=>document.querySelector('#time').textContent==='7.55 s');
     await deep.close();
-    assert.deepEqual(errors,[]);console.log('4 paired clips, 8 frame steps, freeze, wipe, range, single loop, Japanese, 120 portrait pairs and narrow viewports passed');
+    assert.deepEqual(errors,[]);console.log('5 paired clips, 10 frame steps, freeze, wipe, range, single loop, Japanese, 120 portrait pairs and narrow viewports passed');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

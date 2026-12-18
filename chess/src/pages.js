@@ -174,7 +174,7 @@
     conflict(c){
       const other=c.newer?this.checkpoint(c.newer):c.raw==null?'没有进行中的对局':'存档无法读取';
       return `<div class="slot-compare">
-        <p>《${types[c.mode]}》的本机进度已经变化。本次操作尚未执行。</p>
+        <p>《${types[c.mode]}》的本机进度已经变化。${this.a.progress.unsaved.has(c.mode)?'当前进度只保留在此窗口，请核对后选择。':'本次操作尚未执行。'}</p>
         <div><b>本机存档</b><span>${esc(other)}</span></div>
         <div><b>当前窗口</b><span>${esc(this.checkpoint(this.a.game))}</span></div>
         <p>回大厅可查看本机存档。选择覆盖将用当前窗口的进度替换它。</p>

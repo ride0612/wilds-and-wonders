@@ -156,7 +156,7 @@
   function ribbon(g,a,m,b,w,c,low,start=0,end=1,edge=white,bias=1){
     const lo=clamp(start),hi=clamp(end);
     if(hi-lo<.002||w<.04)return;
-    const n=low?6:w>11?15:10;
+    const n=low?6:10;
     const ux=m.x-a.x,uy=m.y-a.y,vx=b.x-m.x-ux,vy=b.y-m.y-uy;
     for(let i=0;i<=n;i++){
       const t=i/n,u=mix(lo,hi,t),p=i*4;
@@ -166,6 +166,11 @@
       const half=w*2*t*(1-t)*(.46+1.13*t)*bias/Math.max(.001,Math.sqrt(dx*dx+dy*dy));
       banks[p]=x;banks[p+1]=y;banks[p+2]=-dy*half;banks[p+3]=dx*half;
     }
+    paintBanks(g,n,c,edge,w,low);
+  }
+  // Both the projectile and the skinned blade use the same tapered ink.
+  // Keep the number of vertices stable as the stroke thins on recovery.
+  function paintBanks(g,n,c,edge,w,low){
     const paint=(near,far,colour,first=0,last=n)=>{
       g.beginPath();
       let j=first*4;
@@ -184,10 +189,10 @@
     paint(-.94,.96,alpha(c,.58));
     paint(-.51,.92,alpha(c,.84),low?0:1);
     paint(-.08,.64,edge,low?0:Math.floor(n*.18));
-    if(!low&&w>5){
-      paint(-1.78,-1.61,alpha(edge,.78),1,n-2);
-      paint(1.46,1.62,alpha(c,.94),Math.floor(n*.3),n-1);
-      paint(-.8,-.69,alpha(edge,.62),Math.floor(n*.42));
+    if(!low&&w>4){
+      const k=smooth((w-4)/3.5);
+      paint(-1.78,-1.61,alpha(edge,.72*k),1,n-2);
+      paint(1.46,1.62,alpha(c,.85*k),Math.floor(n*.3),n-1);
     }
   }
   function bent(a,b,k){
@@ -202,14 +207,14 @@
   function impactRays(g,x,y,theta,c,q,r,seed,low){
     if(q<0||q>=1)return;
     g.save();g.translate(x,y);g.rotate(theta);g.globalAlpha*=(1-q)*(1-q*.62);
-    const k=easeOut(q),count=low?5:10;
+    const k=easeOut(q),count=low?5:10,bloom=.22+.78*smooth(q*6.8);
     for(let pass=0;pass<2;pass++){
       g.beginPath();
       for(let i=pass;i<count;i+=2){
         const p=rand(seed+i*9.4),z=rand(seed*.7+i*3.7),d=(i%3?0:pi);
-        const angle=(p-.5)*2.75+d,cs=Math.cos(angle),sn=Math.sin(angle);
-        const w=(low?1.6:2.3)*(1-q)*(.55+z);
-        const near=r*(.12+(.11+.44*z)*k),far=near+r*(.12+.33*p)*(1-q);
+        const angle=(p-.5)*(i%3?2.1:2.68)+d,cs=Math.cos(angle),sn=Math.sin(angle);
+        const w=(low?1.38:2.03)*(1-q)*(.6+z)*bloom;
+        const near=r*(.075+(.17+.47*z)*k),far=near+r*(.14+.33*p)*(1-q)*bloom;
         g.moveTo(near*cs,near*sn);
         g.lineTo((near+4)*cs-sn*w,(near+4)*sn+cs*w);
         g.lineTo(far*cs,far*sn);
@@ -289,34 +294,43 @@
   // and both banks are evaluated on the same tangent at the same time.
   function flight(g,a,b,q,c,id,s,low,linger=0) {
     if(q<0 || q>1+linger || !Number.isFinite(q))return;
-    const rock=id==='falcon', cannon=id==='ember', hook=id==='swift',moon=id==='moon';
-    const h=(rock?32:cannon?22:hook?37:id==='rime'?14:moon?7:10)*s;
+    const rock=id==='falcon',cannon=id==='ember',hook=id==='swift',moon=id==='moon';
+    const arrow=moon||id==='arrow'||id==='rime',charged=s>1.1;
+    const dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy),f=clamp(q);
+    // Even a steep overhead shot must not flip its tangent on a short hop.
+    const h=Math.min(.19*d,(rock?32:cannon?22:hook?37:id==='rime'?14:moon?7:10)*s);
     const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2-2*h};
-    const dx=b.x-a.x,dy=b.y-a.y,f=clamp(q);
     const {x,y}=quad(a,m,b,f),theta=Math.atan2(dy-4*h*(1-2*f),dx);
-    const fade=q>1?clamp((q-1)/linger):0;
-    const trail=Math.max(0,f-(rock?1:moon?.95:.75)*(1-fade));
+    const fade=q>1?smooth((q-1)/linger):0;
+    const trail=mix((rock?.06:moon?.17:.32)*f*f,1,fade);
+    const reach=smooth(d/140),lift=smooth(q/.14);
     g.save();
-    if(q>1)g.globalAlpha*=1-fade;
+    g.globalAlpha*=lift*(1-fade);
     if(hook) {
       g.beginPath();g.moveTo(a.x,a.y);g.quadraticCurveTo((x+a.x)/2,(y+a.y)/2+h,x,y);
       g.strokeStyle='#38293a';g.lineWidth=3;g.stroke();
       g.strokeStyle='#e4d9ff';g.lineWidth=1;g.stroke();
     }
-    const size=(cannon?11:moon?8:6)*s*(1-fade*.8)*(.49+.51*clamp(f*3));
+    const size=(cannon?10:moon?7:5.4)*s*(1-fade*.8)*(.4+.6*smooth(f*3))*(.58+.42*reach);
     ribbon(g,a,m,b,size,c,low,trail,f,moon?'#fffaff':white);
-    if(!low&&s>1.1&&f>.16){
-      const offset=moon?13:9;
+    if(!low&&charged&&f>.07){
+      const offset=(moon?16:11)*(.47+.53*reach);
       const d={x:m.x+Math.sin(theta)*offset,y:m.y-Math.cos(theta)*offset};
-      ribbon(g,a,d,b,2.6,c,true,trail,Math.max(0,f-.07),ice);
+      ribbon(g,a,d,b,2.4*smooth((f-.07)*6),c,true,trail,f-.07,ice);
     }
     if(q>1){g.restore();return;}
-    if(!low)aura(g,x,y,18*s,c,.72);
-    if(moon&&s>1.1&&!low){
+    const arrival=1-smooth((q-.83)/.17);
+    if(!low)aura(g,x,y,(arrow?13:17)*s,c,.63*arrival);
+    if(moon&&charged&&!low){
       const v=quad(a,m,b,Math.max(0,f-.24));
-      glint(g,v.x,v.y,c,12,theta+.36);
+      glint(g,v.x,v.y,c,8*arrival,theta+.36);
     }
-    g.translate(x,y);g.rotate(theta);g.scale(s,s);
+    // The tip reaches the impact point. A point-blank bolt scales down
+    // instead of spanning both characters or protruding past the victim.
+    const scale=s*(arrow?.51+.33*reach:.76+.24*reach);
+    g.translate(x,y);g.rotate(theta);g.scale(scale,scale);
+    if(arrow)g.translate(-11,0);
+    g.globalAlpha*=smooth(d/28)*arrival;
     if(rock) {
       g.rotate(q*8);
       poly(g,[-9,-5,-3,-9,6,-7,10,2,3,9,-8,6],'#393936','#ffe8a2',2);
@@ -337,7 +351,7 @@
       stroke(g,-27,0,9,0,'#ecfff4',2);
       stroke(g,-26,0,-19,0,'#eab950',4);
     } else if(id==='shen') talisman(g,0,0,1.4,.8);
-    else if(id==='arrow'||id==='rime'||id==='moon')arrowhead(g,id,c);
+    else if(arrow)arrowhead(g,id,c);
     else poly(g,[11,0,-3,-5,-16,0,-3,5],'#fff4c9',c,2);
     g.restore();
   }
@@ -400,33 +414,34 @@
     return {x:mix(origin.x,mix(a.x,b.x,reach),w),y:mix(origin.y,mix(a.y,b.y,reach),w)};
   }
   function sling(g,a,b,t,c,low,edges,seq,travel,wind){
-    // A closed flower on the bow opens at the other end of the same shot.
+    // The hairpin's petals tighten over the nock, then trace the shot.
     const q=clamp(1+(t+travel)/wind),p=edges?.[0]?.[1]||a;
-    if(t< -travel-1e-6){
-      g.save();g.globalAlpha*=.86*smooth(q*3);
+    const dt=t+travel;
+    if(dt<.078){
+      g.save();g.globalAlpha*=.8*smooth(q*3)*(1-smooth(dt/.078));
       const aim={x:b.x,y:b.y+3};
-      const size=20-10*q;
+      const size=20-10*q-4*smooth(dt/.078);
       if(!low){
         const m={x:(p.x+b.x)*.5,y:(p.y+b.y)*.5-21};
-        g.globalAlpha*=.61;
+        g.globalAlpha*=.53;
         ribbon(g,p,m,aim,2,c,true,Math.max(0,q-.85),q,ice);
-        g.globalAlpha/=.61;
+        g.globalAlpha/=.53;
       }
       for(let i=0;i<3;i++){
-        const theta=i*tau/3-q*.6;
+        const theta=i*tau/3-q*.6+Math.max(0,dt)*4;
         g.beginPath();g.arc(aim.x,aim.y,size,theta,theta+.92);
         g.lineWidth=1.42;g.strokeStyle='#f1eaff';g.stroke();
       }
-      if(!low)blossom(g,p.x,p.y,6+q*7,-q,false);
+      if(!low)blossom(g,p.x,p.y,5+q*5,-q,false);
       g.restore();
-    }else if(t<.3){
-      const age=(t+travel)/(.3+travel);
-      g.save();g.globalAlpha*=1-smooth(age);
-      const v={x:mix(a.x,b.x,.4),y:mix(a.y,b.y,.4)};
-      g.translate(v.x,v.y);g.rotate(Math.atan2(b.y-a.y,b.x-a.x));
-      // The slim crescent runs along the line of fire, away from the face.
-      const l=24+25*easeOut(age),h=11+16*age;
-      ribbon(g,{x:11,y:-l},{x:-h,y:0},{x:11,y:l},8*(1-age),'#ae86fe',low,0,1,'#fffaff');
+    }
+    if(dt>0&&t<.11){
+      const age=dt/(.11+travel),run=.44*easeOut(age);
+      g.save();g.globalAlpha*=.88*smooth(dt/.045)*(1-smooth(age));
+      g.translate(mix(p.x,b.x,run),mix(p.y,b.y,run));
+      g.rotate(Math.atan2(b.y-p.y,b.x-p.x));
+      const l=14+21*easeOut(age),h=7+13*age;
+      ribbon(g,{x:4,y:-l},{x:-h,y:0},{x:4,y:l},5*(1-age),'#ae86fe',low,0,1,'#fffaff');
       g.restore();
     }
     if(t>=0&&t<.61){
@@ -438,6 +453,99 @@
         g.restore();
       }
     }
+  }
+  // Read real edge positions in board space at fixed instants. Nothing is
+  // emitted per frame: frames skipped at 2x, cuts, replays and direct seeks
+  // use the same knots. Both hands share each pose. Only the newest knot
+  // moves with the live tip; a recovering wrist cannot reel the stroke back.
+  const knots=new Array(7),xk=new Float64Array(7),yk=new Float64Array(7);
+  const vxk=new Float64Array(7),vyk=new Float64Array(7);
+  function sweep(g,e,id,t,c,low,edges,project){
+    if(!edges||project?.length<2)return false;
+    const strong=e.type==='cast',heavy=id==='forge'||id==='tusk'||id==='knight';
+    const span=strong?.184:.112,life=strong?.245:.164;
+    if(t<=-span||t>=life)return true;
+    const count=low?3:strong?5:4,progress=clamp(1+t/span);
+    const head=progress*count,last=Math.floor(head);
+    const age=clamp(t/life),tail=smooth((age-.02)/.98);
+    const hit=e.t+e.hit;
+    for(let i=0;i<=last;i++){
+      knots[i]=project(e.uid,hit-(count-i)*span/count);
+      if(!knots[i])return false;
+    }
+    const extra=t>0?.92*easeOut(age*1.62):head-last;
+    const hi=last+extra,lo=(.08*progress+.92*tail)*hi;
+    if(hi-lo<.001)return true;
+    const power=smooth(progress*2.68)*(.46+.54*smooth((progress-.15)/.78))*(1-smooth(age));
+    const many=edges.length;
+    const n=low?7:strong?16:14;
+    for(let hand=0;hand<many;hand++){
+      if(low&&hand&&!strong)break;
+      for(let i=0;i<=last;i++){
+        const p=knots[i][hand]?.[1];
+        if(!p)return false;
+        xk[i]=p.x;yk[i]=p.y;
+      }
+      const tip=edges[hand][1];
+      if(extra>0){
+        if(t<=0){
+          xk[last+1]=tip.x;yk[last+1]=tip.y;
+        }else{
+          // Momentum carries a short filament on the incoming tangent.
+          // No post-hit animation sample can turn an old trail around.
+          const dx=.78*(xk[last]-xk[last-1])+.34*(xk[last-1]-xk[last-2]);
+          const dy=.78*(yk[last]-yk[last-1])+.34*(yk[last-1]-yk[last-2]);
+          const run=extra*Math.min(1,(strong?34:22)/Math.max(.1,Math.sqrt(dx*dx+dy*dy)));
+          xk[last+1]=xk[last]+run*dx;yk[last+1]=yk[last]+run*dy;
+        }
+      }
+      // Time-weighted Hermite tangents keep the previous stroke stable
+      // when a new fixed knot enters, even a fraction of a frame later.
+      const end=extra>0?last+1:last;
+      if(!end)continue;
+      for(let i=0;i<=end;i++){
+        const left=Math.max(0,i-1),right=Math.min(end,i+1);
+        const h=(right===end?hi:right)-left;
+        vxk[i]=(xk[right]-xk[left])/h;vyk[i]=(yk[right]-yk[left])/h;
+      }
+      let length=0;
+      for(let i=0;i<=n;i++){
+        const s=mix(lo,hi,i/n),j=Math.min(end-1,Math.floor(s)),k=j+1,p=i*4;
+        const h=k===end?hi-j:1,f=(s-j)/h,a=f*f*(3-2*f);
+        const l=h*f*(1-f)*(1-f),r=h*f*f*(f-1);
+        const x=mix(xk[j],xk[k],a)+vxk[j]*l+vxk[k]*r;
+        const y=mix(yk[j],yk[k],a)+vyk[j]*l+vyk[k]*r;
+        if(i){
+          const dx=x-banks[p-4],dy=y-banks[p-3];
+          length+=Math.sqrt(dx*dx+dy*dy);
+        }
+        banks[p]=x;banks[p+1]=y;banks[p+2]=length;
+      }
+      const scale=(strong?heavy?19:15:heavy?10:8)*(hand?.79:1);
+      const w=scale*(.53+.47*progress)*(1-.72*age)*smooth(length/68);
+      const tint=id==='thorn'&&strong?(hand?'#ff8c51':'#ffca80'):c;
+      const rim=id==='forge'?'#fff0af':id==='wolf'||id==='warden'||id==='tusk'?ice:white;
+      g.save();g.globalAlpha*=power*(strong?.94:.83)*(hand?.88:1);
+      if(w>.33){
+        for(let i=0;i<=n;i++){
+          const p=i*4,left=Math.max(0,p-4),right=Math.min(n*4,p+4);
+          const dx=banks[right]-banks[left],dy=banks[right+1]-banks[left+1];
+          const k=banks[p+2]/length;
+          const gain=2*w*k*(1-k)*(.39+1.37*k)/Math.max(.001,Math.sqrt(dx*dx+dy*dy));
+          banks[p+2]=-dy*gain;banks[p+3]=dx*gain;
+        }
+        paintBanks(g,n,tint,rim,w,low);
+      }
+      if(!low){
+        const x=xk[end],y=yk[end],p=4*(n-2);
+        const angle=Math.atan2(y-banks[p+1],x-banks[p]);
+        const r=(strong?13:8.5)*(1-smooth(age*2.5));
+        if(strong&&r>1)aura(g,x,y,2.15*r,tint,.48);
+        glint(g,x,y,tint,r,angle);
+      }
+      g.restore();
+    }
+    return true;
   }
   // The inner edge starts at the guard. The brighter edge follows the
   // weapon, then continues through the contact towards the fading tip.
@@ -467,17 +575,18 @@
     ribbon(g,tail,mid,head,w,c,low,smooth((fade-.12)/.87),1,white,sign);
     if(!low){
       glint(g,head.x,head.y,c,(strong?14:8)*(1-fade),Math.atan2(head.y-mid.y,head.x-mid.x));
-      if(strong&&strike>.5){
+      if(strong&&strike>.48){
+        g.globalAlpha*=smooth((strike-.48)/.3);
         const brush=offset(-lg*.25,sign*extent*1.9);
         ribbon(g,tail,brush,head,5*(1-fade),c,true,clamp(fade),1,white,sign);
       }
     }
     g.restore();
   }
-  function crossedBlades(g,a,b,t,c,low,edges) {
+  function crossedBlades(g,a,b,t,c,low,edges,swept) {
     if(t<-.23||t>=.39)return;
-    if(t<0&&edges){
-      const f=smooth((t+.23)/.19);
+    if(t<.075&&edges){
+      const f=smooth((t+.23)/.19)*(1-smooth((t+.012)/.087));
       for(const [guard,tip] of edges){
         g.save();g.globalAlpha*=f;
         beam(g,guard.x,guard.y,tip.x,tip.y,c,2.8,white);
@@ -485,17 +594,17 @@
         g.restore();
       }
     }
-    // Both blades meet the same target at t=0, starting on opposite sides.
-    for(let i=0;i<2;i++){
+    // Sprite mode has no joints and uses two mirrored analytical arcs.
+    if(!swept)for(let i=0;i<2;i++){
       const sign=i===0?1:-1;
       drawCut(g,a,b,t*(i&&t<0?1.19:1),i?'#ff9d5c':'#ffc67c',low,edges?.[i],sign,true);
     }
     if(t<0)return;
     const age=t/.39,reach=easeOut(age*1.92),phi=Math.atan2(b.y-a.y,b.x-a.x);
     g.save();g.translate(b.x,b.y);g.rotate(phi);
-    g.globalAlpha*=.96*(1-smooth(age));
+    g.globalAlpha*=.94*(1-smooth(age))*smooth(age*11);
     for(const d of [-1,1]){
-      const r=17+reach*(low?26:44);
+      const r=12+reach*(low?28:43);
       ribbon(g,{x:-r*.82,y:d*r*.72},{x:0,y:d*r*.1},{x:r*.88,y:-d*r*.84},(1-age)*11,c,low,age*.7,1,white);
     }
     g.restore();
@@ -594,7 +703,7 @@
     }
     g.restore();
   }
-  function windSnow(under,g,o,t,c,low,seq,edges,enemy){
+  function windSnow(under,g,o,t,c,low,seq,edges,enemy,impact){
     if(t<-.27||t>.8)return;
     const a=aimPos(o),front=clamp((t+.23)/.29),fade=clamp(t/.78);
     const grip=edges?.[0]?.[0],tip=edges?.[0]?.[1];
@@ -621,12 +730,16 @@
       }
       g.restore();
     }
-    const leave=smooth(t/.096),target=facing+(t<0?2.3*(1-smooth((t+.22)/.22)):-flow*3.87);
-    let lead=target,reach=94+25*front+19*flow;
-    if(tip&&leave<1){
-      const x=tip.x-a.x,y=(tip.y-a.y)/.64;
+    const leave=smooth(t/.122),swirl=flow*3.87;
+    let lead=facing+(t<0?2.3*(1-smooth((t+.22)/.22)):-swirl),reach=94+25*front+19*flow;
+    const end=impact?.[0]?.[1]||tip;
+    if(end&&leave<1){
+      const x=end.x-a.x,y=(end.y-a.y)/.64;
       const actual=Math.atan2(y,x);
-      lead=actual+Math.atan2(Math.sin(target-actual),Math.cos(target-actual))*leave;
+      // Unwrap the shortest turn once, before adding the free spin.
+      // Re-evaluating that turn against the spinning target can jump by 2π.
+      const correction=Math.atan2(Math.sin(facing-actual),Math.cos(facing-actual));
+      lead=actual+correction*leave-swirl*smooth(t/.066);
       reach=mix(Math.hypot(x,y),reach,leave);
     }
     const len=(.23+front*.79)*pi*(1-fade*.83);
@@ -652,9 +765,11 @@
       aura(g,b.x,b.y-114,65,'#82afff',.54*charge*glow,.39);
       if(t>=0)aura(g,b.x,b.y,64,ice,.49*clamp(1-age*2));
     }
+    const intensity=g.globalAlpha;
     for(let k=-2;k<=2;k++){
       const d=Math.abs(k),front=clamp(1+t/(.152-.029*d)),retreat=clamp((age-.08)/(.72+.073*d));
       if(front<=retreat)continue;
+      g.globalAlpha=intensity*smooth(front*8)*(1-smooth((retreat-.83)/.17));
       const x=b.x+k*42,z=b.y-163+d*18;
       const width=1.3+(2-d)*1.32;
       const N=8;
@@ -667,9 +782,14 @@
         if(s<=front&&q>=retreat){
           const m=clamp((retreat-s)*N),n=clamp((front-s)*N);
           g.moveTo(mix(prevX,px,m),mix(prevY,py,m));g.lineTo(mix(prevX,px,n),mix(prevY,py,n));
-          if(!low&&n===1&&j===4){
+          if(!low&&front>q&&j===4){
+            // A fork grows out of the passing front and contracts before
+            // the root dissolves. A whole branch never pops on in one frame.
             const dir=k<0?-1:1;
-            g.lineTo(px+dir*21,py+16);g.lineTo(px+dir*17,py+14);g.lineTo(px+dir*37,py+36);
+            const spread=smooth((front-q)*3.45)*(1-smooth((retreat-.16)/.34));
+            g.lineTo(px+dir*21*spread,py+16*spread);
+            g.lineTo(px+dir*17*spread,py+14*spread);
+            g.lineTo(px+dir*37*spread,py+36*spread);
           }
         }
         prevX=px;prevY=py;
@@ -716,7 +836,7 @@
     g.restore();
   }
   function surge(g,a,b,q,c,low) {
-    g.save();g.globalAlpha*=clamp((1-q)*2);
+    g.save();g.globalAlpha*=smooth(q*9)*clamp((1-q)*2);
     const f=clamp(q*1.54);
     for(const d of [-1,1]){
       const x=mix(a.x,b.x,f),y=mix(a.y,b.y,f);
@@ -735,7 +855,7 @@
   }
   function lasso(under,g,a,b,t,low,edges) {
     const q=smooth((t+.27)/.27),z=clamp(t/.5),rise=easeOut(z*1.6);
-    const p=muzzle(a,b,edges,q);
+    const p=edges?.[0]?.[1]||a;
     const x=mix(p.x,b.x,q),y=mix(p.y,b.y,q)+22*rise;
     const r=10+61*q-32*rise;
     const spin=Math.atan2(b.y-a.y,b.x-a.x)+q*3.8+z*3;
@@ -777,8 +897,9 @@
     if(t<-.24||t>=.29)return;
     const out=clamp(1+t/.24),q=out*(.28+.72*out);
     const age=clamp(t/.29),release=easeOut(age*.93);
-    const p=muzzle(a,b,edges,q);
-    g.save();g.globalAlpha*=1-smooth(age);
+    const p=edges?.[0]?.[1]||a;
+    g.save();g.globalAlpha*=smooth(out*3.7)*(1-smooth(age));
+    const strength=g.globalAlpha;
     const reach=Math.hypot(b.x-p.x,b.y-p.y);
     for(const sign of [-1,1]){
       const bend=sign*((1-q)*72+17+age*24)/Math.max(1,reach);
@@ -787,25 +908,33 @@
       const n=Math.max(1,reach/width);
       // The last link turns on the tangent of the curved shot. The brass
       // flashes once when the leading links pull the twin chains taut.
-      for(let i=Math.ceil(n*release);i<n*q;i++){
+      for(let i=Math.floor(n*release);i<n*q;i++){
         const u=i/n,v=quad(p,m,b,u);
+        g.globalAlpha=strength*smooth(n*q-i)*smooth(i+1-n*release);
         const theta=Math.atan2(mix(m.y-p.y,b.y-m.y,u),mix(m.x-p.x,b.x-m.x,u));
         g.beginPath();g.ellipse(v.x,v.y,width*.66,i%2?2.2:4.6,theta,0,tau);
         g.strokeStyle='#623019';g.lineWidth=4.8;g.stroke();
         g.strokeStyle=i%2?'#ffcb69':'#ffe9ac';g.lineWidth=2.4;g.stroke();
       }
       if(!low){
-        const u=out<1?q:release,v=quad(p,m,b,u);
-        glint(g,v.x,v.y,c,13,sign*.55+u);
+        // The leading flash stays at the far end. Retraction begins at
+        // the fan independently, with a dimmer reflection on the last link.
+        const v=quad(p,m,b,q);
+        g.globalAlpha=strength;
+        glint(g,v.x,v.y,c,12*(1-smooth(age*3)),sign*.55+q);
+        if(release>0){
+          const rear=quad(p,m,b,release);
+          glint(g,rear.x,rear.y,c,7*smooth(age*9),sign*.55+release);
+        }
       }
     }
     g.restore();
   }
-  function heavyPair(under,g,b,loc,t,c,id,low,edges,seq){
+  function heavyPair(under,g,b,loc,t,c,id,low,edges,seq,swept){
     if(t<-.22||t>=.52)return;
     const axe=id==='forge',phase=clamp(1+t/.18),age=clamp(t/.34);
     const f=phase*phase,fall=easeOut(age*1.55);
-    if(age<1)for(let j=0;j<2;j++){
+    if(age<1&&(!swept||(!low&&!axe&&age<.35)))for(let j=0;j<2;j++){
       const sign=j?-1:1,[guard,tip]=edges[j];
       const origin={x:b.x+sign*27,y:b.y-66};
       const start={x:mix(guard.x,origin.x,fall),y:mix(guard.y,origin.y,fall)};
@@ -814,14 +943,15 @@
       const control={x:mix(tip.x,b.x+sign*(axe?58:32),phase),y:mix(tip.y,b.y-76,phase)};
       g.save();g.globalAlpha*=smooth((t+.22)/.13)*(1-age);
       const metal=axe?'#ffde77':'#ecfbff';
-      ribbon(g,start,control,head,(axe?21:12)*(1-age),c,low,age*.87,1,metal,sign);
+      if(!swept)ribbon(g,start,control,head,(axe?21:12)*(1-age),c,low,age*.87,1,metal,sign);
+      else g.globalAlpha*=1-smooth(age/.35);
       if(!low&&!axe){
         // Facets repeat along each iron whip and slide off the tip on release.
         for(let k=0;k<5;k++){
           const q=age*.82+(1-age*.82)*(k+1)/6;
-          const p=quad(start,control,head,q);
-          const d=mix(control.x-start.x,head.x-control.x,q);
-          const h=mix(control.y-start.y,head.y-control.y,q);
+          const p=swept?{x:mix(guard.x,tip.x,q),y:mix(guard.y,tip.y,q)}:quad(start,control,head,q);
+          const d=swept?tip.x-guard.x:mix(control.x-start.x,head.x-control.x,q);
+          const h=swept?tip.y-guard.y:mix(control.y-start.y,head.y-control.y,q);
           glint(g,p.x,p.y,c,6,Math.atan2(h,d)+pi*.5);
         }
       }
@@ -980,27 +1110,41 @@
     ellipse(g,x,y,r,r,null,alpha(c,.76),1.4);
     g.strokeStyle='#daf8ffb8';g.lineWidth=2;g.beginPath();g.arc(x,y,r-4,-2.68,-1.76);g.stroke();
   }
-  function castFX(under,g,tape,e,pos,id,c,seq,low,bladeEdges,dt) {
+  // Once the projectile has left the hand, use its recorded release
+  // position throughout flight, including the residual trail after impact.
+  function sourceEdges(project,e,t,travel,cutAt){
+    if(!project)return null;
+    if(cutAt!=null)return project(e.uid,cutAt);
+    if(travel>0&&t+travel>=-1e-6)return project(e.uid,e.t+e.hit-travel);
+    return project(e.uid);
+  }
+  function castFX(under,g,tape,e,pos,id,c,seq,low,bladeEdges,dt,cutAt,aborted) {
     const t=contactTime(dt,e.hit),f=e.fx;
-    const targets=(e.targets||[e.target]).map(k=>tape.at(k)).filter(Boolean);
+    const at=f==='heal'||f==='ward'?tape.time:e.t+Math.min(e.hit,dt);
+    const targets=(e.targets||[e.target]).map(k=>tape.at(k,at)).filter(Boolean);
     const loc=targets[0]||pos,a=aimPos(pos),b=aimPos(loc);
-    const q=clamp(dt/e.hit);
-    const edges=bladeEdges?.(e.uid);
+    const q=clamp(dt/e.hit),travel=aborted?0:C.space.flightTime(e,id);
+    const edges=sourceEdges(bladeEdges,e,t,travel,cutAt);
     const active=edges?.[0]?.[1]||a;
-    if(t<0)gather(g,active,c,clamp(dt/Math.max(.01,e.hit-e.travel)),seq,low);
-    if(t<.21){
-      under.save();under.globalAlpha*=clamp(1-t*5)*.85;
+    if(t<0)gather(g,active,c,clamp(dt/Math.max(.01,e.hit-travel)),seq,low);
+    if(t<.2){
+      const warm=smooth(dt/.074);
+      under.save();under.globalAlpha*=warm*(1-smooth(t/.2))*.75;
       sigil(under,pos,28+q*29,q*1.15,c);
       if(f==='burst')sigil(under,loc,(id==='shen'?133:86)+17*q,-q*.64,c);
       under.restore();
-      if(!low && t<0)aura(g,a.x,a.y,16+q*25,c,.46);
+      if(!low && t<.09)aura(g,a.x,a.y,16+q*25,c,.34*warm*(1-smooth((t+.08)/.17)));
     }
+    if(aborted)return;
     if(f==='heal'||f==='ward') {
       const tint=f==='heal'?'#83ffc2':c;
       if(id==='oak'&&!edges)staff(g,pos,dt/1.05);
-      if(id==='fang' && dt<.83)pennant(g,a.x+17,a.y-14,q);
+      if(id==='fang' && dt<.83){
+        g.save();g.globalAlpha*=smooth(dt/.085)*(1-smooth((dt-.69)/.14));
+        pennant(g,a.x+17,a.y-14,q);g.restore();
+      }
       if(id==='sage'&&!edges&&dt<.67){
-        g.save();g.globalAlpha*=clamp((.67-dt)*5);
+        g.save();g.globalAlpha*=smooth(dt/.085)*clamp((.67-dt)*5);
         g.translate(a.x+24,a.y-13*q);g.rotate(q*.7);
         ellipse(g,0,0,13,15,'#428d85','#e2eed8',1.5);
         stroke(g,-7,-14,7,-14,'#ffecc3',5);
@@ -1019,7 +1163,7 @@
     if(f==='chain') {
       // The entire bounce sequence ends at the tape's single impact frame.
       const pass=flightPhase(t,Math.max(.15,e.travel))*targets.length;
-      let from=muzzle(a,b,edges,pass);
+      let from=active;
       targets.forEach((dst,i)=>{
         const to=aimPos(dst), phase=pass-i;
         if(phase>=0 && t<.16){
@@ -1032,25 +1176,26 @@
       if(id==='moon')sling(g,a,b,t,c,low,edges,seq,e.travel,e.hit-e.travel);
       if(t<.11)targets.forEach((dst,i)=>{
         const v=aimPos(dst), travel=Math.max(.15,e.travel),phase=flightPhase(t,travel);
-        const source=muzzle(a,v,edges&&id==='swift'?[edges[i%2]]:edges,phase);
+        const source=id==='swift'?edges?.[i%2]?.[1]||active:active;
         flight(g,source,v,phase,c,id,1.32,low,.11/travel);
       });
     } else if(f==='ray' && t<.29) {
       const end=aimPos(targets.at(-1)||loc);
       if(id==='arrow'){
-        flight(g,muzzle(a,end,edges,1+t/.23),end,1+t/.23,c,id,1.34,low,.72);
+        flight(g,active,end,flightPhase(t,travel),c,id,1.29,low,.83);
       } else {
-        strategy(g,a,b,t,c,edges,low);
+        strategy(g,a,b,t,c,t>0?bladeEdges?.(e.uid,e.t+e.hit):edges,low);
       }
     } else if(f==='strike'||f==='cleave') {
       const z=(t+.15)/.51;
+      const swept=id!=='page'&&sweep(g,e,id,t,c,low,edges,bladeEdges);
       if(id==='thorn'){
-        if(t>=-.23&&t<.39)crossedBlades(g,a,b,t,c,low,edges);
+        if(t>=-.23&&t<.39)crossedBlades(g,a,b,t,c,low,edges,swept);
       }else if(id==='forge'||id==='tusk'){
-        if(edges?.length>=2)heavyPair(under,g,b,loc,t,c,id,low,edges,seq);
+        if(edges?.length>=2)heavyPair(under,g,b,loc,t,c,id,low,edges,seq,swept);
         else twin(g,b,id,z,c,low);
       }else if(id==='veil'){
-        drawCut(g,a,b,t,c,low,edges?.[0],-1,true,id);
+        if(!swept)drawCut(g,a,b,t,c,low,edges?.[0],-1,true,id);
         if(t>=0&&t<.51)wave(g,loc,c,t/.51,low);
         if(!edges)arc(g,b.x,b.y,61,-1.2,z,c,!low);
       } else if(id==='page'){
@@ -1060,20 +1205,27 @@
         }
       } else {
         const angle=Math.atan2(b.y-a.y,b.x-a.x);
-        drawCut(g,a,b,t,c,low,edges?.[0],1,true,id);
-        arc(g,b.x,b.y,86,angle-1,z,c,!low);
+        if(!swept){
+          drawCut(g,a,b,t,c,low,edges?.[0],1,true,id);
+          arc(g,b.x,b.y,86,angle-1,z,c,!low);
+        }else if(t>0&&t<.32){
+          const k=t/.32;
+          under.save();under.translate(loc.x,loc.y);under.scale(1,.55);
+          under.globalAlpha*=.82*smooth(k*6)*(1-smooth(k));
+          crescent(under,42+74*easeOut(k),angle-2.3+k*1.84,2.84,17*(1-k),alpha(c,.66),ice,low);
+          under.restore();
+        }
       }
     } else if(f==='nova'||f==='burst'){
       const o=f==='nova'?pos:loc,center=aimPos(o);
       if(id==='ember'){
-        const source=muzzle(a,b,edges,1+t/.24);
-        cannonFlash(g,source,b,t+.24,c,true,low);
-        flight(g,source,b,1+t/.24,c,id,1.45,low,.35);
+        cannonFlash(g,active,b,t+travel,c,true,low);
+        flight(g,active,b,flightPhase(t,travel),c,id,1.38,low,.42);
       }
       if(id==='frost')thunder(under,g,b,loc,t,c,low,seq);
       if(id==='shen' && t<.36)surge(g,a,b,dt/(e.hit+.36),c,low);
       if(id==='ash' && t<.5)lasso(under,g,a,b,t,low,edges);
-      if(id==='wolf')windSnow(under,g,o,t,c,low,seq,edges,b);
+      if(id==='wolf')windSnow(under,g,o,t,c,low,seq,edges,b,t>0&&t<.13?bladeEdges?.(e.uid,e.t+e.hit):null);
       if(t<0 || t>=.76)return;
       const z=t/.76;
       if(id!=='wolf'&&id!=='ember'&&id!=='frost')pulse(under,o,c,z,id==='shen'||id==='lion'?156:110,id);
@@ -1092,7 +1244,7 @@
   }
   function impact(under,g,tape,e,pos,seq,dt,low,crowded) {
     const source=tape.units.get(e.source),id=source?.id;
-    const from=source&&aimPos(tape.at(source.uid)),p=aimPos(pos);
+    const from=source&&aimPos(tape.at(source.uid,e.t)),p=aimPos(pos);
     const phi=from?Math.atan2(p.y-from.y,p.x-from.x):0;
     const skill=e.kind==='skill'&&source,guard=e.blocked>=e.amount;
     const hue=guard?'#8df5ff':skill?C.heroes[id].color:e.crit?'#ff9840':'#ffcc79';
@@ -1102,11 +1254,11 @@
     const s=dt/lifetime;
     const offset=guard?32:skill?8:18;
     const x=p.x-Math.cos(phi)*offset,y=p.y-Math.sin(phi)*offset;
-    const lead=clamp(1-s*2.6);
+    const lead=1-smooth(s*3.15);
     if(!low&&heavy&&s<.76){
       const hot=skill&&id==='moon'?'#b287ff':hue;
-      aura(under,pos.x,pos.y,68,hot,.51*(1-s/.76),.57);
-      aura(g,x,y,49,hot,.72*(1-s/.76));
+      aura(under,pos.x,pos.y,60,hot,.41*(1-s/.76),.57);
+      aura(g,x,y,34+8*lead,hot,.52*(1-s/.76));
     }
     if(guard){
       // A hit absorbed by a shield ripples on the near wall of the dome.
@@ -1127,7 +1279,7 @@
     }
     if(lead>0){
       if(!low&&!heavy)aura(g,x,y,23,hue,.63*lead);
-      glint(g,x,y,hue,(heavy?28:16)*lead,phi+(e.crit?.67:.19));
+      glint(g,x,y,hue,(heavy?24:14)*lead,phi+(e.crit?.48:.13));
     }
     if(!low&&e.crit&&!guard){
       g.save();g.globalAlpha*=1-s;
@@ -1208,17 +1360,18 @@
       }
       g.restore();
       if(q<.7)pulse(under,pos,color,q/.7,46);
-      // A compact landing marker contracts before the leaping rogue arrives.
-      if(q>.48){
-        const z=smooth((q-.48)/.52);
-        under.save();under.translate(dst.x,dst.y);under.scale(1,.48);
-        under.globalAlpha*=z;
-        for(let k=0;k<3;k++){
-          const angle=theta+tau*k/3+z*.63;
-          crescent(under,71-30*z,angle,1.12,8,color,white,true);
-        }
-        under.restore();
+    }
+    // Carry the contracting marker through contact. The landing stroke
+    // takes over as the last rim fades instead of popping off in one frame.
+    if(jump&&dt>e.duration*.48&&age<.11){
+      const z=smooth((dt/e.duration-.48)/.52),tail=smooth(age/.11);
+      under.save();under.translate(dst.x,dst.y);under.scale(1,.48);
+      under.globalAlpha*=z*(1-tail);
+      for(let k=0;k<3;k++){
+        const angle=theta+tau*k/3+z*.63+tail*.19;
+        crescent(under,71-30*z+9*tail,angle,1.12,8,color,white,true);
       }
+      under.restore();
     }
     // No per-frame emissions. Ground marks evaluate the recorded step,
     // even after a second movement has already started.
@@ -1247,7 +1400,7 @@
     // Tie budgets to a recorded event, never to the browser's frame rate.
     // This keeps the same trail shape through a burst, pause and seek.
     const plan=visualPlan(tape.data);
-    for (const {e,pos,color,seq,cutAt} of tape.fx) {
+    for (const {e,pos,color,seq,cutAt,aborted} of tape.fx) {
       const dt=(cutAt??time)-e.t,compact=low||plan?.compact.has(e)&&(e.type!=='cast'||plan.hidden.has(e));
       if(e.type==='move'&&dt>=0)footwork(under,g,tape,e,pos,dt,color,seq,compact);
       if(dt<0 || (e.type!=='cast' && e.type!=='attack'))continue;
@@ -1262,16 +1415,17 @@
       }
       const t=contactTime(dt,e.hit);
       if(e.type==='cast'){
-        if(t<.83)castFX(under,g,tape,e,pos,u.id,color,seq,compact,bladeEdges,dt);
+        if(t<.83)castFX(under,g,tape,e,pos,u.id,color,seq,compact,bladeEdges,dt,cutAt,aborted);
       } else if(t<.29){
-        const a=aimPos(pos),b=aimPos(tape.at(e.target)||pos);
-        const edges=bladeEdges?.(e.uid);
+        const a=aimPos(pos),b=aimPos(tape.at(e.target,e.t+Math.min(dt,e.hit))||pos);
+        const edges=sourceEdges(bladeEdges,e,t,e.travel,cutAt);
         if(e.travel>0) {
-          const phase=flightPhase(t,e.travel),source=muzzle(a,b,edges,phase);
+          const phase=flightPhase(t,e.travel),source=edges?.[0]?.[1]||a;
           if(u.id==='ember')cannonFlash(g,source,b,t+e.travel,color,false,compact);
-          if(phase<0&&!compact)glint(g,source.x,source.y,color,8*smooth(dt/.2),t*8);
+          const since=t+e.travel;
+          if(!compact&&since<.04)glint(g,source.x,source.y,color,8*smooth(dt/.16)*(1-smooth(since/.04)),t*8);
           flight(g,source,b,phase,color,u.id,.88,compact,.072/e.travel);
-        } else lash(g,a,b,t,color,u.id,compact,edges,seq);
+        } else if(!sweep(g,e,u.id,t,color,compact,edges,bladeEdges))lash(g,a,b,t,color,u.id,compact,edges,seq);
       }
       if(cutAt!=null){g.restore();under.restore();}
     }

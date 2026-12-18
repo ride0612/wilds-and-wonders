@@ -22,6 +22,10 @@ fs.mkdirSync(out,{recursive:true});
   const storage=(p,k='story')=>p.evaluate(k=>localStorage.getItem(k),prefix+k);
   const write=(p,k,v)=>p.evaluate(([k,v])=>v==null?localStorage.removeItem(k):localStorage.setItem(k,v),[prefix+k,v]);
   const cursor=async p=>JSON.parse(await storage(p)).campaign.cursor;
+  // Here we expect a stale cursor to be refused before it advances. Two truly
+  // concurrent Right presses would write identical text. Distinct, simultaneous
+  // writes with delayed storage events are exercised in progress-race.cjs.
+  const visible=async (p,other,k='story')=>p.waitForFunction(([key,v])=>localStorage.getItem(key)===v,[prefix+k,await storage(other,k)]);
   const snap=async(p,label)=>{
     await p.locator('#page').evaluate(el=>Promise.allSettled(el.getAnimations().map(animation=>animation.finished)));
     await p.screenshot({path:path.join(out,label+'.png')});
@@ -64,15 +68,15 @@ fs.mkdirSync(out,{recursive:true});
     assert.equal(await storage(a),current,'passive return must not rewind');
     await click(b,'story');
     assert.equal(await b.evaluate(()=>Folio.app.game.campaign.cursor),3);
-    await a.keyboard.press('ArrowRight');await b.keyboard.press('ArrowRight');
+    await a.keyboard.press('ArrowRight');await visible(b,a);await b.keyboard.press('ArrowRight');
     await b.waitForSelector('.view-conflict');await snap(b,'conflict');
     assert.equal(await cursor(a),4);assert.equal(await b.evaluate(()=>Folio.app.game.campaign.cursor),3);
-    await a.keyboard.press('ArrowRight');await click(b,'slot-keep');
+    await a.keyboard.press('ArrowRight');await visible(b,a);await click(b,'slot-keep');
     assert.equal(await cursor(a),5,'confirming a stale comparison is harmless');
     await click(b,'slot-lobby');assert.equal(await cursor(b),5);await click(b,'story');
     assert.equal(await b.evaluate(()=>Folio.app.game.campaign.cursor),5);
-    await a.keyboard.press('ArrowRight');await b.keyboard.press('ArrowRight');
-    await click(b,'slot-keep');assert.equal(await cursor(a),5);
+    await a.keyboard.press('ArrowRight');await visible(b,a);await b.keyboard.press('ArrowRight');
+    await click(b,'slot-keep');await visible(a,b);assert.equal(await cursor(a),5);
     await a.evaluate(()=>Folio.app.home());await b.evaluate(()=>Folio.app.home());
     const active=await storage(a);assert.equal(await storage(a,'story.backup'),active);
     const broken='{"phase":"story","campaign":';
@@ -129,6 +133,7 @@ fs.mkdirSync(out,{recursive:true});
     const peer=await open();
     await peer.evaluate(()=>Folio.app.start('solo',null,'normal',9));
     const disk=await storage(peer,'solo');
+    await visible(a,peer,'solo');
     await click(a,'solo');
     const conflict=()=>a.evaluate(()=>Folio.app.pages.current?.type);
     assert.equal(await conflict(),'conflict','allow a choice between the local-only and disk copies');
@@ -140,6 +145,7 @@ fs.mkdirSync(out,{recursive:true});
     assert.notEqual(pending,disk);
     await peer.keyboard.press('2');const otherSave=await storage(peer,'solo');
     assert.notEqual(otherSave,disk);assert.notEqual(otherSave,pending);
+    await visible(a,peer,'solo');
     await click(a,'solo');assert.equal(await conflict(),'conflict');
     await click(a,'slot-keep');
     assert.equal(await storage(a,'solo'),otherSave,'failed retry leaves disk copy intact');

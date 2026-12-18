@@ -6,6 +6,7 @@ require('./views.cjs')();
 // An edited mesh may have the same vertex count as its predecessor. Validate
 // its topology and bind positions before embedding the baked paint masks.
 require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'relief.cjs'),'--check'],{stdio:'inherit'});
+require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'cels.cjs'),'--check'],{stdio:'inherit'});
 const source=path.resolve(__dirname,'..'),root=path.resolve(source,'..');
 const build=path.join(root,'.build/chess'),release=path.join(root,'release');
 const dir=s=>path.join(source,s),read=s=>fs.readFileSync(dir(s),'utf8');
@@ -23,7 +24,7 @@ const b64=f=>fs.readFileSync(dir('art/'+f)).toString('base64');
 const data=f=>'data:'+mime(f)+';base64,'+b64(f);
 require('../src/roster.js');require('../src/rules.js');
 const C=globalThis.Folio;
-for(const id of C.ids)for(const k of ['heroes/ID','turns/ID','speakers/ID','rigs/ID','pawns/ID-front','pawns/ID-back'])
+for(const id of C.ids)for(const k of ['heroes/ID','turns/ID','speakers/ID','rigs/ID','pawns/ID-front','pawns/ID-back','cels/ID-front','cels/ID-side','cels/ID-back'])
   assert(names.includes(k.replace('ID',id)+'.webp'),'Missing '+id+' '+k);
 for(const id of C.itemIds)assert(names.includes('items/'+id+'.webp'),id);
 for(const id of ['wolf','oak','moon'])assert(names.includes('epilogue/'+id+'.webp'),id);
