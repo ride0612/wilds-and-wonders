@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#071421">
+  <title>绝不认书 · 水浒卷 · 梁山夜渡</title>
+  <link rel="icon" href="art/crest.svg">
+  <link rel="stylesheet" href="skin.css">
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="story.css">
+  <link rel="stylesheet" href="room.css">
+</head>
+<body>
+  <div id="backdrop"></div>
+  <main id="stage" data-view="home">
+    <section id="chronicle" hidden aria-label="剧情"></section>
+    <section id="match" hidden aria-label="水泊战场">
+      <div id="field">
+        <div id="court"></div>
+        <div id="shade"></div>
+        <canvas id="ground" width="1600" height="728" aria-hidden="true"></canvas>
+        <canvas id="world" width="1600" height="728" aria-hidden="true"></canvas>
+        <canvas id="magic" width="1600" height="728" aria-hidden="true"></canvas>
+        <div id="targets" role="group" aria-label="部署棋子"></div>
+      </div>
+      <div id="mast"></div>
+      <div id="ribbon"></div>
+      <aside id="traits" aria-label="羁绊与强化"></aside>
+      <aside id="players" aria-label="对局排名与伤害统计"></aside>
+      <aside id="bag" aria-label="装备栏"></aside>
+      <div id="hint"></div>
+      <div id="reserve"></div>
+      <footer id="market" aria-label="招募商店"></footer>
+      <div id="liquidate" hidden></div>
+      <div id="callout"></div>
+      <div id="take"></div>
+      <div id="choices" hidden></div>
+    </section>
+    <section id="home" aria-label="游戏大厅">
+      <div id="cover"></div>
+      <div id="embers" aria-hidden="true"></div>
+      <div id="shelf"></div>
+      <div class="version">水浒卷 &nbsp; <span>1.0</span></div>
+    </section>
+    <nav id="tools" aria-label="主菜单"></nav>
+    <div id="overlay" hidden><section id="page" role="dialog" aria-modal="true" tabindex="-1"></section></div>
+    <div id="info" role="tooltip" hidden></div>
+    <div id="ghost" hidden></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="splash"><div class="mast-seal"></div><span>正在翻开水浒卷</span></div>
+  </main>
+  <div id="portrait">横屏展开棋盘，拖动棋子布阵</div>
+  <noscript>开启 JavaScript 即可离线游玩《绝不认书 · 水浒卷》。</noscript>
+  <script src="vendor/three.js"></script>
+  <script src="src/roster.js"></script>
+  <script src="src/turns.js"></script>
+  <script src="src/rules.js"></script>
+  <script src="src/combat.js"></script>
+  <script src="src/league.js"></script>
+  <script src="src/annals.js"></script>
+  <script src="src/story.js"></script>
+  <script src="src/campaign.js"></script>
+  <script src="src/figures.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/art.js"></script>
+  <script src="src/tape.js"></script>
+  <script src="src/effects.js"></script>
+  <script src="src/board.js"></script>
+  <script src="src/hud.js"></script>
+  <script src="src/gallery.js"></script>
+  <script src="src/journal.js"></script>
+  <script src="src/pages.js"></script>
+  <script src="src/story-ui.js"></script>
+  <script src="src/room.js"></script>
+  <script src="src/input.js"></script>
+  <script src="src/main.js"></script>
+</body></html>

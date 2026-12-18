@@ -1,0 +1,151 @@
+{
+  "generator": "内置 imagegen / image_gen.imagegen",
+  "method": "逐幅文生图，选取四张原稿通过 referenced_image_paths 单图修订。每次 transparent_background 为 false。PNG 原图保留，Sharp 裁切、等比缩小或原尺寸输出，未拼图、未拉伸、未放大。",
+  "output": {
+    "format": "webp",
+    "quality": 90,
+    "effort": 6,
+    "width": 1536,
+    "height": 864
+  },
+  "scenes": [
+    {
+      "id": "shop",
+      "title": "临江旧书店",
+      "path": "chess/art/story/shop.webp",
+      "source": ".build/chess/scenes/shop.png",
+      "prompt": "Use case: illustration-story. Paint one original full bleed 16:9 widescreen 2048x1152 environmental illustration for a high-end hand painted Chinese wuxia visual novel. A single cinematic shot. Painterly realism with lyrical Chinese ink brush character, rich opaque gouache impasto and confident broken brush edges, fine selective linework on focal details, finely observed materials, saturated yet harmonious mineral colors. Strong illusion of physical space, silhouetted foreground framing, layered middle distance and soft atmospheric depths. Signature luminous honey gold light against deep blue-green ink shadows, restrained cinnabar accents. Subtle, moving, lived-in atmosphere. No people, no faces, no text, absolutely no glyphs, no numbers, no writing, captions or logos, no UI or borders or panels. No European elements, no high fantasy or magic ornaments, no game or film references, no 3D render or photography. Put all storytelling objects above the lower third, around 40-48% frame height, keep central breathing space, let bottom 32% flow naturally into quiet shadow foreground with no band or overlay.\nPresent-day Linjiang, a real-feeling Chinese river city south of the Yangtze. Contemporary ordinary Chinese details, no period decor, no cyberpunk.\nRainy night inside an intimate narrow Chinese secondhand bookstore. Mid-close shot angled slightly down across a worn wooden cashier counter, with an old warm yellow enamel anglepoise desk lamp at left illuminating an open traditional Chinese thread-bound book of exquisite blank unmarked fibrous cream paper in the center. A delicate luminous cyan fissure folds upward along the crease of a single folded page like a hairline cut in air, reflecting turquoise on the unprinted sheets. No symbols or letters anywhere. Brown book stacks with plain spines, deep crowded shelving and a small modern card reader. Through rain-beaded glass behind, soft blue rainy street reflections, blurry modern e-bike and Jiangnan city windows. Magic limited to the tiny angular slit. Frame high enough that the whole book is above 63% height. Shadowed front face of counter below.",
+      "reference": ".build/chess/scenes/shop-v1.png",
+      "editPrompt": "Use case: illustration-story, precision retouch. Keep the exact same hand-painted 16:9 Chinese bookshop scene, color, rainy street, lamp, unmarked open ancient book, thin cyan slit and composition. Clean up ONLY the book spines on the bookshelves, especially the ones at the far left and right. Remove absolutely all writing, marks resembling letters, glyphs or ink strokes from every spine. All books have plain solid unmarked cloth or distressed paper covers, no labels, no letters. Retain brush texture, subtle thickness, color variation, depth and light. No new elements, no text anywhere.",
+      "crop": {
+        "left": 36,
+        "top": 41,
+        "width": 1600,
+        "height": 900
+      }
+    },
+    {
+      "id": "lab",
+      "title": "折页计划研究所",
+      "path": "chess/art/story/lab.webp",
+      "source": ".build/chess/scenes/lab.png",
+      "prompt": "Use case: illustration-story. Paint one original full bleed 16:9 widescreen 2048x1152 environmental illustration for a high-end hand painted Chinese wuxia visual novel. A single cinematic shot. Painterly realism with lyrical Chinese ink brush character, rich opaque gouache impasto and confident broken brush edges, fine selective linework on focal details, finely observed materials, saturated yet harmonious mineral colors. Strong illusion of physical space, silhouetted foreground framing, layered middle distance and soft atmospheric depths. Signature luminous honey gold light against deep blue-green ink shadows, restrained cinnabar accents. Subtle, moving, lived-in atmosphere. No people, no faces, no text, absolutely no glyphs, no numbers, no writing, captions or logos, no UI or borders or panels. No European elements, no high fantasy or magic ornaments, no game or film references, no 3D render or photography. Put all storytelling objects above the lower third, around 40-48% frame height, keep central breathing space, let bottom 32% flow naturally into quiet shadow foreground with no band or overlay.\nPresent-day Linjiang, a real-feeling Chinese river city south of the Yangtze. Contemporary ordinary Chinese details, no period decor, no cyberpunk.\nDawn in a Chinese telecommunications research institute's emergency operations lab, grounded in contemporary industrial design. Depth across a workbench overlooking a double-height test bay. Focus just right of center on a single upright, person-sized open circular experimental metal gateway bolted on short supports, segmented machined steel with spaced copper coils, trailing cables, a very thin cyan pilot strip along its inner edge, clear view of the actual room through the empty hoop. Left and right, desks with radio headsets, oscilloscopes, laptops showing pure signal curves without labels, half-empty tea glass, black mesh swivel chairs, telecom racks. High windows with venetian blinds admit long slanting gold dawn rays into petrol blue shadows, modern Chinese apartment blocks outside. A few tiny red alarm indicators. Tense urgency. No space station, no hologram.",
+      "crop": {
+        "left": 4,
+        "top": 2,
+        "width": 1664,
+        "height": 936
+      }
+    },
+    {
+      "id": "shore",
+      "title": "南山水亭外",
+      "path": "chess/art/story/shore.webp",
+      "source": ".build/chess/scenes/shore.png",
+      "prompt": "Use case: illustration-story. Paint one original full bleed 16:9 widescreen 2048x1152 environmental illustration for a high-end hand painted Chinese wuxia visual novel. A single cinematic shot. Painterly realism with lyrical Chinese ink brush character, rich opaque gouache impasto and confident broken brush edges, fine selective linework on focal details, finely observed materials, saturated yet harmonious mineral colors. Strong illusion of physical space, silhouetted foreground framing, layered middle distance and soft atmospheric depths. Signature luminous honey gold light against deep blue-green ink shadows, restrained cinnabar accents. Subtle, moving, lived-in atmosphere. No people, no faces, no text, absolutely no glyphs, no numbers, no writing, captions or logos, no UI or borders or panels. No European elements, no high fantasy or magic ornaments, no game or film references, no 3D render or photography. Put all storytelling objects above the lower third, around 40-48% frame height, keep central breathing space, let bottom 32% flow naturally into quiet shadow foreground with no band or overlay.\nAuthentic popular Northern Song China, Liangshan marshes of Shandong, c.1120. Simple weathered dark timber, bamboo, hemp, modest low grey tiles or thatch. Nothing modern, no palace, no towering karst or fantasy architecture.\nFirst landfall at dawn. Vista from a gap in tall ochre feathery reeds at the muddy bank. Morning wind sends a few white egrets skimming across pale turquoise water. A low narrow wooden fishing skiff with traditional folded fishing net and bamboo poles rests on the left in the middle distance. A winding silver channel through reed islands recedes toward a distant rugged fortified hamlet of low stockades and watch huts climbing a hill to the right, half lost in rolling pearl mist. Soft apricot gold from upper left catches wet reed plumes and rakes the hills. Fresh, misty, unknown expanse, lyrical negative space. Dark cool shadow reeds below.",
+      "crop": {
+        "left": 4,
+        "top": 2,
+        "width": 1664,
+        "height": 936
+      }
+    },
+    {
+      "id": "inn",
+      "title": "朱贵酒店",
+      "path": "chess/art/story/inn.webp",
+      "source": ".build/chess/scenes/inn.png",
+      "prompt": "Use case: illustration-story. Paint one original full bleed 16:9 widescreen 2048x1152 environmental illustration for a high-end hand painted Chinese wuxia visual novel. A single cinematic shot. Painterly realism with lyrical Chinese ink brush character, rich opaque gouache impasto and confident broken brush edges, fine selective linework on focal details, finely observed materials, saturated yet harmonious mineral colors. Strong illusion of physical space, silhouetted foreground framing, layered middle distance and soft atmospheric depths. Signature luminous honey gold light against deep blue-green ink shadows, restrained cinnabar accents. Subtle, moving, lived-in atmosphere. No people, no faces, no text, absolutely no glyphs, no numbers, no writing, captions or logos, no UI or borders or panels. No European elements, no high fantasy or magic ornaments, no game or film references, no 3D render or photography. Put all storytelling objects above the lower third, around 40-48% frame height, keep central breathing space, let bottom 32% flow naturally into quiet shadow foreground with no band or overlay.\nAuthentic popular Northern Song China, Liangshan marshes of Shandong, c.1120. Simple weathered dark timber, bamboo, hemp, modest low grey tiles or thatch. Nothing modern, no palace, no towering karst or fantasy architecture.\nAn intimate three-quarter view across the scuffed elm counting table in Zhu Gui's humble waterside wine tavern at blue dusk. Strong near-far composition. The focal still life on the left half at mid-height: a shallow clay oil lamp casting amber light across a closed blue-grey thread-bound account ledger, writing brush on inkstone, a tiny string of worn bronze square-holed coins, simple ceramic bowls and glossy dark earthenware wine jars tied with frayed red cloth. Rustic plank benches, beams, woven bamboo blind rolled up. Large open square wooden water window on the right reveals silver-blue reed channels at dusk and a moored low half-cylinder woven canopy ferry with warm lantern on its bow. Painterly streaks of gold reflected on indigo water. Bottom third is the quiet dark near side of the wooden table. No signage, no marks.",
+      "reference": ".build/chess/scenes/inn-v1.png",
+      "editPrompt": "Use case: illustration-story, framing refinement. Preserve this exact hand-painted 16:9 Northern Song Chinese lakeside tavern scene, the lantern-lit canopy ferry and window, humble furniture, wine jars, oil lamp and rich painterly colors. Raise the tabletop still life in the composition: slide the account book, inkstone, brush and handful of square-holed coins up and back beside the base of the oil lamp so we see them clearly all in the upper 60% of the picture. Leave the bottom third just shadowed wood tabletop. Keep the ledger closed without any lettering. No text or people.",
+      "crop": {
+        "left": 67,
+        "top": 77,
+        "width": 1536,
+        "height": 864
+      }
+    },
+    {
+      "id": "hall",
+      "title": "忠义堂",
+      "path": "chess/art/story/hall.webp",
+      "source": ".build/chess/scenes/hall.png",
+      "prompt": "Use case: illustration-story. Paint one original full bleed 16:9 widescreen 2048x1152 environmental illustration for a high-end hand painted Chinese wuxia visual novel. A single cinematic shot. Painterly realism with lyrical Chinese ink brush character, rich opaque gouache impasto and confident broken brush edges, fine selective linework on focal details, finely observed materials, saturated yet harmonious mineral colors. Strong illusion of physical space, silhouetted foreground framing, layered middle distance and soft atmospheric depths. Signature luminous honey gold light against deep blue-green ink shadows, restrained cinnabar accents. Subtle, moving, lived-in atmosphere. No people, no faces, no text, absolutely no glyphs, no numbers, no writing, captions or logos, no UI or borders or panels. No European elements, no high fantasy or magic ornaments, no game or film references, no 3D render or photography. Put all storytelling objects above the lower third, around 40-48% frame height, keep central breathing space, let bottom 32% flow naturally into quiet shadow foreground with no band or overlay.\nAuthentic popular Northern Song China, Liangshan marshes of Shandong, c.1120. Simple weathered dark timber, bamboo, hemp, modest low grey tiles or thatch. Nothing modern, no palace, no towering karst or fantasy architecture.\nInterior of the Liangshan sworn brothers' council hall. Wide establishing shot from below massive interlocking rough-hewn oak beams, a bold series of columns in perspective. An empty broad straight-backed captain's chair and a sturdy long military command desk with a rolled paper map sit high on a narrow three-step timber dais in the upper middle, framed by two tall tattered plain dark cinnabar cloth banners without markings, a few polearms and a faded ink mountain landscape screen without inscriptions. Rows of simple modest chairs recede along the sides. Strong diagonal blades of dusty gold morning sun from tall open wooden lattice shutters at left cut across the dais and illuminate windblown cloth edges, inky foreground floorboards. Solemn egalitarian mountain refuge, austere, no throne or throne room, no gilding, no dragons.",
+      "crop": {
+        "left": 4,
+        "top": 2,
+        "width": 1664,
+        "height": 936
+      }
+    },
+    {
+      "id": "snow",
+      "title": "雪夜山神庙",
+      "path": "chess/art/story/snow.webp",
+      "source": ".build/chess/scenes/snow.png",
+      "prompt": "Use case: illustration-story. Paint one original full bleed 16:9 widescreen 2048x1152 environmental illustration for a high-end hand painted Chinese wuxia visual novel. A single cinematic shot. Painterly realism with lyrical Chinese ink brush character, rich opaque gouache impasto and confident broken brush edges, fine selective linework on focal details, finely observed materials, saturated yet harmonious mineral colors. Strong illusion of physical space, silhouetted foreground framing, layered middle distance and soft atmospheric depths. Signature luminous honey gold light against deep blue-green ink shadows, restrained cinnabar accents. Subtle, moving, lived-in atmosphere. No people, no faces, no text, absolutely no glyphs, no numbers, no writing, captions or logos, no UI or borders or panels. No European elements, no high fantasy or magic ornaments, no game or film references, no 3D render or photography. Put all storytelling objects above the lower third, around 40-48% frame height, keep central breathing space, let bottom 32% flow naturally into quiet shadow foreground with no band or overlay.\nAuthentic popular Northern Song China, Liangshan marshes of Shandong, c.1120. Simple weathered dark timber, bamboo, hemp, modest low grey tiles or thatch. Nothing modern, no palace, no towering karst or fantasy architecture.\nMemory of the mountain god shrine on a blizzard night. An isolated, modest, dilapidated one-room Chinese wayside shrine at upper right, grey curved tiled roof sagging under snow, rough stone steps, muted red plaster, broken plank door left ajar with faint ember firelight. Through distant dark pine trunks at left a burning granary lights blizzard clouds vermilion and gold. One long Chinese spear leaning diagonally against a large close pine trunk on the left, its steel leaf blade and brilliantly scarlet horsehair tassel flying into the center against blue-white snow at upper third. Wind twists snow in broad calligraphic streaks under laden pine branches; cobalt and midnight teal shadows, quiet dark snowbank below. Intense cold and grief. No signs, no writing, no figures.",
+      "crop": {
+        "left": 4,
+        "top": 2,
+        "width": 1664,
+        "height": 936
+      }
+    },
+    {
+      "id": "wharf",
+      "title": "梁山夜渡",
+      "path": "chess/art/story/wharf.webp",
+      "source": ".build/chess/scenes/wharf.png",
+      "prompt": "Use case: illustration-story. Paint one original full bleed 16:9 widescreen 2048x1152 environmental illustration for a high-end hand painted Chinese wuxia visual novel. A single cinematic shot. Painterly realism with lyrical Chinese ink brush character, rich opaque gouache impasto and confident broken brush edges, fine selective linework on focal details, finely observed materials, saturated yet harmonious mineral colors. Strong illusion of physical space, silhouetted foreground framing, layered middle distance and soft atmospheric depths. Signature luminous honey gold light against deep blue-green ink shadows, restrained cinnabar accents. Subtle, moving, lived-in atmosphere. No people, no faces, no text, absolutely no glyphs, no numbers, no writing, captions or logos, no UI or borders or panels. No European elements, no high fantasy or magic ornaments, no game or film references, no 3D render or photography. Put all storytelling objects above the lower third, around 40-48% frame height, keep central breathing space, let bottom 32% flow naturally into quiet shadow foreground with no band or overlay.\nAuthentic popular Northern Song China, Liangshan marshes of Shandong, c.1120. Simple weathered dark timber, bamboo, hemp, modest low grey tiles or thatch. Nothing modern, no palace, no towering karst or fantasy architecture.\nTHE NIGHT CROSSING. The chapter's key art. Camera on a low landing at water level. At left a rough Chinese water stockade, timber watch platform with pitched roof, flags caught by wind, sloping piers with small amber lanterns. Just right of center a beautifully silhouetted low timber ferry with a woven half-cylinder canopy, one lit lantern on the prow and long sculling oar, ready to slip out into thick swirling mist. Silver full moon high right shines through torn indigo clouds over distant low layered hills. Broken jade path of moonlight on water, dotted curved trail of tiny distant boat lights disappearing in depth. Inky reed plumes at right foreground and wet boards bottom left. Poignant suspense, grand spacious composition.",
+      "reference": ".build/chess/scenes/wharf-v1.png",
+      "editPrompt": "Use case: illustration-story, framing refinement. Preserve this exact cinematic moonlit Chinese ink-and-gouache painting in 16:9. Raise the ferry in the composition to leave more dark water below it. Place it slightly further back in the water and just right of center, where the water turns in the distance. The bottom edge of its hull should be at 58% of frame height. It must still appear large, detailed, with its bright amber lantern, woven canopy, oar and luminous broken reflection. A little more rolling silver mist across the lake. Preserve the moon, flags, lights, wooden stockade, reed plumes, night colors and strong paint strokes. No people, no words, no marks or lettering.",
+      "crop": {
+        "left": 4,
+        "top": 2,
+        "width": 1664,
+        "height": 936
+      }
+    },
+    {
+      "id": "battle",
+      "title": "火烧连缆",
+      "path": "chess/art/story/battle.webp",
+      "source": ".build/chess/scenes/battle.png",
+      "prompt": "Use case: illustration-story. Paint one original full bleed 16:9 widescreen 2048x1152 environmental illustration for a high-end hand painted Chinese wuxia visual novel. A single cinematic shot. Painterly realism with lyrical Chinese ink brush character, rich opaque gouache impasto and confident broken brush edges, fine selective linework on focal details, finely observed materials, saturated yet harmonious mineral colors. Strong illusion of physical space, silhouetted foreground framing, layered middle distance and soft atmospheric depths. Signature luminous honey gold light against deep blue-green ink shadows, restrained cinnabar accents. Subtle, moving, lived-in atmosphere. No people, no faces, no text, absolutely no glyphs, no numbers, no writing, captions or logos, no UI or borders or panels. No European elements, no high fantasy or magic ornaments, no game or film references, no 3D render or photography. Put all storytelling objects above the lower third, around 40-48% frame height, keep central breathing space, let bottom 32% flow naturally into quiet shadow foreground with no band or overlay.\nAuthentic popular Northern Song China, Liangshan marshes of Shandong, c.1120. Simple weathered dark timber, bamboo, hemp, modest low grey tiles or thatch. Nothing modern, no palace, no towering karst or fantasy architecture.\nThe climax of a desperate fireboat ambush on Liangshan lake at night. From a low splintered floating plank bridge at left, thick hemp mooring lines pull taut, streaking in perspective right toward a diagonal line of six low empty traditional Chinese shallow wooden decoy boats laden with smoking straw bundles, one boat colliding broadside, bows aimed at us. Roaring vermilion and white-hot gold fire in upper middle and billowing smoke ripped sideways against a stormy midnight blue sky. Ember spray. One unmistakable anomaly: the closest false hull to right is unraveling into wet jet-black Chinese ink brushstrokes curling UPSTREAM over the shimmering orange water, like spilled liquid ink floating on the surface, loose spatters at the edges. Slashing arrows, torn reeds framing the action and shadowy distant stockade on low hill. Epic, urgent, strong silhouettes. No monsters, no ships with sails, no text. Dark quiet foreground water.",
+      "crop": {
+        "left": 4,
+        "top": 2,
+        "width": 1664,
+        "height": 936
+      }
+    },
+    {
+      "id": "dawn",
+      "title": "水泊破晓",
+      "path": "chess/art/story/dawn.webp",
+      "source": ".build/chess/scenes/dawn.png",
+      "prompt": "Use case: illustration-story. Paint one original full bleed 16:9 widescreen 2048x1152 environmental illustration for a high-end hand painted Chinese wuxia visual novel. A single cinematic shot. Painterly realism with lyrical Chinese ink brush character, rich opaque gouache impasto and confident broken brush edges, fine selective linework on focal details, finely observed materials, saturated yet harmonious mineral colors. Strong illusion of physical space, silhouetted foreground framing, layered middle distance and soft atmospheric depths. Signature luminous honey gold light against deep blue-green ink shadows, restrained cinnabar accents. Subtle, moving, lived-in atmosphere. No people, no faces, no text, absolutely no glyphs, no numbers, no writing, captions or logos, no UI or borders or panels. No European elements, no high fantasy or magic ornaments, no game or film references, no 3D render or photography. Put all storytelling objects above the lower third, around 40-48% frame height, keep central breathing space, let bottom 32% flow naturally into quiet shadow foreground with no band or overlay.\nAuthentic popular Northern Song China, Liangshan marshes of Shandong, c.1120. Simple weathered dark timber, bamboo, hemp, modest low grey tiles or thatch. Nothing modern, no palace, no towering karst or fantasy architecture.\nAfter the terrible night, an immense breath of peace. A high, expansive perspective across the serene Liangshan wetland, quiet gold dawn. A SINGLE small graceful dark weathered wood ferry with a half-cylinder woven bamboo canopy and a long trailing sweep oar floats alone at the right third at 48 percent frame height, pointing home along an unbroken path of honey light across silk-smooth water. A tiny perfectly round rising sun glows low left of center through luminous apricot mist. Thin layers of receding blue hills and slender reed islands. Tender broken coral, peach, pale jade and gold cloud reflections mirrored all the way to deep blue-green foreground shadows. A few tiny wild geese in the sky. Vast simplicity and fine paint texture. No other boats, no buildings, no fires. Hope and relief.",
+      "crop": {
+        "left": 4,
+        "top": 2,
+        "width": 1664,
+        "height": 936
+      }
+    },
+    {
+      "id": "home",
+      "title": "临江家中",
+      "path": "chess/art/story/home.webp",
+      "source": ".build/chess/scenes/home.png",
+      "prompt": "Use case: illustration-story. Paint one original full bleed 16:9 widescreen 2048x1152 environmental illustration for a high-end hand painted Chinese wuxia visual novel. A single cinematic shot. Painterly realism with lyrical Chinese ink brush character, rich opaque gouache impasto and confident broken brush edges, fine selective linework on focal details, finely observed materials, saturated yet harmonious mineral colors. Strong illusion of physical space, silhouetted foreground framing, layered middle distance and soft atmospheric depths. Signature luminous honey gold light against deep blue-green ink shadows, restrained cinnabar accents. Subtle, moving, lived-in atmosphere. No people, no faces, no text, absolutely no glyphs, no numbers, no writing, captions or logos, no UI or borders or panels. No European elements, no high fantasy or magic ornaments, no game or film references, no 3D render or photography. Put all storytelling objects above the lower third, around 40-48% frame height, keep central breathing space, let bottom 32% flow naturally into quiet shadow foreground with no band or overlay.\nPresent-day Linjiang, a real-feeling Chinese river city south of the Yangtze. Contemporary ordinary Chinese details, no period decor, no cyberpunk.\nAn intimate homecoming at first light. Modest lived-in present-day Chinese apartment dining nook viewed close across a varnished worn wood table. The emotional focus is a SINGLE steaming plain white porcelain bowl of hot white rice at 46% height slightly left of center, wisps rising clearly against darker background, one pair of chopsticks beside it. A single empty everyday wooden dining chair is pulled out behind it to the right, waiting for someone. Left edge shows a little plate of pickled vegetables, a red home thermos and rice cooker on a small cupboard. Behind it warm dawn strikes from a large aluminum sliding window with a thin pale curtain and potted pothos, authentic misty contemporary Jiangnan neighborhood of apartment towers and low white houses and distant river bridge. Fine golden morning rim light on steam and chair, apricot sky. Tender ordinary life, quiet and personal. Reserve the bottom 35 percent for shadowed empty tabletop. Absolutely no labels.",
+      "reference": ".build/chess/scenes/home-v1.png",
+      "editPrompt": "Use case: illustration-story, precision retouch. Keep this exact Chinese apartment painting and light, 16:9 composition. Adjust only the steaming white porcelain bowl, its chopsticks and the tabletop height. The white porcelain bowl should be seen from low enough that its near rim conceals the food inside; keep beautiful wisps of steam rising against the dark background, but do not show rice, noodles or any individual ingredient inside the bowl. This is a shared shot for different family meals. Move the tabletop up subtly so the bowl is fully above the bottom third of the frame, with its base at 58% frame height. Keep the single empty chair, one pair of chopsticks, river town sunrise, rich paint and all other details. No people, no writing.",
+      "crop": {
+        "left": 36,
+        "top": 41,
+        "width": 1600,
+        "height": 900
+      }
+    }
+  ]
+}

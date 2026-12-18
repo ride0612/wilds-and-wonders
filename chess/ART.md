@@ -1,0 +1,50 @@
+# 水浒卷 · 角色与美术
+
+## 建模前先定三视图
+
+所有新模型先绘制同一对象的正面、侧面、背面，人物、机甲、异兽、武器和独立场景道具都遵循这一顺序。三视图使用同一站姿、比例、配色和落地基线，完整保留装束、手脚和兵器。作为角色一部分的兵器随全身三视图一起核对握点。独立制作的道具另出三视图。
+
+1. 确认角色身份与时代，整理轮廓、服饰层次和标志物。第一章使用《水浒传》古典小说的好汉，人物绰号及座次以[第七十一回](https://zh.wikisource.org/zh-hant/%E6%B0%B4%E6%BB%B8%E5%82%B3_%28120%E5%9B%9E%E6%9C%AC%29/%E7%AC%AC071%E5%9B%9E)为据。战斗阵营与技能属于游戏改编。
+2. 画好三视图后逐个检查左右手、背面的衣襟和束发、兵器所在侧与完整轮廓。例如鲁智深右手持杖，面对观众时杖在画面左侧，背向观众时在右侧。
+3. 将审过的角色三视图保存到 `art/turns/<id>.webp`。运行 `node chess/tools/views.cjs --record <id>` 记录尺寸比例、两条空白分界和 SHA-256。运行 `node chess/tools/views.cjs` 检查所有在册角色。脚本能检测缺图、重复、文件更改和明显重叠，持物连贯性仍要看图核实。
+4. 通过检查后再制作网格、绑定与动作。先以固定正交相机回看正、侧、背，再用棋盘视角检查剪影、兵器、脚底和血条。导出、渲染检查与单文件打包均会验证三视图记录。
+5. 在好汉图鉴中选择「三视图 → 造型对照」。左侧是对应角度的原画，右侧是实际蒙皮模型。换到「实机模型」即可拖动旋转并试招。部分长兵器在棋盘上使用双手迎战姿态。
+
+![鲁智深造型与实机模型对照](screens/art.jpg)
+
+## 资源位置
+
+| 资源 | 位置 |
+| --- | --- |
+| 好汉设定、原著小传 | [人物表](src/roster.js)、[小传](src/annals.js) |
+| 24 套三视图与分区 | [造型原画](art/turns)、[记录](src/turns.js)、[生成说明](tools/turns-prompts.json) |
+| 24 张招募卡与透明立绘 | [招募](art/heroes)、[立绘](art/speakers)、[卡图制作](tools/heroes-prompts.json)、[立绘制作](tools/speakers-prompts.json) |
+| 当代人物与十个剧情场景 | [剧情美术](art/story)、[现代角色](tools/modern-prompts.json)、[场景制作](tools/scenes-prompts.json) |
+| 归航纪念画 | [三条路线](art/epilogue)、[绘制记录](tools/epilogue-prompts.json) |
+| 棋盘、封面、标题与装备 | [场景和图标](art)、[绘制记录](tools/art-prompts.json) |
+| 游戏模型与动画 | [建模脚本](src/figures.js)、[实机三视图](art/rigs)、[轻量棋子](art/pawns) |
+
+场景、插画与立绘使用图像生成工具绘制、复核和修订。现代主角与方晴、沈岚延续原项目设定。仓库包含游戏使用的最终图像和绘图记录。重建游戏不需要找回生成工具的临时 PNG。
+
+参考[素材工具的资源分类](https://github.com/Zker67/lol-material-tool)安排卡面、角色、场景和图标的独立存放。水浒卷没有打包《英雄联盟》或《云顶之弈》的角色、模型、界面及音效。
+
+## 模型再生成
+
+在项目根目录执行以下命令。图像工具需要 Sharp，浏览器测试需要 Playwright 和本机 Chrome。
+
+```sh
+node chess/tools/views.cjs
+node chess/tests/figures.cjs
+node chess/tests/figures-render.cjs
+node chess/tests/figures-render.cjs --turns
+node chess/tests/figures-render.cjs --poses
+node chess/tests/figures-render.cjs --gallery
+node chess/tools/pawns.cjs
+node chess/tools/export-models.cjs
+node chess/tests/export-models.cjs
+node chess/tests/export-models-blender.cjs
+```
+
+GLB 导出到 `.build/chess/models/`。Blender 测试使用 PATH 中的 `blender`，也可设置 `BLENDER_EXE`。每位好汉包含待机、行走、普攻、施法、胜利和倒地六个动作。标准 glTF 使用线性顶点色。游戏有额外的光泽与轮廓光，Blender 材质预览会有色调差异。
+
+制作时参考了 [Dumble 的工具清单](https://x.com/Y0urDumble/status/2133611052323541323)，将相关方法用于实际验收。骨骼握持参考 [Babylon.js 的双节骨骼控制](https://github.com/BabylonJS/Babylon.js/blob/master/packages/dev/core/src/Bones/boneIKController.ts)，固定角度检查和 Blender 导入复核参考 [Blender MCP](https://github.com/ahujasid/mcp-for-blender) 的工作方式。运行游戏无需安装这些工具。

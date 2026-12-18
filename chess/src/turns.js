@@ -1,0 +1,27 @@
+/* 已核对的原画和正、侧、背分界线。由 tools/views.cjs 记录。 */
+globalThis.Folio.turns={
+  oak:{"name":"鲁智深","cuts":[35.79,63.84],"ratio":2,"sha256":"6e94f2372d9db026983f9a38be6d62dae61b3392ee2acb2e8e55bd6f986befdb"},
+  arrow:{"name":"杨志","cuts":[34.55,64.12],"ratio":2,"sha256":"2fe5bf99a3795c83ba9a5c4439edccbed35e8d066bb51d6091a3dcb003368e1e"},
+  sage:{"name":"孙二娘","cuts":[37.6,61.72],"ratio":2,"sha256":"1fdf5e49997d29ed8a401f40f95912a003bc970584a44d103dde8655b7418b1b"},
+  thorn:{"name":"武松","cuts":[36.25,62.57],"ratio":2,"sha256":"8eb87dc7f2dd6529d5a0faef512da2cd00475e6257f0a1c792ff09985898577f"},
+  knight:{"name":"关胜","cuts":[33.28,66.44],"ratio":1.95318,"sha256":"415d53a9d8a2cfb0dea77fddf052943e7e325bb376827523d4dcd21f216285aa"},
+  solar:{"name":"吴用","cuts":[35.03,63.92],"ratio":2,"sha256":"c2341d1fd9a4528f41804958c99f17979cc1c021879db084d7a9d54d4dd3e876"},
+  lion:{"name":"卢俊义","cuts":[35.96,65.16],"ratio":2,"sha256":"94c00e2e586942972b96d322f9047e1d7c59f8e5a6556b5ef1dbf7749e32a573"},
+  halo:{"name":"宋江","cuts":[33.2,64.21],"ratio":2,"sha256":"ddf8da0549fd8fe416b4d4a92e993a209aa9d29dd37f2d413d34c6671f4f6daa"},
+  frost:{"name":"公孙胜","cuts":[35.59,64.81],"ratio":1.95318,"sha256":"800b2a62dde665fe6f534017e89faeae3b54fee38fd06bad6db92fe22b747a8b"},
+  tusk:{"name":"呼延灼","cuts":[36.87,62.73],"ratio":1.95318,"sha256":"72a67fa404d1907e8626d2543d7119e5c00703e2ee9c328ef40de5a497c0e444"},
+  rime:{"name":"花荣","cuts":[35.15,64.46],"ratio":2,"sha256":"75ece74d656747e2a1c07c56057682ff581d0cb7408b40586d7fdd361a4adc3a"},
+  wolf:{"name":"林冲","cuts":[36.25,65.42],"ratio":2,"sha256":"469cdbba774627895d1bc67e891df5cadf4aa21b99057898b8f99620a01429bc"},
+  ember:{"name":"凌振","cuts":[34.3,65.59],"ratio":2,"sha256":"40af05326eadb55e13b0f12426deb4cbed74de689040a8f2cba2a506b3dd264a"},
+  forge:{"name":"李逵","cuts":[36.7,61.7],"ratio":1.95318,"sha256":"b35376e1f241b540430125e716bd6506bfdf57a2f9b36349c8aa12670a4d4410"},
+  falcon:{"name":"张清","cuts":[36.53,63.08],"ratio":2,"sha256":"67d517a429b40fe4926177e9828e31599ae88959e638eb5f910b3509ab7cc608"},
+  ash:{"name":"扈三娘","cuts":[37.54,63.84],"ratio":2,"sha256":"d097ef8e590eb774728cf36f40813c80573a594b6651e8f17bf9cdc95e5ed8f8"},
+  moon:{"name":"燕青","cuts":[35.34,63.92],"ratio":2,"sha256":"409421836e229d85aa82f6fc7a1727644df6de37f58013ed3c88ea1833a208c1"},
+  warden:{"name":"阮小七","cuts":[35.4,64.4],"ratio":2,"sha256":"70493e9a02a6ee35206df44af066a7d2c1ed0e9136f21a3ad14e4e7380336946"},
+  veil:{"name":"张顺","cuts":[37.23,63.33],"ratio":2,"sha256":"73a4a7780a1bc92a5ea2df845e66c3d9ab4647d06b3bcdb7c5baf0018eec3523"},
+  lyra:{"name":"安道全","cuts":[34.79,64.55],"ratio":1.95318,"sha256":"66aec04df06683b0eb567924cc726a0292bffbc0d9d304a9a0de1ee89128dd32"},
+  fang:{"name":"顾大嫂","cuts":[37.32,62.66],"ratio":2,"sha256":"e9b6c0d9f0b79fea299c2777d9e1df0333b0ddf626121f7ef39f398b66064a02"},
+  shen:{"name":"戴宗","cuts":[36.58,64.74],"ratio":2,"sha256":"2fa43f36d62e6dfe3efa7e6f603632d60e3c6600c66fefdd03d3d06f24d8ae44"},
+  swift:{"name":"时迁","cuts":[36.92,63.59],"ratio":2,"sha256":"8041c3363cc2afa3bb768f5772a558a991561bcc0d9f864ee3b4dbeebadb46bf"},
+  page:{"name":"史进","cuts":[34.61,64.88],"ratio":2,"sha256":"07148f000039d8866f40c7588abd4d1f36682b0638e35f9541286f63fa0338ef"}
+};

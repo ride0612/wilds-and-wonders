@@ -22,6 +22,11 @@ foreach ($retiredFile in @('gacha.js','gacha-data.js','gacha.css','account.js','
 }
 Copy-Item -LiteralPath 'index.html','migration.html','style.css','lobby.css','battle.css','portrait-ui.css','cinematics.css','protagonist.css','dimension.css','pgr-theme.css','autochess.css','campaign-expansion.js','music.js','localization.js','combat-text.js','story.js','game.js','characters.js','campaign.js','presentation.js','cinematics.js','protagonist.js','dimension-story.js','dimension.js','autochess-data.js','autochess-core.js','hero-models.js','autochess-render.js','autochess-ui.js','lobby.js' -Destination "$outputPath\game" -Force
 Copy-Item -LiteralPath 'desktop\story-smoke.js' -Destination "$outputPath\game" -Force
+# Include 水浒卷 in the original lobby. Standalone build with LAN hosting is in chess/tools.
+$waterPath = Join-Path $outputPath 'game\chess'
+New-Item -ItemType Directory -Force -Path $waterPath | Out-Null
+Copy-Item -LiteralPath 'chess\index.html','chess\entry.css','chess\skin.css','chess\pages.css','chess\story.css','chess\room.css' -Destination $waterPath -Force
+Copy-Item -LiteralPath 'chess\art','chess\src','chess\vendor' -Destination $waterPath -Recurse -Force
 # 先清空输出里的旧素材目录，避免上次构建留下已删除的立绘与模型
 $outputAssets = Join-Path "$outputPath\game" 'assets'
 if (Test-Path -LiteralPath $outputAssets) { Remove-Item -LiteralPath $outputAssets -Recurse -Force }

@@ -1,0 +1,329 @@
+{
+  "generator": "内置 imagegen",
+  "transparent_background": true,
+  "speakers": [
+    {
+      "id": "oak",
+      "output": "chess/art/speakers/oak.webp",
+      "original": "exec-23a8e093-a0d3-4c80-934e-182b6eb11374.png",
+      "offsetX": 0,
+      "revision": {
+        "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n鲁智深（花和尚） — 魁梧宽肩，光头，大眼横眉，络腮胡，赭黄袈裟斜披露出青花刺绣般的纹身，颈悬大木念珠，水磨禅杖，杖头月牙。\nEnormous broad-shouldered bald warrior monk, huge warm open-mouthed laugh mid-sentence, joyful eyes. Blue peony tattoos on bare shoulder, saffron kasaya and dark prayer beads. Grip the crescent staff upright at viewer's left with the silver crescent fully visible.\nCorrection for dialogue sprite: leave completely transparent vertical strips on BOTH sides, at least 6 percent of the width on each side. Narrow compact outline like a carefully cut out paper doll. Do NOT let the figure touch either side at any point. The bottom border at the waist is the only place his silhouette may be cropped. Large head. Bring the whole crescent polearm inwards and keep the full curve of the saffron-robed shoulder visible. Both big arms and the elbow contours must be entirely present. Joyful conversational laugh, head slightly tilted toward the right edge, everything else as in the references.",
+        "original": "exec-cb2c4508-6d05-471d-ba02-c3f5445ca19c.png",
+        "selected": true
+      },
+      "name": "鲁智深",
+      "inputs": [
+        "chess/art/heroes/oak.webp",
+        "chess/art/turns/oak.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n鲁智深（花和尚） — 魁梧宽肩，光头，大眼横眉，络腮胡，赭黄袈裟斜披露出青花刺绣般的纹身，颈悬大木念珠，水磨禅杖，杖头月牙。\nEnormous broad-shouldered bald warrior monk, huge warm open-mouthed laugh mid-sentence, joyful eyes. Blue peony tattoos on bare shoulder, saffron kasaya and dark prayer beads. Grip the crescent staff upright at viewer's left with the silver crescent fully visible."
+    },
+    {
+      "id": "arrow",
+      "output": "chess/art/speakers/arrow.webp",
+      "original": "exec-809f266d-54e0-4008-b2bf-954c9f73d3fa.png",
+      "offsetX": 0,
+      "name": "杨志",
+      "inputs": [
+        "chess/art/heroes/arrow.webp",
+        "chess/art/turns/arrow.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n杨志（青面兽） — 长身武官，半脸青色胎记，黑纱巾扎发，短须，青绿札甲，绛色腰绦，手执劲弓，腰佩祖传宝刀。\nWeathered officer in his thirties. Suspicious narrowed eyes, sternly warning a friend. Keep the teal facial birthmark over the eye on viewer's RIGHT. Rest the ornate bow vertically at the side, quiver over shoulder, heirloom saber hilt by red sash."
+    },
+    {
+      "id": "sage",
+      "output": "chess/art/speakers/sage.webp",
+      "original": "exec-d32809d1-e3c4-4a54-97be-b5d8208e6e38.png",
+      "offsetX": 0,
+      "name": "孙二娘",
+      "inputs": [
+        "chess/art/heroes/sage.webp",
+        "chess/art/turns/sage.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n孙二娘（母夜叉） — 精壮女店家，黑髻插红花，金钗，目光泼辣，石榴红衣，深绿围裙，腰悬双刀，提青瓷酒坛。\nStrong woman innkeeper about thirty. Teasing knowing smile and slightly raised eyebrow. Black coiffure with complete red blossom and gold pins. Cradle a round red-tied celadon wine jar at lower chest. Paired knife hilts near apron."
+    },
+    {
+      "id": "thorn",
+      "output": "chess/art/speakers/thorn.webp",
+      "original": "exec-ee999f2e-f88d-4c45-ab73-9b58e6addf71.png",
+      "offsetX": 0,
+      "name": "武松",
+      "inputs": [
+        "chess/art/heroes/thorn.webp",
+        "chess/art/turns/thorn.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n武松（行者） — 高大武者，披肩黑发，额束银箍，粗眉，黑色行者短褐，白骨念珠，暗红腰带，双雪花镔铁戒刀。\nAthletic young heroic man in his late twenties. Broad sharp brows, short stubble, restrained defiance as he listens. Shoulder length hair and silver double-scroll circlet, ivory prayer beads. Paired matching ring-pommel sabres lowered, handles visible."
+    },
+    {
+      "id": "knight",
+      "output": "chess/art/speakers/knight.webp",
+      "original": "exec-bfe52815-8eb4-45b0-8b5e-f1ec80467d98.png",
+      "offsetX": 0,
+      "revision": {
+        "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n关胜（大刀） — 丹凤眼，重枣面，浓密飘垂长须，绿袍金甲，绿巾，青龙偃月刀。\nImposing middle-aged commander with deep date-red complexion, long flowing black beard, green scarf cap. Calm deliberation. Hold gilded dragon crescent polearm upright at viewer's left, its broad blade beside the shoulder.\nRevision for conversation UI: broad shoulders but elbows held in tightly, both arms and both sides of robe MUST be completely inside frame surrounded by transparency. Hold his polearm close in front of his shoulder so we see the entire blade. Enough margin above head for green headcloth. Crop at waist ONLY. Deep reddish skin tone and long black beard. Calm and friendly, turns slightly to the viewer's right to speak.",
+        "original": "exec-505646ce-cfb0-4f25-941f-d296223840e0.png",
+        "selected": true
+      },
+      "name": "关胜",
+      "inputs": [
+        "chess/art/heroes/knight.webp",
+        "chess/art/turns/knight.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n关胜（大刀） — 丹凤眼，重枣面，浓密飘垂长须，绿袍金甲，绿巾，青龙偃月刀。\nImposing middle-aged commander with deep date-red complexion, long flowing black beard, green scarf cap. Calm deliberation. Hold gilded dragon crescent polearm upright at viewer's left, its broad blade beside the shoulder."
+    },
+    {
+      "id": "solar",
+      "output": "chess/art/speakers/solar.webp",
+      "original": "exec-fc15b3a4-6edd-4fde-9299-c80366ed9ce9.png",
+      "offsetX": 0,
+      "revision": {
+        "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n吴用（智多星） — 清瘦中年军师，浓眉长须，黑色方巾，月白道袍青缘，折扇、黄铜链，深蓝腰绦。\nLean middle-aged strategist, arched brow, sly amused half-smile, chin slightly lowered. Black square scholar hat, white robe edged blue. A plain half-open white folding fan held below chest and loop of brass chain visible.\nCorrection for dialogue sprite: leave completely transparent vertical strips on BOTH sides, at least 6 percent of the width on each side. Narrow compact outline like a carefully cut out paper doll. Do NOT let the figure touch either side at any point. The bottom border at the waist is the only place his silhouette may be cropped. Large head. Keep both elbows bent close to the body. Both wide scholar's sleeves must be fully visible and not cut off on either side. Hold a small folded fan near chest, sly knowing smile, one subtle raised brow.",
+        "original": "exec-27756bf0-bc66-462b-855e-d87256b603d4.png",
+        "selected": false
+      },
+      "finalRevision": {
+        "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n吴用（智多星） — 清瘦中年军师，浓眉长须，黑色方巾，月白道袍青缘，折扇、黄铜链，深蓝腰绦。\nLean middle-aged strategist, arched brow, sly amused half-smile, chin slightly lowered. Black square scholar hat, white robe edged blue. A plain half-open white folding fan held below chest and loop of brass chain visible.\nImportant visual novel direction: He is talking to a person OFFSCREEN TO THE RIGHT EDGE OF THE IMAGE. Nose points toward viewer's right, pupils also both turn to viewer's right. He is a calm clever strategist, smiling subtly. Keep his whole silk sleeves and elbows within the frame, with transparent margin to either side. Hold his open blank folded paper fan up by chest and a fine bronze chain in other hand. Include the entire black hat. Waist up only. No backdrop.",
+        "original": "exec-bca882cf-9c8c-4b9d-909f-e25e0898d5ca.png",
+        "selected": true
+      },
+      "name": "吴用",
+      "inputs": [
+        "chess/art/heroes/solar.webp",
+        "chess/art/turns/solar.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n吴用（智多星） — 清瘦中年军师，浓眉长须，黑色方巾，月白道袍青缘，折扇、黄铜链，深蓝腰绦。\nLean middle-aged strategist, arched brow, sly amused half-smile, chin slightly lowered. Black square scholar hat, white robe edged blue. A plain half-open white folding fan held below chest and loop of brass chain visible."
+    },
+    {
+      "id": "lion",
+      "output": "chess/art/speakers/lion.webp",
+      "original": "exec-234a3697-935d-411d-8ad9-8b57bacbfd5e.png",
+      "offsetX": -16,
+      "revision": {
+        "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n卢俊义（玉麒麟） — 身材高大，仪表堂堂，短髭颌须，玉冠白缨，象牙银甲金麒麟纹，深蓝披风，长棍。\nDignified general in his thirties, relaxed proud gaze, lips just parted. Ivory and gold kirin armor, jade crown with FULL white plume curling sideways, deep blue mantle. Rest a smooth wooden fighting staff upright beside him.\nCorrection for dialogue sprite: leave completely transparent vertical strips on BOTH sides, at least 6 percent of the width on each side. Narrow compact outline like a carefully cut out paper doll. Do NOT let the figure touch either side at any point. The bottom border at the waist is the only place his silhouette may be cropped. Large head. Keep the heavy blue cloak falling BEHIND his torso, not spread out, show both silver armored outer arm contours in their entirety, including the elbows. His upright staff rests just in front of his chest to one side. Complete white plume.",
+        "original": "exec-9d024f3e-ec3f-4987-bef1-f47d869e4b54.png",
+        "selected": true
+      },
+      "name": "卢俊义",
+      "inputs": [
+        "chess/art/heroes/lion.webp",
+        "chess/art/turns/lion.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n卢俊义（玉麒麟） — 身材高大，仪表堂堂，短髭颌须，玉冠白缨，象牙银甲金麒麟纹，深蓝披风，长棍。\nDignified general in his thirties, relaxed proud gaze, lips just parted. Ivory and gold kirin armor, jade crown with FULL white plume curling sideways, deep blue mantle. Rest a smooth wooden fighting staff upright beside him."
+    },
+    {
+      "id": "halo",
+      "output": "chess/art/speakers/halo.webp",
+      "original": "exec-655605d6-b5c9-4014-abde-fe8200cb0d90.png",
+      "offsetX": 0,
+      "name": "宋江",
+      "inputs": [
+        "chess/art/heroes/halo.webp",
+        "chess/art/turns/halo.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n宋江（及时雨） — 中年矮壮，面色黝黑，卧蚕眉，短浓髭与方须，黑幞头，乌金色团花长袍，手持杏黄令旗。\nStocky dark-complexioned middle-aged leader. Compassionate concerned eyes, softly speaking. Black cloth official cap, gold brocade roundels. A golden yellow unlettered command pennant gathered beside his shoulder."
+    },
+    {
+      "id": "frost",
+      "output": "chess/art/speakers/frost.webp",
+      "original": "exec-47ff54fe-f480-4026-b66d-d60416823b2e.png",
+      "offsetX": 0,
+      "name": "公孙胜",
+      "inputs": [
+        "chess/art/heroes/frost.webp",
+        "chess/art/turns/frost.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n公孙胜（入云龙） — 高瘦道士，髯长，头绾道髻，云纹青蓝道袍，仗松纹古剑，手捻黄符，雾气缭绕。\nSlender middle-aged Taoist priest, a distant thoughtful look, hair in high topknot. Blue cloud robe. Between two fingers show a slender blank ochre talisman strip, ancient pine-pattern sword in scabbard. No effects or magic."
+    },
+    {
+      "id": "tusk",
+      "output": "chess/art/speakers/tusk.webp",
+      "original": "exec-f25db60e-a0e6-4cf2-b562-0d08c5dbb82c.png",
+      "offsetX": -8,
+      "revision": {
+        "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n呼延灼（双鞭） — 威严黑须老将，暗铁狮盔红缨，深蓝重甲，双手各执一根带节钢鞭。\nGrizzled general in his late fifties with mostly black beard, evident age lines. Stern approval and a quiet nod. Lion helmet with full red plume swept sideways. Two parallel rigid segmented steel batons, one at each side.\nCorrection for dialogue sprite: leave completely transparent vertical strips on BOTH sides, at least 6 percent of the width on each side. Narrow compact outline like a carefully cut out paper doll. Do NOT let the figure touch either side at any point. The bottom border at the waist is the only place his silhouette may be cropped. Large head. The two short rigid segmented iron batons rest together on a diagonal near the breastplate, his arms close to the body. Both heavy armored pauldrons and arms entirely visible with space around them. Full red plume.",
+        "original": "exec-e9cc360d-50dc-4092-af1d-445ca2182295.png",
+        "selected": true
+      },
+      "name": "呼延灼",
+      "inputs": [
+        "chess/art/heroes/tusk.webp",
+        "chess/art/turns/tusk.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n呼延灼（双鞭） — 威严黑须老将，暗铁狮盔红缨，深蓝重甲，双手各执一根带节钢鞭。\nGrizzled general in his late fifties with mostly black beard, evident age lines. Stern approval and a quiet nod. Lion helmet with full red plume swept sideways. Two parallel rigid segmented steel batons, one at each side."
+    },
+    {
+      "id": "rime",
+      "output": "chess/art/speakers/rime.webp",
+      "original": "exec-065b58ef-927c-43dd-9d96-a3d2bcc8961c.png",
+      "offsetX": 0,
+      "name": "花荣",
+      "inputs": [
+        "chess/art/heroes/rime.webp",
+        "chess/art/turns/rime.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n花荣（小李广） — 英俊年轻白面武官，细腰猿臂，银盔双翎，白袍朱绦，亮银甲，劲弓与雁翎箭。\nHandsome clean-shaven young adult archer, gentle confident smile. Silver helmet, two full white feathers sweeping down and sideways, bright silver armor, white robe. Bow lowered alongside him, feathered arrows in quiver."
+    },
+    {
+      "id": "wolf",
+      "output": "chess/art/speakers/wolf.webp",
+      "original": "exec-73cf3d33-ce8f-4b27-8210-a43696cc5b20.png",
+      "offsetX": 0,
+      "name": "林冲",
+      "inputs": [
+        "chess/art/heroes/wolf.webp",
+        "chess/art/turns/wolf.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n林冲（豹子头） — 豹子头环眼，短硬燕颔虎须，压雪宽沿竹斗笠，灰蓝大氅，鲜红围巾，手执红缨丈八蛇矛，雪夜孤勇。\nStoic thirty-something spear master. Sad, guarded expression. Whole snow-dusted broad conical bamboo hat, strong short beard, vivid red scarf, slate blue cloak. Wavy spearhead with red tassel by one shoulder. No falling snow."
+    },
+    {
+      "id": "ember",
+      "output": "chess/art/speakers/ember.webp",
+      "original": "exec-52c3b37e-f310-4508-becc-3ab5791d6ed8.png",
+      "offsetX": 0,
+      "revision": {
+        "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n凌振（轰天雷） — 深棕肤色的中年炮手，铜顶盔，浓厚八字须，褐红皮甲，肩扛黄铜短身火炮，火星飞溅。\nExperienced middle-aged artilleryman, deep brown skin, broad moustache, bronze helmet. Wry grin. Compact historical brass cannon resting over one shoulder, barrel angled up and aside. No sparks or smoke.\nRevision for the conversation UI: place the nose at precisely x=50%, eyes at y=25%. Keep calm and thoughtful, looking slightly to the right, not attacking. Small UNLIT cannon resting diagonally against the shoulder, raised to the left of his ear with its entire muzzle comfortably inside the picture by a generous margin, no flames, no fuse, no glow, no sparks. Center the helmet and show the full curled red plume. Keep both elbows close to the body and a narrow transparent margin down both sides so that his outline can sit naturally over a scene. No raised open palms. One hand grips the barrel grip, the other rests on his belt. Waist-up down to belt ONLY.",
+        "original": "exec-e750e05e-0215-4332-86e8-4b36d69775d3.png",
+        "selected": true
+      },
+      "name": "凌振",
+      "inputs": [
+        "chess/art/heroes/ember.webp",
+        "chess/art/turns/ember.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n凌振（轰天雷） — 深棕肤色的中年炮手，铜顶盔，浓厚八字须，褐红皮甲，肩扛黄铜短身火炮，火星飞溅。\nExperienced middle-aged artilleryman, deep brown skin, broad moustache, bronze helmet. Wry grin. Compact historical brass cannon resting over one shoulder, barrel angled up and aside. No sparks or smoke."
+    },
+    {
+      "id": "forge",
+      "output": "chess/art/speakers/forge.webp",
+      "original": "exec-d00e4d6e-cc51-4452-8f48-e185f2d3dfec.png",
+      "offsetX": 0,
+      "name": "李逵",
+      "inputs": [
+        "chess/art/heroes/forge.webp",
+        "chess/art/turns/forge.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n李逵（黑旋风） — 身如粗铁，肤色黝黑，乱蓬蓬的黑发虬髯，怒目，敞襟黑短打，红布束腰，手持一双巨大板斧。\nHuge dark-skinned man, unruly black beard and rough mane. A boisterous friendly crooked grin, eyebrows raised in incredulity. Ragged black open jacket and red sash. Paired broad axes resting at his sides."
+    },
+    {
+      "id": "falcon",
+      "output": "chess/art/speakers/falcon.webp",
+      "original": "exec-fb966536-aa70-4e22-88bb-faf46efcd4d5.png",
+      "offsetX": -5,
+      "name": "张清",
+      "inputs": [
+        "chess/art/heroes/falcon.webp",
+        "chess/art/turns/falcon.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n张清（没羽箭） — 俊朗青年武将，红缨金盔，绯红金边轻甲，腰悬锦囊，举手掷出飞石，身背长枪。\nBright clean-shaven young general, self-assured playful smirk, gold helmet and whole red plume swept to one side. Casually display a smooth round pebble near chest, brocade pouch and spear behind shoulder."
+    },
+    {
+      "id": "ash",
+      "output": "chess/art/speakers/ash.webp",
+      "original": "exec-aae5fee9-acf9-4399-9b87-fdf9f924113a.png",
+      "offsetX": -4,
+      "name": "扈三娘",
+      "inputs": [
+        "chess/art/heroes/ash.webp",
+        "chess/art/turns/ash.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n扈三娘（一丈青） — 英姿飒爽的年轻女将，凤翅金盔系双雉尾，乌发，绯红披风，青金细甲，双日月刀和红绵套索。\nBeautiful young adult woman commander with a fearless, firm smile. Keep phoenix wing helmet and BOTH full striped pheasant feathers arcing gently down sideways. Teal-gold armor, crimson cloak, coiled red lasso, matched curved saber hilts."
+    },
+    {
+      "id": "moon",
+      "output": "chess/art/speakers/moon.webp",
+      "original": "exec-a18a2467-ca77-4aff-8f2e-2f9ab53d45fb.png",
+      "offsetX": -7,
+      "name": "燕青",
+      "inputs": [
+        "chess/art/heroes/moon.webp",
+        "chess/art/turns/moon.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n燕青（浪子） — 清俊青年，鬓边簪小白花，黑发冠巾，颈肩和小臂精巧花绣，靛紫窄袖短袍，手持小巧川弩。\nHandsome young man with a light flirtatious smile. Tiny white blossom at temple, blue flower tattoos at neck and on forearm. Indigo violet robe, hold a compact wooden crossbow low across torso, pointed down."
+    },
+    {
+      "id": "warden",
+      "output": "chess/art/speakers/warden.webp",
+      "original": "exec-87dfced1-9744-4c9e-a95b-b19a6d3c02ba.png",
+      "offsetX": -8,
+      "name": "阮小七",
+      "inputs": [
+        "chess/art/heroes/warden.webp",
+        "chess/art/turns/warden.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n阮小七（活阎罗） — 壮硕水军头领，铜铃怪眼，硬短胡须，黑发红头巾，靛蓝渔衣，蓑草披肩，手执鱼叉。\nRugged muscular river chief, intense round wide eyes, short bristling beard, red headband. Blunt matter-of-fact retort with mouth partly open. Straw shoulder cape, dark indigo, upright three-pronged fishing fork. No water."
+    },
+    {
+      "id": "veil",
+      "output": "chess/art/speakers/veil.webp",
+      "original": "exec-2b8afa1e-a0cd-4c3a-9214-13d42c7937f2.png",
+      "offsetX": 0,
+      "name": "张顺",
+      "inputs": [
+        "chess/art/heroes/veil.webp",
+        "chess/art/turns/veil.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n张顺（浪里白条） — 精瘦白皙水手，黑发马尾，白头巾，水青色无袖短褂，白色绑腿，腰缚赤带，手执短刃。\nLean fair-skinned young adult boatman, black high ponytail, white head cloth, clear attentive eyes, reserved smile. Aqua sleeveless short jacket, crimson sash, short knife in sheath at waist. Dry silhouette, no spray."
+    },
+    {
+      "id": "lyra",
+      "output": "chess/art/speakers/lyra.webp",
+      "original": "exec-dab9d669-d6f7-4b2a-a88c-08ba94d1531e.png",
+      "offsetX": -7,
+      "name": "安道全",
+      "inputs": [
+        "chess/art/heroes/lyra.webp",
+        "chess/art/turns/lyra.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n安道全（神医） — 中年儒医，长须，墨绿软帽，碧色交领长衫，背竹药箧，手持药葫芦与银针。\nMiddle-aged physician with kind intelligent eyes. Gentle reassuring expression. Dark jade cloth hat and emerald robe, bamboo medicine basket over shoulder. Hold small brown medicine gourd with one hand, fine silver acupuncture needle in the other."
+    },
+    {
+      "id": "fang",
+      "output": "chess/art/speakers/fang.webp",
+      "original": "exec-856c6398-94aa-44ed-9929-1a4a16b4e5a4.png",
+      "offsetX": 0,
+      "name": "顾大嫂",
+      "inputs": [
+        "chess/art/heroes/fang.webp",
+        "chess/art/turns/fang.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n顾大嫂（母大虫） — 身形壮实的中年女掌柜，发髻黄钗，粗眉圆脸神态爽利，橘褐短袄与绀色围裙，双刀和旗幡。\nStout, strong mature woman innkeeper with a round face, thick brows, golden hairpins. Hearty welcoming laughter. Rust orange padded jacket, indigo apron, sturdy paired saber hilts and folded orange pennant behind shoulder."
+    },
+    {
+      "id": "shen",
+      "output": "chess/art/speakers/shen.webp",
+      "original": "exec-1b617588-ae53-4bea-ac54-47df6e6707d0.png",
+      "offsetX": 0,
+      "name": "戴宗",
+      "inputs": [
+        "chess/art/heroes/shen.webp",
+        "chess/art/turns/shen.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n戴宗（神行太保） — 高瘦汉子，长脸，八字须，红缠头，土黄窄衫黑肩甲，手提急信，双腿绑金色甲马符，两侧神行飘带。\nTall lean middle-aged messenger with long cheekbones and a thin parted moustache, alert as he delivers news. Red wrapped headcloth, ochre tunic with black shoulder guards. Hold a sealed blank letter at chest, short folded golden ribbons."
+    },
+    {
+      "id": "swift",
+      "output": "chess/art/speakers/swift.webp",
+      "original": "exec-e4844c79-2345-4ede-880c-32b77db7117e.png",
+      "offsetX": -11,
+      "name": "时迁",
+      "inputs": [
+        "chess/art/heroes/swift.webp",
+        "chess/art/turns/swift.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n时迁（鼓上蚤） — 身材瘦小敏捷，细眉狡黠，黑头巾，暗紫窄袖夜行衣，腰悬轻绳，双钩索。\nWiry lean young adult thief, thin brows, an impish conspiratorial smile. Black headwrap and dark purple night clothes. Pair of small grappling hooks on coiled ropes gathered in one hand near belt."
+    },
+    {
+      "id": "page",
+      "output": "chess/art/speakers/page.webp",
+      "original": "exec-0b705b0d-7115-4dba-8c45-402053922f26.png",
+      "offsetX": 0,
+      "name": "史进",
+      "inputs": [
+        "chess/art/heroes/page.webp",
+        "chess/art/turns/page.webp"
+      ],
+      "prompt": "Use case: identity-preserve. Create a single transparent RGBA visual novel conversation sprite. Image 1 = primary identity, face, age, materials, colors and painting style reference. Image 2 = costume construction, accessories and weapon reference ONLY. Ignore its chibi proportions, 3D render and layout. Draw ONE original adult from the Chinese classic Water Margin. Match the handsome, sharp Chinese features of image 1. Exquisite semi-realistic guofeng painted key art, rich mineral pigment brush strokes, subtle warm gold rim lighting, tactile embroidered cloth, finely detailed eyes, natural adult anatomy. Northern Song dynasty China.\nComposition: vertical 4:5, ONE relaxed conversational WAIST-UP portrait, cropped cleanly at belt at bottom, no legs. Face centered horizontally, natural 3/4 view, turn head and eyes slightly toward the RIGHT EDGE of the picture (viewer's right) as if speaking to someone there. Both eyes clearly visible. Face hairline to chin about one quarter of picture height. Keep ENTIRE top of hair, hat and plumes inside frame with 3% headroom, sideways curling plumes. Keep silhouette compact, fit shoulders, arms and props inside side edges. No attack pose. No other people, no environment, no ground, no base, no shadow on background, no detached particles, no text, no symbols, no frames, no badge, no fake checkerboard, no white outline. True transparent alpha all around.\n史进（九纹龙） — 健壮青年，乌发高束，朱红飘带，肩臂与胸背盘有青龙花绣，敞襟白褂，红色绑腿，三尖两刃刀。\nPowerfully built clean-shaven young adult warrior, tousled high ponytail tied with bright red ribbon. Proud and eager, youthful grin. Open white jacket and clear blue-green winding Chinese dragon tattoo over shoulder and chest. Three-point double-edged silver pole blade beside shoulder."
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "generator": "内置 imagegen",
+  "destination": "art/turns/<id>.webp",
+  "base": "Use case: stylized-concept. Asset: professional production model turnaround for one original stylized game miniature based on the ancient Chinese public-domain novel Water Margin. Create one clean WIDE LANDSCAPE MODEL SHEET. EXACTLY THREE full-body orthographic drawings of the SAME character across a single horizontal row in this order: left a perfectly straight front view looking at us, middle a true 90° profile facing screen left, right a perfectly straight rear view with back to us. Same relaxed standing A-pose in all three projections, chin level, legs a little apart, both boots grounded on one baseline, arms slightly away from torso, anatomical hands holding the same signature equipment naturally at the character's sides. Entire figure from headpiece to shoes and all weapons visible in every view, same clothes, same weapon in the same anatomical hand, same limb lengths and proportions, without overlap between figures. No perspective, no angle, no foreshortening. Spread the three figures evenly, large and at EXACTLY equal height, with clear blank space between each. Clean solid light warm ivory background, without any framing, no captions, no calligraphy, no watermark, no logo, no lines or letters or annotations of any kind. Tiny soft grounding contact shadows only. Style: richly coloured and exquisitely polished hand-painted 3D fantasy strategy game miniature design. Stylized adult proportions about 4 heads tall, enlarged expressive face, strong readable silhouette for top down play. Bold flat geometric shapes of sculpted windswept hair, chunky carved metal bracers and boots, folded fabric and simplified armor forms, clean ink-dark edges, soft studio highlights, stylized ambient occlusion, distinctive Northern Song dynasty Chinese costume and accessories. Original face and outfit, no actor, no modern franchise influence. No action effects or scenery. SINGLE HERO WHO MUST APPEAR THREE TIMES ON THE SHEET: ",
+  "suffixes": {
+    "oak": "花和尚 · 鲁智深。魁梧宽肩，光头，大眼横眉，络腮胡，赭黄袈裟斜披露出青花刺绣般的纹身，颈悬大木念珠，水磨禅杖，杖头月牙。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。 Dark steel crescent on a long upright staff. His wooden prayer beads are very large.",
+    "arrow": "青面兽 · 杨志。长身武官，半脸青色胎记，黑纱巾扎发，短须，青绿札甲，绛色腰绦，手执劲弓，腰佩祖传宝刀。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。 Distinct cobalt-blue birthmark covering one side of his face. Bow held downward at his side.",
+    "sage": "母夜叉 · 孙二娘。精壮女店家，黑髻插红花，金钗，目光泼辣，石榴红衣，深绿围裙，腰悬双刀，提青瓷酒坛。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "thorn": "行者 · 武松。高大武者，披肩黑发，额束银箍，粗眉，黑色行者短褐，白骨念珠，暗红腰带，双雪花镔铁戒刀。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "knight": "大刀 · 关胜。丹凤眼，重枣面，浓密飘垂长须，绿袍金甲，绿巾，青龙偃月刀。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。 Hold his guandao nearly vertical with blade up.",
+    "solar": "智多星 · 吴用。清瘦中年军师，浓眉长须，黑色方巾，月白道袍青缘，折扇、黄铜链，深蓝腰绦。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "lion": "玉麒麟 · 卢俊义。身材高大，仪表堂堂，短髭颌须，玉冠白缨，象牙银甲金麒麟纹，深蓝披风，长棍。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "halo": "及时雨 · 宋江。中年矮壮，面色黝黑，卧蚕眉，短浓髭与方须，黑幞头，乌金色团花长袍，手持杏黄令旗。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "frost": "入云龙 · 公孙胜。高瘦道士，髯长，头绾道髻，云纹青蓝道袍，仗松纹古剑，手捻黄符，雾气缭绕。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "tusk": "双鞭 · 呼延灼。威严黑须老将，暗铁狮盔红缨，深蓝重甲，双手各执一根带节钢鞭。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "rime": "小李广 · 花荣。英俊年轻白面武官，细腰猿臂，银盔双翎，白袍朱绦，亮银甲，劲弓与雁翎箭。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。 Silver helmet with two long white plumes. Bow held beside him, quiver on back.",
+    "wolf": "豹子头 · 林冲。豹子头环眼，短硬燕颔虎须，压雪宽沿竹斗笠，灰蓝大氅，鲜红围巾，手执红缨丈八蛇矛，雪夜孤勇。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。 His long red-tasseled spear is vertical, tip up, held to his side.",
+    "ember": "轰天雷 · 凌振。深棕肤色的中年炮手，铜顶盔，浓厚八字须，褐红皮甲，肩扛黄铜短身火炮，火星飞溅。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。 A compact ancient bronze bombard braced over his shoulder.",
+    "forge": "黑旋风 · 李逵。身如粗铁，肤色黝黑，乱蓬蓬的黑发虬髯，怒目，敞襟黑短打，红布束腰，手持一双巨大板斧。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "falcon": "没羽箭 · 张清。俊朗青年武将，红缨金盔，绯红金边轻甲，腰悬锦囊，举手掷出飞石，身背长枪。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "ash": "一丈青 · 扈三娘。英姿飒爽的年轻女将，凤翅金盔系双雉尾，乌发，绯红披风，青金细甲，双日月刀和红绵套索。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。 Full armour. Her two long pheasant plumes arch upward. Both swords pointed down.",
+    "moon": "浪子 · 燕青。清俊青年，鬓边簪小白花，黑发冠巾，颈肩和小臂精巧花绣，靛紫窄袖短袍，手持小巧川弩。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "warden": "活阎罗 · 阮小七。壮硕水军头领，铜铃怪眼，硬短胡须，黑发红头巾，靛蓝渔衣，蓑草披肩，手执鱼叉。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。 Vertical trident with point up.",
+    "veil": "浪里白条 · 张顺。精瘦白皙水手，黑发马尾，白头巾，水青色无袖短褂，白色绑腿，腰缚赤带，手执短刃。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "lyra": "神医 · 安道全。中年儒医，长须，墨绿软帽，碧色交领长衫，背竹药箧，手持药葫芦与银针。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "fang": "母大虫 · 顾大嫂。身形壮实的中年女掌柜，发髻黄钗，粗眉圆脸神态爽利，橘褐短袄与绀色围裙，双刀和旗幡。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "shen": "神行太保 · 戴宗。高瘦汉子，长脸，八字须，红缠头，土黄窄衫黑肩甲，手提急信，双腿绑金色甲马符，两侧神行飘带。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "swift": "鼓上蚤 · 时迁。身材瘦小敏捷，细眉狡黠，黑头巾，暗紫窄袖夜行衣，腰悬轻绳，双钩索。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。",
+    "page": "九纹龙 · 史进。健壮青年，乌发高束，朱红飘带，肩臂与胸背盘有青龙花绣，敞襟白褂，红色绑腿，三尖两刃刀。正、侧、背三面同高，同人同装束，三人各自独立不遮挡，设计时保留标志兵器并清楚显示其握点。 His polearm is vertical. A visual motif of intricate blue dragons tattooed on arms."
+  },
+  "refinements": {
+    "oak": "Use case: stylized-concept. Correct a continuity mistake in this full 3-angle character turnaround reference. Preserve this same character, full body size, all proportions, attire, tattoo layout and colors, same 2:1 wide aspect ratio, warm ivory background, no text. Change only the LEFTMOST FRONT VIEW monk’s arms and weapon. Move the entire upright crescent staff to the LEFT edge of the image beside his tattooed bare arm. Have the LEFTMOST FIGURE’S tattooed bare arm (screen LEFT) HOLD the vertical crescent staff. His sleeved arm (screen RIGHT) should be hanging down empty, the space to the right of his sleeve completely blank. There must be ONLY ONE pole in the front view and it must be on the far LEFT of the entire sheet. This is the only change. Leave the middle profile and the rear figure untouched. Thus, the front character will hold his staff on the viewer’s LEFT while the rear view character holds it on the viewer’s RIGHT. Same single dark crescent staff, same person from all views. Keep the whole of all three figures and weapons fully in frame."
+  }
+}

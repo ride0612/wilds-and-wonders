@@ -1,5 +1,27 @@
 # 绝不认书：次元回响
 
+## 水浒卷 · 梁山夜渡
+
+**[下载 Windows 版](https://github.com/ride0612/wilds-and-wonders/releases/download/v1.0.0/Shuihu-Windows-x64.zip)　·　[下载单文件离线版](https://github.com/ride0612/wilds-and-wonders/releases/download/v1.0.0/Shuihu-Offline.html)　·　[下载模型与三视图](https://github.com/ride0612/wilds-and-wonders/releases/download/v1.0.0/Shuihu-Models.zip)**
+
+![水浒卷 · 梁山夜渡](chess/screens/title.jpg)
+
+临江市的旧书店里，后门和楼梯上传来了同一个人的声音。翻开《水浒传》，去查清一艘空船为何能领到八文钱。
+
+- **单人剧情**　四幕十二战，24 位水浒好汉。途中选择会改变后文和奖励，通关后可解锁三种归航手记。
+- **八人会武**　与七位电脑棋手争夺有限牌池，搭配羁绊、装备和强化。也可以在私人局域网开好友房。
+- **好汉图鉴**　浏览原著小传、三视图和造型对照，旋转实机棋子，查看普攻与招式。
+
+Windows 压缩包请完整解压后运行 `绝不认书-水浒卷.exe`。下载源码后可直接打开 `chess/index.html`，也能从原大厅顶部点「水浒卷」。两套游戏的进度分开保留。
+
+[玩法、快捷键和构建](chess/README.md) · [美术与模型流程](chess/ART.md) · [版本下载页](https://github.com/ride0612/wilds-and-wonders/releases/tag/v1.0.0)
+
+![风雪中的梁山棋盘](chess/screens/snow.jpg)
+
+---
+
+## 原版项目说明
+
 **穿越书页，带着新的可能回到现实。**
 
 一款可离线运行的剧情编队自动战斗 Demo。你是现代平行世界的年轻人，在宇宙势力“寂蚀群”入侵地球后加入“折页计划”，通过叙事载体进入其他次元，将亲历中获得的物品、知识和协作机会带回现实。
