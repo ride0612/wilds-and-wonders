@@ -428,3 +428,72 @@ kbd{font:14px/1.25 "Microsoft YaHei",sans-serif;display:inline-block;min-width:2
 .fold-return{display:flex;align-items:center;gap:5px;border:1px solid #e7c884ad;color:#f7deb1;background:#041829cd;padding:0 15px;text-decoration:none;font-size:18px}
 .fold-return:hover{color:white;background:#135268}
 #bag .strip button:before{content:"";position:absolute;inset:-7px -6px;}
+
+/* 单人备战、装备预览 */
+.res-right.can-undo{display:grid;grid-template-columns:104px 1fr;width:259px;gap:6px}
+.can-undo .deploy,.undo{gap:5px;font-size:16px}
+.undo{height:45px;color:#b5e4e4;background:linear-gradient(#142e3b,#081929);border:1px solid #91aab4;box-shadow:inset 0 0 0 2px #061625}
+.undo:enabled:hover{color:#fff4c4;border-color:#ffe498}
+.undo:disabled{opacity:.82;color:#98a9b1;border-color:#617988}
+.wear-head,.gain-row,.wear-head h3,.bond-delta,.bond-delta span{display:flex;align-items:center;gap:6px}
+.wear-head{gap:13px}
+.wear-head small,.parts-used{color:#d2dfdf;font-size:15px}
+.wear-head em{border-radius:3px;color:#a5f7cc;border:1px solid #87efbe80;font-size:14px;font-weight:500;padding:0 6px}
+.wear-delta{border-top:1px solid #e1d2a33d;border-bottom:1px solid #e1d2a33d;display:grid;gap:4px;margin:10px 0;padding:8px 0}
+.wear-delta span{display:flex;justify-content:space-between}
+.wear-delta b,.bond-delta .gain{color:#94f9cf}
+#info .loss,#info .bad-drop{color:#ffb09c}
+.bond-delta{gap:6px 14px;flex-wrap:wrap;font-size:16px;margin:7px 0 0}
+.gain-row{color:#d3e0e5;gap:12px;white-space:nowrap;margin-top:9px}
+.gain-row .bond-delta{margin:0;gap:6px 12px;font-size:15px}
+#info.simple h3{font-size:18px}
+.purse>span+span small{font:15px 'Microsoft YaHei UI',sans-serif}
+
+/* 交战中的队伍概览和战报时间线 */
+#market .battle-strip{grid-column:1 / 3;position:relative;justify-content:center;gap:11px;padding:12px 8px 0}
+.squad-line{display:grid;grid-template-columns:450px 1fr 450px;align-items:center;gap:19px}
+.side-0{--team:#7cf0d1}
+.side-1{--team:#ffa999}
+.squad-bar{padding:0 4px}
+.squad-top,.squad-top b,.squad-icons,.battle-foot,.review-track,.battle-foot span{display:flex;align-items:center}
+.squad-top{margin:0 0 8px;justify-content:space-between;color:var(--team)}
+.squad-top b{gap:7px;font-size:17px;letter-spacing:1px}
+.squad-top span{color:#fdf0c6;font:600 20px var(--num);letter-spacing:0}
+.squad-top small{font-size:15px;color:#c2d4db}
+.squad-icons{gap:7px}
+.squad-icons button{width:74px;max-width:76px;flex:0 1 74px;min-width:0;height:52px;border:1px solid color-mix(in srgb,var(--team) 60%,#52412c);background:#172333;border-radius:4px;overflow:hidden}
+.squad-icons button img{width:100%;height:100%;object-position:center 32%}
+.squad-icons button:after{position:absolute;bottom:5px;left:0;right:0;content:"";height:24px;background:linear-gradient(transparent,#06111a75)}
+.squad-icons i{position:absolute;left:0;bottom:0;height:5px;box-shadow:0 -1px 0 #03121f,0 0 8px #041e2c;background:var(--team)}
+.squad-icons .down img{filter:saturate(0) brightness(.45)}
+.squad-icons .down{border-color:#5b6776}
+.squad-icons button:hover{border-color:#ffec98;filter:brightness(1.18)}
+#moment{position:relative;text-align:center;color:#edd39c;padding:11px 3px 13px;background:radial-gradient(ellipse at center,#a0834233,transparent 72%)}
+#moment:before,#moment:after,.battle-foot i{content:"";background:linear-gradient(90deg,transparent,#dab77990,transparent);height:1px}
+#moment:before,#moment:after{position:absolute;left:3%;right:3%;top:0}
+#moment:after{top:auto;bottom:0}
+#moment b{display:block;color:#ffedc8;font:bold 25px/1.4 var(--serif);letter-spacing:1px}
+#moment small{display:block;font-size:16px;line-height:27px;color:var(--team,#c6e8e6)}
+.battle-foot{height:40px;gap:17px;justify-content:center;font-size:15px;color:#aac5d1}
+.battle-foot i{flex:1}
+.battle-foot span{gap:8px}
+.review-tag{font-size:18px;color:#f9de98;align-self:end;padding:6px 18px;background:#061727db;border-block:1px solid #dbbc734f;letter-spacing:2px}
+.review-track{height:40px;gap:14px}
+.review-track button{height:39px;width:92px;flex:none;font-size:16px;border:1px solid #bfaa7a9e;background:#102a3a;color:#ecd39e}
+.review-track button:hover{border-color:#ffd695;color:#fff}
+.review-track time{min-width:72px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.seek-wrap{position:relative;flex:1;height:100%}
+.seek-line{position:absolute;inset:calc(50% - 3px) 11px auto;height:6px;border-radius:4px;background:linear-gradient(90deg,#85dece var(--played),#405665 var(--played));pointer-events:none}
+.seek-line i{width:9px;height:9px;position:absolute;top:50%;transform:translate(-50%,-50%) rotate(45deg);background:var(--team);border:1px solid #091a27}
+#replaySeek{appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;cursor:pointer;touch-action:none}
+#replaySeek::-webkit-slider-thumb{appearance:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff3c4 0 27%,#624722 30% 48%,#efcd86 53%);box-shadow:0 2px 7px #01090e}
+#replaySeek:active::-webkit-slider-thumb{background:#fff6d2}
+.reel{padding-bottom:8px}
+.reel small{margin-left:auto;letter-spacing:0;font-size:14px;color:#cfdbdc;font-weight:400}
+#reelList{position:relative;overflow:auto;max-height:99px;scrollbar-width:thin;touch-action:pan-y}
+#reelList button{display:grid;grid-template-columns:41px 49px 15px 1fr;width:100%;height:33px;gap:4px;justify-items:center;align-items:center;font-size:15px;color:#e7eced;border-left:2px solid transparent}
+#reelList button.active{background:#3660706e;border-color:var(--team)}
+#reelList button:hover{background:#46697c91}
+#reelList time{font:15px var(--num);color:var(--gold)}
+#reelList b,#reelList svg{color:var(--team);white-space:nowrap}
+#reelList span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

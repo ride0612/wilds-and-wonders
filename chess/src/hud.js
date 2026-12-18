@@ -40,8 +40,13 @@
   }
   function itemCard(id,p,bag=-1) {
     const it=C.items[id];if(!it)return '';
-    const tips=[];
-    if(p)for(const u of p.board)if(u&&!tips.includes(u.id)&&C.fitItem(id,u.id)>=8/9)tips.push(u.id);
+    const tips=new Set();
+    if(p)p.board.forEach((u,slot)=>{
+      if(!u)return;
+      const q=bag>=0?C.equipPreview(p,bag,slot):null;
+      if(q&&!q.ok||C.fitItem(q?.item||id,u.id)<8/9)return;
+      tips.add(C.heroes[u.id].name+(q?.combined?'（合成'+C.items[q.item].name+'）':''));
+    });
     const pairs=it.parts.length?'':C.parts.map(k=>{
       const combined=C.combine(id,k);
       const can=p?.bag.some((z,i)=>i!==bag&&z===k);
@@ -50,9 +55,36 @@
     return `<div class="tt-head">${item(id,53,false)}<div><h3 style="color:${it.color}">${it.name}</h3>
        ${it.parts.length?it.parts.map(a=>C.items[a].name).join(' ＋ '):'基础散件'}</div></div>
        <p>${it.desc}</p>
-       ${tips.length?`<p class="recommend">适合　${tips.map(k=>C.heroes[k].name).join('、')}</p>`:''}
+       ${tips.size?`<p class="recommend">适合　${[...tips].join('、')}</p>`:''}
        ${pairs?`<div class="tt-recipes">${pairs}</div>`:''}
        ${bag>=0?`<p class="note">拖给己方棋子装备，或拖到另一件散件合成。出售棋子可收回装备。</p>`:''}`;
+  }
+  function bondSummary(changes){
+    return changes.length?`<div class="bond-delta">${changes.map(({id,from,to})=>
+      `<span class="${to>from?'gain':'loss'}">${traitLabel(id,16)} ${from} → ${to}</span>`).join('')}</div>`:'';
+  }
+  function wearCard(p,bag,slot){
+    const q=C.equipPreview(p,bag,slot),u=C.unitAt(p,slot);
+    if(!q.ok)return `<p class="bad-drop">${ico('close',18)} ${q.msg}</p>`;
+    const gear=C.items[q.item],now=C.stats(u,p);
+    const next={...u,items:u.items.slice()};next.items[q.index]=gear.id;
+    const after=C.stats(next,p);
+    const diff=[['hp','生命'],['atk','攻击'],['speed','攻速'],['armor','护甲'],['startMana','初始法力'],
+      ['crit','暴击','%'],['spell','技能','%'],['vamp','吸血','%'],['shield','护盾']].map(([k,label,unit=''])=>{
+        if(!Number.isFinite(now[k])||!Number.isFinite(after[k]))return '';
+        const one=Number(now[k].toFixed(2)),two=Number(after[k].toFixed(2));
+        return one===two?'':`<span>${label} <b>${one}${unit} → ${two}${unit}</b></span>`;
+      }).join('');
+    const name=C.heroes[u.id].name;
+    return `<div class="wear-head">${item(q.item,45,false)}<div><small>${name} · ${q.combined?'合成并装备':'装备'}</small>
+      <h3 style="color:${gear.color}">${gear.name}${C.fitItem(q.item,u.id)>=8/9?'<em>推荐</em>':''}</h3></div></div>
+      ${q.combined?`<p class="parts-used">${C.items[u.items[q.index]].name} ＋ ${C.items[p.bag[bag]].name}</p>`:''}
+      ${diff?`<div class="wear-delta">${diff}</div>`:''}<p>${gear.desc}</p>`;
+  }
+  function forecastsAfterSpending(p,cost){
+    if(p.gold<cost)return '<span class="loss">还差 '+(cost-p.gold)+' 金</span>';
+    const gold=p.gold-cost,interest=C.incomeInfo({...p,gold}).interest,prev=C.incomeInfo(p).interest;
+    return `<span>余 ${gold} 金</span><span class="${interest<prev?'loss':''}">利息 ${prev===interest?'+'+prev:prev+' → '+interest}</span>`;
   }
   function augCard(a){
     return `<h3 style="color:${a.color}">${ico(a.id,23)} ${a.name}</h3><p>${a.desc}</p>`;
@@ -175,6 +207,7 @@
     }
     bag(){
       const a=this.a,p=a.p;
+      if(a.review)return;
       const scroll=$('bag').querySelector('.item-list')?.scrollTop || 0;
       $('bag').innerHTML=`<div class="bag-box"><h3 class="strip">${ico('bag',18)} 装备 <small>${p.bag.length}</small><button data-act="recipes" aria-label="装备合成表" data-tip="plain:查看装备与合成配方">合成表 ${ico('next',14)}</button></h3>
        <div class="item-list">${p.bag.map((id,i)=>`<button draggable="false" class="piece ${a.bagIndex===i?'active':''}" data-tip="bag:${i}" data-act="item" data-n="${i}" aria-label="选择${C.items[id].name}">${item(id,42,false)}</button>`).join('')}
@@ -195,10 +228,15 @@
       const a=this.a,p=a.p,g=a.game,full=p.level===C.levelCap,xp=C.levelXp(p.level);
       const battle=a.combat,locked=!a.canPlan,selected=C.unitAt(p,a.selected);
       const n=count(p), streak=Math.abs(p.streak);
+      this.strip=battle&&(a.review||!a.battleShop)?new C.BattleStrip(a.board.tape,a.review):null;
+      const undo=!g.net&&!locked,prev=a.planHistory.last;
+      const total=C.projection(g).total;
+      const button=undo?`<button class="undo" data-act="undo" aria-label="撤销上一步" data-tip="plain:${prev?'撤销'+prev+'　Z':'可撤销本轮操作，刷新后清空'}" ${prev?'':'disabled'}>${ico('undo',18)} 撤销 <kbd>Z</kbd></button>`:'';
+      const deploy=`<button class="deploy" data-act="deploy" data-tip="plain:自动将备战席的棋子补到空缺人口，保留当前站位  Q" ${locked?'disabled':''}>${ico('grid',18)} 自动补位 <kbd>Q</kbd></button>`;
       const buy=(id,i)=>{
         if(!id)return `<div class="offer sold">${ico('quill',36)}<span>已招募</span></div>`;
         const h=C.heroes[id],owned=C.owned(p,id),merge=owned%3===2;
-        const heroTag=merge?`<span class="tier-up">${ico('star',13)} 可升星</span>`:
+        const heroTag=merge?`<span class="tier-up">${ico('star',13)} ${owned===8?'升三星':'升二星'}</span>`:
           owned&&owned<9?`<span class="owned">${ico('stack',13)} ${owned}</span>`:'';
         return `<button class="offer tier-${h.cost} ${merge?'merge':''} ${p.gold<h.cost?'poor':''} ${a.favorite(id)?'pinned':''}" data-act="buy" data-tip="buy:${i}" data-n="${i}" style="--tier:${colors[h.cost]}" aria-label="购买${h.name}，${h.cost}金" ${locked?'disabled':''}>
           ${picture(id)}<div class="card-wash"></div>
@@ -209,31 +247,39 @@
       };
       $('reserve').innerHTML=`<div class="res-left"><span class="reserve-use" data-tip="plain:备战席可容纳 9 名棋子。拖到商店出售，或选中后按 E。">${ico('people',19)}备战席 <b>${p.bench.filter(Boolean).length}/9</b></span>
         ${selected&&a.canPlan?`<button class="sell-btn" data-act="sell" aria-label="出售选中棋子">出售 ${money(C.price(selected),true)}<kbd>E</kbd></button>`:''}</div>
-        <div class="res-right">${a.scouting?`<button class="deploy" data-act="return">${ico('back',17)} 返回对局</button>`:
-        `<button class="deploy" data-act="deploy" data-tip="plain:自动将备战席的棋子补到空缺人口，保留当前站位  Q" ${locked?'disabled':''}>${ico('grid',18)} 自动补位 <kbd>Q</kbd></button>`}</div>`;
-      $('market').innerHTML=`<section class="economy">
+        <div class="res-right ${undo?'can-undo':''}">${battle?(a.review?'<span class="review-tag">战报回放</span>':
+          `<button class="deploy" data-act="battle-shop">${a.battleShop?ico('chart',19)+' 查看战况':ico('purse',19)+' 查看商店'}</button>`):
+          a.scouting?`<button class="deploy" data-act="return">${ico('back',17)} 返回对局</button>`:button+deploy}</div>`;
+      $('market').innerHTML=(this.strip?this.strip.markup():`<section class="economy">
           <div class="level-row" data-tip="xp"><span class="level-icon">${p.level}</span><b>等级</b>
           <div class="xp-right"><span>${full?'最高等级':p.xp+' / '+xp+' 经验'}</span><div class="xp-track"><i style="width:${meter(full?1:p.xp/xp)}"></i></div></div></div>
           <button class="econ-btn buy-xp" data-act="xp" data-tip="xp" ${locked||full?'disabled':''}>${ico('xp',25)}<b>${full?'已满级':'购买经验'}</b>${full?'':money(4,true)}<kbd>F</kbd></button>
-          <button class="econ-btn" data-act="roll" data-tip="plain:花费 2 金币刷新商店，移除锁定。  D" ${locked?'disabled':''}>${ico('roll',21)}<b>刷新</b>${money(2,true)}<kbd>D</kbd></button>
+          <button class="econ-btn" data-act="roll" data-tip="roll" ${locked?'disabled':''}>${ico('roll',21)}<b>刷新</b>${money(2,true)}<kbd>D</kbd></button>
         </section>
         <section class="shop-wrap">
           <div class="market-line"><div class="odds" data-tip="odds">${C.odds(p.level).map((o,j)=>`<span style="--tier:${colors[j+1]}">${o}%</span>`).join('')}</div>
-          <div class="purse" data-tip="income">${money(p.gold)}<span>+${C.income(p)+(g.campaign?(g.round%3?2:5):0)}</span></div>
+          <div class="purse" data-tip="income">${money(p.gold)}<span><small>胜</small> +${total}</span></div>
           <div class="right-line">${streak?`<span class="streak ${p.streak<0?'negative':''}" data-tip="income">${ico(p.streak>0?'flame':'snow',16)}${streak} 连${p.streak>0?'胜':'败'}</span>`:''}
           <button class="shop-lock ${p.locked?'on':''}" data-act="lock" data-tip="plain:保留本轮商店到下回合，可随时解锁  L" ${locked?'disabled':''}>${ico(p.locked?'lock':'open',17)} ${p.locked?'已锁定':'锁定'}</button></div></div>
           <div class="offers">${p.shop.map(buy).join('')}</div>
-        </section>
-        <section class="engage">
+        </section>`)+`<section class="engage">
           <div class="engage-info">
-            <span class="capacity ${n<p.level?'vacant':''}" data-tip="plain:等级等于可上阵人数上限">${ico('people',20)} 上阵 <b>${n}</b><em>/ ${p.level}</em></span>
+            ${a.review?`<span class="capacity">${ico('people',20)} 参战 <b>${a.board.tape.list.filter(u=>!u.side).length}</b> 人</span>`:
+             `<span class="capacity ${n<p.level?'vacant':''}" data-tip="plain:等级等于可上阵人数上限">${ico('people',20)} 上阵 <b>${n}</b><em>/ ${p.level}</em></span>`}
             <button data-act="speed" class="speed" data-tip="plain:切换战斗速度  T">${ico('speed',16)}<span id="speedValue">${a.settings.speed}×</span></button>
           </div>
           ${battle?`<div class="playback"><button class="ornate battle-btn" data-act="pause">${ico(a.paused?'play':'pause',22)} ${a.paused?'继续战斗':'暂停'}</button>
-          <button class="skip" data-act="skip" data-tip="plain:立即查看本场结算  S">${ico('skip',21)} 跳过</button></div>`:
+          <button class="skip" data-act="skip" data-tip="plain:立即查看本场结算  S">${ico('skip',21)} ${a.review?'战报':'跳过'}</button></div>`:
           `<button class="ornate battle-btn" data-act="${a.scouting?'return':'start'}" ${locked&&!a.scouting?'disabled':''}>${ico(a.scouting?'back':'pvp',28)}<b>${a.scouting?'返回对局':g.net?.waiting?'准备就绪':g.net?'准备开战':'开始战斗'}</b></button>`}
-          <div class="under-btn">${battle?(a.review?'战斗回放':'空格 暂停　·　S 跳过'):a.scouting?'正在侦察阵容':g.net?`已准备 ${g.net.ready} / ${g.net.total}`:`<kbd>空格</kbd> 开战`}</div>
+          <div class="under-btn">${battle?(a.review?'← → 逐秒回看　·　S 战报':'空格 暂停　·　S 跳过'):a.scouting?'正在侦察阵容':g.net?`已准备 ${g.net.ready} / ${g.net.total}`:`<kbd>空格</kbd> 开战`}</div>
         </section>`;
+      this.strip?.mount();
+    }
+    reviewPaused(){
+      const b=$('market').querySelector('[data-act=pause]'),paused=this.a.paused;
+      if(!b||b.dataset.paused===String(paused))return;
+      b.dataset.paused=String(paused);
+      b.innerHTML=paused?ico('play',22)+' 继续战斗':ico('pause',22)+' 暂停';
     }
 
     hint(){
@@ -268,6 +314,7 @@
       const a=this.a,b=a.board,tape=b.tape;
       if(!a.inMatch)return;
       const combat=a.combat&&tape;
+      if(combat)this.strip?.update(force);
       if(tape&&this.tipKey?.startsWith('fighter:')){
         const u=tape.units.get(this.tipKey.slice(8));
         if(!u)this.clearTip();
@@ -296,10 +343,21 @@
       }
     }
     tooltip(key) {
-      const [type,k]=key.split(':'),i=Number(k),a=this.a,p=a.p,g=a.game;
+      const [type,k,z]=key.split(':'),i=Number(k),j=Number(z),a=this.a,p=a.p,g=a.game;
       const u=g&&C.unitAt(p,a.selected);
       switch(type){
         case 'plain':return '<p>'+esc(key.slice(6))+'</p>';
+        case 'wear':return wearCard(p,i,j);
+        case 'swap':{
+          const d=C.deployment(p,i,j);
+          if(!d)return '';
+          return `<h3 class="${d.bad?'bad-drop':''}">${ico(d.bad?'close':'swap',19)} ${d.label}</h3>${d.hint?'<p>'+d.hint+'</p>':bondSummary(d.changes)}`;
+        }
+        case 'craft':{
+          const id=C.combine(p.bag[i],p.bag[j]);
+          if(!id)return '<p class="bad-drop">只能合成两件散件</p>';
+          return '<h3>合成预览</h3>'+itemCard(id,p);
+        }
         case 'difficulty':return '<h3>'+diffNames[k]+'难度</h3><p>'+({easy:'电脑出手较慢，适合初次接触自走棋。',normal:'对手会存钱、追星、凑羁绊并根据你的前后排调整站位。',hard:'对手更善于协同出装和预留关键牌，适合熟悉运营节奏的行者。'})[k]+'</p>';
         case 'round': {
           const r=a.round(i),row=g.history.findLast(z=>z.round===i);
@@ -308,30 +366,38 @@
           ({pvp:i>=22?'从此回合开始，落败即淘汰。':'与其他行者交锋，落败时损失生命。',pve:'击败寂蚀回响可获得两件散件，失利获得一件。',augment:'三选一强化本局阵容，每项可免费替换一次。',draft:'生命较低的行者先选，获得一名棋子和一件装备。'})[r.type]}</p>`;
         }
         case 'income':{
-          const o=C.incomeInfo(p);
-          if(g.campaign){const bonus=g.round%3?2:5;o.total+=bonus;o.base+=bonus;}
-          return `<h3>${ico('purse',21)} 预计本轮收入　${money(o.total,true)}</h3>
+          const o=C.projection(g);
+          return `<h3>${ico('purse',21)} 本轮获胜可得　${money(o.total,true)}</h3>
            <div class="tt-income"><span>基础金币<b>+${o.base}</b></span><span>利息<b>+${o.interest}</b></span>
-           <span>连胜或连败<b>+${o.streak}</b></span><span>强化<b>+${o.bonus}</b></span></div>
-           <p class="note">每留 10 金币获得 1 金利息，上限 5 金。${g.campaign?'按胜利估算，含本关额外奖励。战败后金币不足 8 时会补到 8 金。':'连胜或连败达到 2、4、6 场时，额外获得 1、2、3 金。'}以本轮战果为准。</p>`;
+           <span>连胜或连败<b>+${o.streak}</b></span><span>强化<b>+${o.bonus}</b></span>
+           ${o.reward?'<span>过关奖励<b>+'+o.reward+'</b></span>':''}</div>
+           <div class="tt-bottom">平局 +${o.draw} 金　失利 +${o.loss} 金</div>
+           <p class="note">每留 10 金多收 1 金利息，上限 5 金。${g.campaign?'失利后金币不足 8 时补到 8 金。':g.pve?'本轮不改变连胜或连败场数。':'连胜或连败达 2、4、6 场，分别多收 1、2、3 金。'}</p>`;
         }
+        case 'roll':return `<h3>${ico('roll',20)} 刷新商店　${money(2,true)}</h3>
+          <div class="tt-bottom">${forecastsAfterSpending(p,2)}</div><p class="note">刷新会解除锁定${g.net?'':'，并清空撤销记录'}。</p>`;
         case 'odds':
         case 'xp':return `<h3>${ico('xp',23)} 等级与招募概率</h3><p>花 4 金币买 4 经验。${g.campaign?'获胜再加 4 经验，首领战获胜加 6 经验。':'每回合自然获得 2 经验。'}等级越高，上阵人数越多。</p>
           <div class="odds-grid"><span>等级</span>${colors.slice(1).map((c,j)=>`<span style="color:${c}">${j+1}费</span>`).join('')}
-          ${Array.from({length:C.levelCap-2},(_,j)=>[j+3,...C.odds(j+3)].map((v,k)=>`<span class="${j+3===p.level?'on':''}">${v}${k?'%':''}</span>`).join('')).join('')}</div>`;
+          ${Array.from({length:C.levelCap-2},(_,j)=>[j+3,...C.odds(j+3)].map((v,k)=>`<span class="${j+3===p.level?'on':''}">${v}${k?'%':''}</span>`).join('')).join('')}</div>
+          ${type==='xp'&&p.level<C.levelCap?`<div class="tt-bottom">购买后 ${forecastsAfterSpending(p,4)}</div>`:''}`;
         case 'buy': {
           const id=p.shop[i];if(!id)return '';
           const owned=C.owned(p,id),h=C.heroes[id];
+          const can=C.canFit(p,id),merge=owned%3===2;
+          const note=p.gold<h.cost?'金币不足':!can?'备战席已满':merge?'购买即升'+(owned===8?'三星':'二星'):'单击购买';
+          const changes=C.bondChanges(p.board,[...p.board,{id}]);
           return statCard({id,star:1},null,null,`<div class="tt-bottom">拥有 ${owned} 张　共享牌池余 ${g.pool[id]} / ${C.poolSize(id)}</div>
-            <p class="note">${owned%3===2?'购买即升星':!C.canFit(p,id)?'备战席已满':p.gold<h.cost?'金币不足':'单击购买'}　·　右键查看详情</p>`);
+            ${changes.length?`<div class="gain-row">上阵后${bondSummary(changes)}</div>`:''}
+            ${can?`<div class="tt-bottom">招募后 ${forecastsAfterSpending(p,h.cost)}</div>`:''}
+            <p class="note">${note}　·　右键查看详情</p>`);
         }
         case 'hero':return statCard({id:k,star:1});
         case 'slot':{
           const owner=i>=100?a.foe:p, unit=C.unitAt(owner,i>=100?i-100:i);
           if(!unit)return '';
           if(a.bagIndex>=0 && i<100){
-            const q=C.equipPreview(p,a.bagIndex,i);
-            return q.ok?`<h3>${C.heroes[unit.id].name} · ${q.combined?'合成':'装备'}</h3>${itemCard(q.item,p)}`:`<p>${q.msg}</p>`;
+            return wearCard(p,a.bagIndex,i);
           }
           return statCard(unit,owner,null,i<100?`<div class="tt-bottom">出售 ${money(C.price(unit),true)}　<kbd>E</kbd>　右键查看详情</div>`:'');
         }
@@ -366,10 +432,17 @@
       if(this.tipKey!==key){
         const body=this.tooltip(key);
         if(!body){this.clearTip();return;}
-        this.tipKey=key;this.tipNumbers=null;info.className=key.startsWith('plain:')?'simple':'';
+        this.tipKey=key;this.tipNumbers=null;info.className=/^(plain|swap):/.test(key)?'simple':'';
         info.innerHTML=body;info.hidden=false;
       }
       const w=info.offsetWidth,h=info.offsetHeight;
+      if(!anchor&&/^(slot|fighter|wear|craft|swap):/.test(key)){
+        // Keep the centre, the held piece and all possible drop targets clear.
+        const left=x<800?1580-w:20;
+        info.style.left=left+'px';
+        info.style.top=Math.round(Math.min(700-h,Math.max(88,y-h*.5)))+'px';
+        return;
+      }
       let left=x+23,top=y-h-19;
       if(anchor){
         const r=anchor.getBoundingClientRect(),p=this.a.loc(r.left,r.top);

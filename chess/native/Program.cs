@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("绝不认书 · 水浒卷")]
 [assembly: AssemblyDescription("第一章 · 梁山夜渡")]
 [assembly: AssemblyProduct("绝不认书")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 internal static class Program
 {
@@ -211,10 +211,12 @@ internal sealed class WaterMargin : Form
                 if (!full) throw new Exception("全屏切换失败");
                 await RunStep("hit('full');hit('story');hit('go')", "story");
                 if (full) throw new Exception("还原窗口失败");
-                await RunStep("hit('read-skip');hit('buy');hit('buy')", "prepare");
+                await RunStep("hit('read-skip');hit('buy');hit('buy');hit('undo');if(a.p.board[3].star!==1)throw Error('undo');hit('buy');if(a.p.board[3].star!==2)throw Error('merge')", "prepare");
                 await RunStep("hit('start')", null);
-                await RunStep("hit('pause')", "battle");
+                await RunStep("hit('pause');if(!document.querySelector('.squad-bar'))throw Error('battle readout')", "battle");
                 await RunStep("hit('skip')", "report");
+                await RunStep("window.snapshot=JSON.stringify(a.game);hit('replay');hit('review-mark');if(!a.paused||!a.review||!document.querySelector('#replaySeek'))throw Error('replay')", "replay");
+                await RunStep("hit('skip');if(snapshot!==JSON.stringify(a.game))throw Error('settlement changed')", null);
                 var check = await view.ExecuteScriptAsync("({phase:Folio.app.game.phase,gl:!!Folio.app.board.active3D(),errors:issues})");
                 File.WriteAllText(Path.Combine(diagnostic, "battle.json"), check);
                 if (!check.Contains("\"phase\":\"result\"") || !check.Contains("\"errors\":[]")) throw new Exception(check);

@@ -6,7 +6,7 @@
   const STORAGE='bushufu.shuihu.v1.';
   const opts={quality:'high',arena:'auto',music:.4,effects:.63,muted:false,difficulty:'normal',speed:1,
     seconds:60,timed:false,grid:true,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
-    numbers:true,items:true,guidance:true};
+    numbers:true,items:true,guidance:true,largeText:false};
   const lists={arena:['auto','court','dawn','night','snow','fire'],quality:['high','normal','lite'],difficulty:Object.keys(diffNames),speed:[1,1.5,2,3],seconds:[30,60,90]};
   const scenes={start:'start',buy:'buy',pick:'pick',roll:'roll',xp:'xp',lock:'lock',sell:'sell',move:'move',
     deploy:'move',equip:'equip',combine:'equip',reroll:'roll',line:'paper',answer:'pick',skip:'paper'};
@@ -46,6 +46,7 @@
         }
       }
       this.game=null;this.inMatch=false;this.paused=false;this.review=false;
+      this.planHistory=new C.PlanHistory();
       this.selected=this.bagIndex=this.scoutId=-1;
       this.meter=false;this.meterKey='damage';this.side=0;
       this.left=0;this.clock=0;this.frame=performance.now();this.rescale();
@@ -140,6 +141,7 @@
     }
     applyPrefs(write=true){
       document.documentElement.dataset.motion=this.settings.motion?'on':'off';
+      document.documentElement.dataset.largeText=this.settings.largeText?'on':'off';
       this.audio.mix(this.settings);
       if(write)this.persist('profile',this.profile);
     }
@@ -156,6 +158,7 @@
       }
       if((k==='seconds'||k==='timed')&&!this.game?.net)this.left=s.seconds;
       this.applyPrefs();
+      if(this.paused&&this.board.tape&&['items','numbers','motion'].includes(k))this.board.draw(this.clock);
       this.hud.tools();
       if(this.game&&this.game.phase!=='story'){this.hud.hint();this.hud.live(true);}
       if($('speedValue'))$('speedValue').textContent=s.speed+'×';
@@ -164,6 +167,7 @@
     speed(){const r=lists.speed;this.setting('speed',r[(r.indexOf(this.settings.speed)+1)%r.length])}
     home(){
       if(this.game?.net){this.pages.open('leave');return}
+      this.planHistory.clear();
       this.save();this.input.cancelDrag();this.pages.close();this.story.leave();
       this.board.release();this.inMatch=this.review=this.paused=false;this.game=null;
       this.selected=this.scoutId=this.bagIndex=-1;
@@ -187,9 +191,10 @@
     }
     resetPlan(){
       this.resetSelection();this.scoutId=-1;this.pages.hideChoices();this.pages.close();
-      this.review=this.paused=false;
+      this.review=this.paused=this.battleShop=false;
     }
     transition(action,msg){
+      this.planHistory.clear();
       this.resetPlan();this.save();
       const g=this.game,p=this.p;
       $('callout').replaceChildren();
@@ -214,7 +219,7 @@
         this.banner('交 锋');
       }else if(g.phase==='result'){
         this.audio.sfx(g.result.win?'win':'loss');
-        this.audio.scene('prepare');this.pages.result();
+        this.audio.scene('prepare');this.pages.result(action==='return'?this.reviewTab:undefined);
       }else if(g.phase==='end'){
         this.record();this.pages.end();this.audio.scene(g.rank===1?'victory':'defeat');
       }else{
@@ -232,8 +237,9 @@
     }
     act(action,arg,arg2){
       const g=this.game;if(!g||this.busy)return;
+      if(action==='undo'&&(!this.canPlan||g.net||this.pages.current))return;
       if(g.net)return this.room.send(action,arg,arg2);
-      const r=(g.campaign?C.campaignAct:C.act)(g,action,arg,arg2);
+      const r=this.planHistory.act(g,action,arg,arg2);
       if(!r.ok){this.fail(r.msg);return r;}
       this.after(action,r,arg,arg2);
       return r;
@@ -245,6 +251,11 @@
       }
       this.save();this.resetSelection();
       if(action==='reroll'){this.pages.choices();return;}
+      if(action==='undo'){
+        this.board.flares.length=0;
+        $('toast').replaceChildren();
+        this.audio.sfx('move');
+      }
       this.board.plan(this.p,this.foe);
       if(r.merged)this.board.celebrate(r.merged.uid,'merge');
       if(action==='equip'){
@@ -316,14 +327,29 @@
     }
     pause(){
       if(!this.combat)return;
-      this.paused=!this.paused;this.hud.market();
+      this.paused=!this.paused;this.hud.reviewPaused();
+      // The live strip and meter are throttled during playback. On a pause
+      // their last sampled frame must agree with the board and scrubber.
+      if(this.paused)this.hud.live(true);
       if(this.paused&&this.game.net)this.toast('仅暂停本机回放，好友房计时继续');
     }
     replay(){
       if(!this.game.replay)return;
+      this.reviewTab={side:this.pages.current?.side||0,stat:this.pages.current?.stat||'damage'};
       this.pages.close();this.paused=false;this.review=true;this.meter=true;
+      this.side=this.reviewTab.side;this.meterKey=this.reviewTab.stat;
       this.board.combat(new C.Tape(this.game.replay));
       this.hud.game();this.audio.scene('combat');
+    }
+    seekReview(seconds){
+      const tape=this.board.tape;
+      if(!this.review||!tape||!Number.isFinite(seconds)||this.pages.current)return;
+      this.paused=true;
+      tape.seek(seconds);
+      this.hud.clearTip();
+      this.hud.reviewPaused();
+      this.board.draw(this.clock);
+      this.hud.live(true);
     }
     finish(){
       if(!this.combat||this.busy)return;
@@ -345,7 +371,7 @@
     action(k,n,id,button){
       const g=this.game;
       this.hud.clearTip();
-      if(['start','deploy','roll','xp','lock','buy','sell'].includes(k)){
+      if(['start','deploy','roll','xp','lock','buy','sell','undo'].includes(k)){
         if(this.canPlan)this.act(k,k==='sell'?(Number.isInteger(n)?n:this.selected):n);return;
       }
       if(['pick','reroll','next'].includes(k)){
@@ -377,6 +403,16 @@
         case 'sides':this.side=1-this.side;this.hud.players();break;
         case 'measure':this.meterKey=id;this.hud.players();break;
         case 'replay':this.replay();break;
+        case 'review-step':this.seekReview(this.board.tape.time+n);break;
+        case 'review-mark':this.seekReview(n);break;
+        case 'battle-shop':
+          if(this.combat&&!this.review){this.battleShop=!this.battleShop;this.hud.market();}
+          break;
+        case 'fighter':{
+          const unit=this.board.tape?.list[n];
+          if(this.combat&&unit)this.pages.open('unit',{unit,side:unit.side,live:true});
+          break;
+        }
         case 'pin':this.pin(id);break;
         case 'key':this.setting(id,button.dataset.v);break;
         default:
@@ -393,7 +429,7 @@
       const g=this.game;if(!g)return;
       if(g.net){this.left=this.room.remaining();this.room.updateClock();}
       if(g.phase==='story'){if(!this.pages.current)this.story.frame(dt);return;}
-      const frozen=this.pages.current&&!g.net&&!['result','end'].includes(g.phase);
+      const frozen=this.pages.current&&!g.net&&(this.review||!['result','end'].includes(g.phase));
       if(frozen)return;
       this.clock+=dt;
       const t=this.board.tape;

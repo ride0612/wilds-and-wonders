@@ -33,7 +33,14 @@ function html(){
       Object.defineProperty(cache,file,{enumerable:true,get(){
         if(url)return url;
         const el=document.getElementById('packed-'+i);
-        const bytes=Uint8Array.from(atob(el.textContent),x=>x.charCodeAt(0));
+        // Decode straight into bytes when available. Older WebViews can fill
+        // a preallocated buffer without creating a string iterator per byte.
+        let bytes;
+        if(typeof Uint8Array.fromBase64==='function')bytes=Uint8Array.fromBase64(el.textContent);
+        else{
+          const s=atob(el.textContent);bytes=new Uint8Array(s.length);
+          for(let j=0;j<s.length;j++)bytes[j]=s.charCodeAt(j);
+        }
         url=URL.createObjectURL(new Blob([bytes],{type:file.endsWith('.svg')?'image/svg+xml':'image/webp'}));
         el.remove();return url;
       }});

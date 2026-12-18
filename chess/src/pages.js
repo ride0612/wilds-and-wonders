@@ -160,7 +160,7 @@
         ${row('备战时限','seconds',[[30,'30 秒'],[60,'60 秒'],[90,'90 秒']],!!net||!s.timed)}
         <div class="setting-checks">
           ${check('timed','备战倒计时',!!net)}${check('muted','全部静音') + check('motion','环境动态') + check('guidance','新手提示')+
-            check('grid','常显格线')+check('numbers','战斗数字')+check('items','显示装备')}
+            check('grid','常显格线')+check('numbers','战斗数字')+check('items','显示装备')+check('largeText','剧情大字')}
         </div>
         <p class="note">${net?'好友房按房主设置计时，打开菜单时对局继续。':'关闭备战倒计时后，可自由安排布阵时间。'} 无法使用 WebGL 时自动切换至轻量棋子。</p>
         <div class="page-end">${a.inMatch?action('to-home',ico('home',20)+(net?'离开房间':'存档并回大厅')):''}
@@ -171,12 +171,12 @@
         ['book','梁山夜渡','十二场战斗共用一支队伍。每三回遇到首领。若未取胜，可保留队伍重试，本关敌人会逐步削弱。剧情抉择影响后文，跳读会停在下个选择处。'],
         ['coin','招募与升星','点击商店购买。三个相同星级的同名好汉自动升一星，最高三星。备战席有九格，满席时仍可买能立即合成的牌。'],
         ['people','布阵与羁绊','下半场是你的阵地。把铁壁放前排，神射放后排。拖动或依次点击两个格子换位。上阵不同好汉激活同一羁绊，选中好汉能看射程。'],
-        ['bag','合成与出售','把散件拖到另一件散件或好汉身上合成。每人最多三件装备。将好汉拖到商店出售，装备会回到背包。右键查看详情。'],
+        ['bag','装备与撤销','散件可以拖到好汉身上或另一件散件上。拖到商店出售好汉会返还装备。单人备战按 Z 可撤销 20 步。刷新、开战或离开对局会清空记录。'],
         ['xp','金币与人口','等级决定上场人数。保留每 10 金币多收 1 金利息，上限 5 金。锁定后商店保留到下轮。可在图鉴中标记想要的好汉。'],
         ['pvp','八人会武','共用有限牌池，生命归零即淘汰。败方扣除生命，第 22 回合起输掉即出局。强化三选一，每项可换一次。聚义选将时，生命较低的棋手先选。']
       ];
       return `<div class="guide-cards">${p.map(([icon,t,copy])=>`<article><h3>${ico(icon,22)} ${t}</h3><p>${copy}</p></article>`).join('')}</div><div class="key-map">
-        ${[['1 – 5','招募'],['D','刷新'],['F','买经验'],['L','锁店'],['Q','自动补位'],['E','出售'],['空格','开战或暂停'],['T','切换速度'],['S','跳过战斗'],['Tab','图鉴'],['M','静音'],['Esc','取消或设置']].map(([k,v])=>`<span><kbd>${k}</kbd> ${v}</span>`).join('')}</div>`;
+        ${[['1 – 5','招募'],['D','刷新'],['F','买经验'],['L','锁店'],['Q','自动补位'],['E','出售'],['空格','开战或暂停'],['T','切换速度'],['S','跳至战报'],['Tab','图鉴'],['M','静音'],['Esc','取消或设置'],['Z','撤销一步'],['← →','回放前后 1 秒'],['F11','全屏']].map(([k,v])=>`<span><kbd>${k}</kbd> ${v}</span>`).join('')}</div>`;
     }
     records(){
       const list=this.a.profile.history;
@@ -295,7 +295,7 @@
         <div class="choice-footer">${action('showChoices',ico('scout')+' 查看棋盘')}
         ${action('codex',ico('book')+' 查阅图鉴')}</div></div>`;
     }
-    result(){this.open('result',{side:0,stat:'damage'});}
+    result(tab){this.open('result',tab||{side:0,stat:'damage'});}
     end(){this.open('end');}
     report(){
       const a=this.a,g=a.game,t=a.board.tape,r=g.result,p=a.p,c=this.current;

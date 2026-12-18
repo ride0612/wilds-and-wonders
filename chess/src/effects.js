@@ -495,7 +495,7 @@
     const time=tape.time;
     g.save();under.save();g.lineCap='round';g.lineJoin='round';
     for (const {e,pos,color,seq} of tape.fx) {
-      const dt=time-e.t,u=tape.units.get(e.uid);
+      const dt=time-e.t;
       if(e.jump && dt>=0 && dt<e.duration) {
         const z=dt/e.duration;
         let last=aimPos(tape.at(e.uid));
@@ -506,7 +506,9 @@
         }
         pulse(under,pos,color,z,48);
       }
-      if(!u || dt<0 || (e.type!=='cast' && e.type!=='attack'))continue;
+      if(dt<0 || (e.type!=='cast' && e.type!=='attack'))continue;
+      const u=tape.units.get(e.uid);
+      if(!u)continue;
       const t=dt-e.hit;
       if(e.type==='cast'){
         if(t<.83)castFX(under,g,tape,e,pos,u.id,color,seq,low);
@@ -525,6 +527,7 @@
       }
     }
     for(const {e,pos,seq} of tape.fx) {
+      if(e.type!=='death' && e.type!=='damage')continue;
       const dt=time-e.t, a=aimPos(pos);
       if(e.type==='death' && dt<.85) {
         const h=clamp(dt/.85);
@@ -551,12 +554,66 @@
     }
     g.restore();under.restore();
   }
-  function combatText(g,tape,showNumbers) {
+  // Keep skill names below the round ribbon, then stagger hit numbers around
+  // their target's shoulders rather than through the health bars.
+  const banners=[[0,0],[0,-32],[52,0],[-52,0],[0,32],[71,32],[-71,32],[0,64],[0,96]];
+  const shoulders=[[1,0],[-1,0],[1,-36],[-1,-36],[1,36],[-1,36],[0,-15],[0,21]];
+  function place(boxes,x,y,rx,ry,spots,dx=1) {
+    let best=Infinity,px=x,py=y;
+    for(const [sx,sy] of spots){
+      const X=clamp(x+sx*dx,244+rx,1367-rx),Y=clamp(y+sy,66+ry,605-ry);
+      let penalty=0;
+      for(const b of boxes){
+        const overlap=rx+b.rx-Math.abs(X-b.x);
+        if(overlap>0)penalty+=overlap*Math.max(0,ry+b.ry-Math.abs(Y-b.y));
+        if(penalty>=best)break;
+      }
+      if(penalty<best){px=X;py=Y;best=penalty;}
+      if(!best)break;
+    }
+    return {x:px,y:py,rx,ry};
+  }
+  const numbered=e=>e.amount && (e.type==='damage'||e.type==='shield'||e.type==='heal'&&e.amount>=18);
+  const amount=e=>(e.type==='damage'?'':'+')+Math.round(e.amount);
+  const fontSize=e=>e.crit || e.kind==='skill'?23:17;
+  const captionY=(pos,u)=>pos.y-pos.size*1.46-(u.items?.length||u.boss?54:34);
+  // A read-only pass through recorded events fixes each label at its impact
+  // point. It never jumps to a different lane when an older label fades, and
+  // a skip, rewind or different playback speed yields the identical layout.
+  function captionLayout(replay,plates) {
+    const reader=new C.Tape(replay),positions=new Map();
+    let stamp=-1,active=[],boxes;
+    const labels=replay.events.filter(e=>e.type==='cast'||numbered(e));
+    labels.sort((a,b)=>a.t-b.t || (b.type==='cast')-(a.type==='cast'));
+    for(const e of labels){
+      if(e.t!==stamp){
+        stamp=e.t;
+        reader.seek(stamp);
+        active=active.filter(b=>b.end>stamp);
+        boxes=active.slice();
+        plates(reader.list.map(u=>reader.frame(u)).sort((a,b)=>a.y-b.y),boxes);
+      }
+      const hit=reader.fx.findLast(z=>z.e===e);
+      if(!hit)continue;
+      const {pos,seq}=hit,cast=e.type==='cast';
+      const base=fontSize(e),side=e.type==='heal'?-1:e.type==='shield'?1:seq%2?1:-1;
+      const box=cast?
+        place(boxes,pos.x,captionY(pos,reader.units.get(e.uid)),64,15,banners):
+        place(boxes,pos.x,pos.y-pos.size*.86-(pos.lift||0),3+base*.32*amount(e).length,
+          base*.5+10,shoulders,side*pos.size*.6);
+      box.end=e.t+(cast?.86:.83);
+      boxes.push(box);active.push(box);positions.set(e,box);
+    }
+    return positions;
+  }
+  function combatText(g,tape,showNumbers,positions) {
     const t=tape.time;
-    for(const {e,pos,color,seq} of tape.fx) {
-      const age=Math.max(0,t-e.t),u=tape.units.get(e.uid);
+    for(const {e,pos,color} of tape.fx) {
+      const age=Math.max(0,t-e.t);
       if (e.type==='cast' && age<.86) {
-        g.save();const x=pos.x,y=Math.max(23,pos.y-pos.size*1.46-(u.items?.length?47:29)-8*clamp(age*3));
+        const u=tape.units.get(e.uid);
+        const {x,y}=positions?.get(e)||{x:pos.x,y:Math.max(23,captionY(pos,u))};
+        g.save();
         g.globalAlpha=clamp((.86-age)*4)*clamp(age*18);
         const grad=g.createLinearGradient(x-74,0,x+74,0);
         grad.addColorStop(0,'#03141d00');grad.addColorStop(.28,'#03141ddd');grad.addColorStop(.72,'#03141ddd');grad.addColorStop(1,'#03141d00');
@@ -568,15 +625,18 @@
         text(g,C.heroes[u.id].skill,x+3,y,19,'#fff3c5',800,true);
         g.restore();
       }
-      if(!showNumbers || !e.amount || !['damage','heal','shield'].includes(e.type) || age>.83 || (e.type==='heal'&&e.amount<18))continue;
-      const heal=e.type==='heal', shield=e.type==='shield', big=e.crit || e.kind==='skill';
-      const x=pos.x+(rand(seq)-.5)*56+(heal?-29:shield?34:18)*age;
-      const y=pos.y-pos.size*(heal?1.2:shield?.58:1.09)-(48+rand(seq+7)*22)*Math.sqrt(age)+18*age*age;
-      const size=(big?27:19)*(1+.18*Math.cos(Math.min(pi,age*23)));
+    }
+    if(!showNumbers)return;
+    for(const {e,pos} of tape.fx){
+      const age=Math.max(0,t-e.t);
+      if(age>.83 || !numbered(e))continue;
+      const heal=e.type==='heal',shield=e.type==='shield';
+      const {x,y}=positions?.get(e)||{x:pos.x,y:pos.y-pos.size*.86};
+      const size=fontSize(e)*(1+.24*(1-clamp(age*7))**2);
       g.save();g.globalAlpha=clamp((.83-age)/.32);
-      text(g,(heal||shield?'+':'')+Math.round(e.amount),x,y,size,heal?'#8affb8':shield?'#adf6ff':e.crit?'#ffa343':e.kind==='skill'?'#a0e3ff':'#fff7cf',900,true);
+      text(g,amount(e),x,y+9-21*Math.sqrt(age),size,heal?'#8affb8':shield?'#adf6ff':e.crit?'#ffa343':e.kind==='skill'?'#a0e3ff':'#fff7cf',900,true);
       g.restore();
     }
   }
-  C.FX={drawFX,combatText,alpha,rand,ellipse,stroke,star,aura,text,sparks,arc,sigil,bubble,pulse};
+  C.FX={drawFX,combatText,captionLayout,alpha,rand,ellipse,stroke,star,aura,text,sparks,arc,sigil,bubble,pulse};
 })(globalThis.Folio);

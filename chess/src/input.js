@@ -20,12 +20,14 @@
       window.addEventListener('dragstart',e=>e.preventDefault());
     }
     input(e){
+      if(e.target.id==='replaySeek'){this.a.seekReview(e.target.valueAsNumber);return;}
       const k=e.target.dataset.volume;if(!k)return;
       const n=Number(e.target.value);this.a.setting(k,n/100);
       e.target.nextElementSibling.textContent=n+'%';
     }
     cancelDrag(){
       const a=this.a,b=a.board;
+      if(this.press?.active)a.hud.clearTip();
       if(this.press?.timer)clearTimeout(this.press.timer);
       this.press=null;$('ghost').hidden=$('liquidate').hidden=true;
       $('field').classList.remove('drag');b.drag=b.over=-1;
@@ -100,6 +102,14 @@
       const target=document.elementFromPoint(e.clientX,e.clientY);
       b.over=inField(target)?b.hit(x,y,!p.bag):-1;
       if(!p.bag)sell.classList.toggle('hot',!!target?.closest('#market'));
+      if(p.bag){
+        const j=num(bagAt(target));
+        const key=j!==undefined&&p.index!==j?'craft:'+p.index+':'+j:
+          b.over>=0&&b.over<37&&C.unitAt(a.p,b.over)?'wear:'+p.index+':'+b.over:'';
+        a.hud.showTip(key,x,y);
+      }else{
+        a.hud.showTip(b.over>=0&&b.over<37?'swap:'+p.slot+':'+b.over:'',x,y);
+      }
     }
     pointerup(e){
       const a=this.a,p=this.press;if(!p||p.pid!==e.pointerId)return;
@@ -142,8 +152,9 @@
         }else if(a.game.phase==='prepare'){
           const k=b.hit(x,y);
           const u=k>=100?C.unitAt(a.foe,k-100):C.unitAt(a.p,k);
+          if(a.selected>=0&&k!==a.selected&&k>=0&&k<37)tip='swap:'+a.selected+':'+k;
           if(u){
-            tip='slot:'+k;
+            if(!tip)tip='slot:'+k;
             if(k<100&&a.canPlan)$('field').classList.add('pick');
           }
           b.over=k;
@@ -206,11 +217,18 @@
         else pages.open('settings');
         return;
       }
-      if(e.target.matches('input,textarea,select')){
+      const seeking=e.target.id==='replaySeek'&&a.review&&!pages.current;
+      if(e.target.matches('input,textarea,select')&&!seeking){
         if(k==='enter'&&pages.current?.type==='room')a.room.action('room-join');
         return;
       }
       if(k==='m'){if(!e.repeat)a.setting('muted');return;}
+      if(a.review&&!pages.current&&(k==='arrowleft'||k==='arrowright')){
+        e.preventDefault();
+        a.seekReview(a.board.tape.time+(k==='arrowleft'?-1:1));
+        return;
+      }
+      if(k===' '&&e.repeat)e.preventDefault();
       if(e.repeat)return;
       if(k==='enter'&&e.target.matches('button'))return;
       if(k==='tab'&&(!pages.current||pages.current.type==='codex')&&!e.shiftKey){
@@ -238,7 +256,8 @@
         if(a.scouting&&k===' ')a.scout(-1);
         return;
       }
-      if(k==='e'){
+      if(k==='z'&&!g.net)a.act('undo');
+      else if(k==='e'){
         const i=a.selected>=0?a.selected:a.board.over;
         if(i>=0&&i<37&&C.unitAt(a.p,i))a.act('sell',i);
       }else if(/^[1-5]$/.test(k))a.act('buy',Number(k)-1);

@@ -10,14 +10,51 @@
   const isBench = n=> n>=28 && n<37;
   const tagColor=star=>['','#ebf1ec','#91d9ff','#ffd251'][star];
   const sides=['#7ef0bd','#ff796d'];
-  const getImage=src=>{const a=new Image();a.src=src;return a;};
+  const gold='#ffe299', water='#97fff1', jade='#bcff95', blocked='#ff9d78';
   function diamond(g,x,y,w,h,c) {
     g.beginPath();g.moveTo(x,y-h);g.lineTo(x+w,y);g.lineTo(x,y+h);g.lineTo(x-w,y);g.closePath();
     g.fillStyle=c;g.fill();
   }
   function hex(g,x,y,rx,ry) {
-    g.beginPath();g.moveTo(x,y-ry);g.lineTo(x+rx,y-ry*.5);g.lineTo(x+rx,y+ry*.5);
+    g.moveTo(x,y-ry);g.lineTo(x+rx,y-ry*.5);g.lineTo(x+rx,y+ry*.5);
     g.lineTo(x,y+ry);g.lineTo(x-rx,y+ry*.5);g.lineTo(x-rx,y-ry*.5);g.closePath();
+  }
+  // A foot-to-foot guide. It sits behind the figures, with the same end points
+  // as hit testing. Keep the seal to the side, clear of the drag portrait.
+  function route(g,from,to,t,c) {
+    const {x,y}=point(from),dest=point(to),dx=dest.x-x,dy=dest.y-y;
+    const arch=Math.min(56,Math.hypot(dx,dy)*.18);
+    g.save();g.lineCap='round';
+    g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+dx*.5,y+dy*.5-arch,dest.x,dest.y);
+    g.strokeStyle='#04182491';g.lineWidth=5;g.stroke();
+    g.setLineDash([8,8]);g.lineDashOffset=-t*32;g.lineWidth=2.4;g.strokeStyle=c;g.stroke();
+    g.restore();
+  }
+  function targetSeal(g,slot,action,plates) {
+    const p=point(slot),bench=isBench(slot);
+    let x=p.x+(bench?41:p.rx*.78),y=p.y+(bench?13:14);
+    if(!bench && plates.some(b=>Math.abs(x-b.x)<20+b.rx && Math.abs(y-b.y)<17+b.ry)){
+      x=p.x-p.rx*.78;
+      if(plates.some(b=>Math.abs(x-b.x)<20+b.rx && Math.abs(y-b.y)<17+b.ry))y-=22;
+    }
+    const c=action==='deny'?blocked:action==='swap'||action==='combine'?gold:water;
+    g.save();g.lineCap=g.lineJoin='round';
+    diamond(g,x,y,20,17,'#061724');diamond(g,x,y,18,15,c);diamond(g,x,y,16,13,'#10293c');
+    if(action==='swap'){
+      for(const d of [-1,1]){
+        stroke(g,x-7*d,y-3*d,x+7*d,y-3*d,c,2);
+        stroke(g,x+3*d,y-7*d,x+7*d,y-3*d,c,2);
+      }
+    }else if(action==='combine'){
+      star(g,x,y,10,c,4,0,.39);
+    }else if(action==='deny'){
+      for(const d of [-1,1])stroke(g,x-5,y+5*d,x+5,y-5*d,c,2.6);
+    }else if(action==='equip'){
+      stroke(g,x-6,y,x-2,y+4,c,2.4);stroke(g,x-2,y+4,x+6,y-5,c,2.4);
+    }else{
+      stroke(g,x-6,y,x+6,y,c,2.2);stroke(g,x,y-6,x,y+6,c,2.2);
+    }
+    g.restore();
   }
   class Board {
     constructor(settings) {
@@ -25,7 +62,7 @@
       this.g=$('ground').getContext('2d');this.fx=$('magic').getContext('2d');
       this.actors=new Map();this.stand=[];this.rendered=[];this.items={};this.sprites={};
       this.tape=null;this.clock=0;this.selected=-1;this.over=-1;this.drag=-1;
-      this.focus=null;this.preview=null;this.flares=[];this.lastDraw=-1;this.pin=null;
+      this.focus=null;this.preview=null;this.flares=[];this.still=null;
       this.renderer=null;this.failed=false;
       this.rescale();
     }
@@ -45,8 +82,10 @@
         key.position.set(-3,5,4);rim.position.set(2,3,-4);
         this.scene.add(key,rim);this.key=key;this.rim=rim;
         this.lighting();
-        cvs.addEventListener('webglcontextlost',e=>{e.preventDefault();this.failed=true;cvs.hidden=true;});
-        cvs.addEventListener('webglcontextrestored',()=>{this.failed=false;this.rescale();});
+        cvs.addEventListener('webglcontextlost',e=>{
+          e.preventDefault();this.failed=true;cvs.hidden=true;this.invalidate();
+        });
+        cvs.addEventListener('webglcontextrestored',()=>{this.failed=false;this.reconcile();this.rescale();});
         this.rescale();
       }catch(err){this.failed=true;$('world').hidden=true;console.warn('改用离线棋子图层',String(err));}
     }
@@ -56,6 +95,7 @@
       this.key.color.setHex(tones[0]);this.rim.color.setHex(tones[1]);
     }
     rescale(){
+      this.still=null;
       const ratio=clamp(Math.max(1,(devicePixelRatio||1)*Math.min(innerWidth/1600,innerHeight/900)),1,1.8);
       const resolution=this.settings.quality==='high'?Math.max(1.2,ratio):1;
       for(const g of [this.g,this.fx]){
@@ -67,9 +107,28 @@
         this.renderer.setPixelRatio(dpr);this.renderer.setSize(W,H,false);
       }
       $('world').hidden=!this.active3D();
+      // Canvas resizing clears every layer, even when playback is paused.
+      if(this.tape)this.draw(this.clock);
     }
     active3D(){return this.renderer && !this.failed && this.settings.quality!=='lite';}
+    invalidate(){
+      this.still=null;
+      // Newly loaded fallback sprites must also appear on a paused replay.
+      if(!this.tape || this.pendingFrame)return;
+      const clock=this.clock;
+      this.pendingFrame=requestAnimationFrame(()=>{
+        this.pendingFrame=null;
+        if(this.tape && clock===this.clock)this.draw(clock);
+      });
+    }
+    image(src){
+      const a=new Image();
+      a.onload=()=>this.invalidate();
+      a.src=src;
+      return a;
+    }
     release() {
+      this.still=this.captions=null;
       for(const v of this.actors.values())v.dispose();
       this.actors.clear();this.stand=[];this.rendered=[];this.flares=[];this.tape=null;
       if(this.renderer&&!this.failed)this.renderer.clear();
@@ -90,6 +149,7 @@
       }
     }
     plan(p,foe,snap=false) {
+      this.still=null;
       const previous=new Map(this.rendered.map(f=>[f.u.uid,f]));
       this.tape=null;this.stand=[];this.player=p;this.foe=foe;
       const add=(owner,unit,slot,side)=>{
@@ -145,38 +205,77 @@
       }
       return unit;
     }
-    ground(t,frames) {
-      const g=this.g, moving=this.drag!==-1 || this.selected!==-1, grid=this.settings.grid;
-      const chosen=this.drag!==-1?this.drag:this.selected;
-      const u=chosen>=0?C.unitAt(this.player,chosen):null;
-      const range=u?C.heroes[u.id].range:0;
+    // Read-only formation preview. For a component, rate the finished item
+    // rather than the ingredient. A full loadout may still accept a combine.
+    forecast(){
+      const p=this.player, over=this.over;
+      if(this.tape || !p)return {chosen:-1,origin:-1};
+      const item=this.drag<0 && this.preview?p.bag.indexOf(this.preview):-1;
+      const chosen=item>=0?-1:this.drag>=0?this.drag:this.selected;
+      const unit=C.unitAt(p,chosen),target=C.unitAt(p,over);
+      const swapOnly=isBench(chosen) && p.board.filter(Boolean).length>=p.level;
+      let offers=null,action=null;
+      if(item>=0){
+        offers=[];
+        for(const {u} of this.stand)if(!u.side){
+          const q=C.equipPreview(p,item,u.slot);
+          offers[u.slot]={...q,preferred:q.ok && C.fitItem(q.item,u.id)>=8/9};
+        }
+        if(over>=0 && over<37){
+          const q=offers[over];
+          action=!q?.ok?'deny':q.combined?'combine':'equip';
+        }
+      }else if(unit && over>=0 && over<37 && over!==chosen){
+        action=target?'swap':swapOnly && !isBench(over)?'deny':'move';
+      }
+      const origin=unit && action && action!=='deny'?over:chosen;
+      return {chosen,swapOnly,action,offers,origin,range:unit?C.heroes[unit.id].range:0};
+    }
+    ground(t,frames,view) {
+      const {chosen,swapOnly,offers,action,origin,range}=view;
+      const g=this.g,moving=chosen>=0,grid=this.settings.grid;
       const pulse=.5+.5*Math.sin(t*4);
       g.save();g.lineJoin='round';
-      if(!this.tape && (moving || grid || this.preview!==null || this.over!==-1)){
-        const eligible=new Set(frames.filter(f=>!f.u.side && !f.bench).map(f=>f.u.slot));
-        for(let i=0;i<56;i++){
-          const p=points[i],j=i-28, enemy=j<0;
-          if(enemy && !moving && !grid)continue;
-          const hl=(!enemy && j===this.over);
-          const own=(!enemy && j===chosen);
-          const r=chosen>=0 && chosen<28 && range && C.distance(chosen+28,i)<=range;
-          let fill=enemy?'#b34a4308':'#07425111',line=enemy?'#e9dbc822':'#cefff370',weight=1.25;
-          if(!enemy && moving){fill=eligible.has(j)?'#00989956':'#0d788786';line='#78f6f5cc';weight=1.75;}
-          if(r){fill=enemy?'#ed8d6047':'#2ffbc755';line=enemy?'#ffe1a9b0':'#a4ffcecc';}
-          if(hl||own){
-            fill=own?'#ffda784c':moving?'#4fffd99a':'#96fbeb48';line=own?'#ffe296':'#bafcff';weight=3.2;
-            aura(g,p.x,p.y,p.rx*1.4,own?'#ffde81':'#98f8ed',.64,.6);
+      if (!this.tape) {
+        // Batch unchanged cells, especially on the default 56-tile board.
+        const layer=(start,end,test,fill,line,width)=>{
+          g.beginPath();
+          for(let i=start;i<end;i++){
+            if(test && !test(i))continue;
+            const p=points[i];
+            hex(g,p.x,p.y,p.rx*.973,p.ry*.975);
           }
-          if(!moving && !grid && !hl)continue;
-          hex(g,p.x,p.y,p.rx*.973,p.ry*.975);
-          g.fillStyle=fill;g.fill();g.lineWidth=weight;g.strokeStyle=line;g.stroke();
-          if((hl||own) && !enemy){
-            hex(g,p.x,p.y,p.rx*.875,p.ry*.872);
-            g.lineWidth=1;g.strokeStyle=line;g.stroke();
+          g.fillStyle=fill;g.fill();g.lineWidth=width;g.strokeStyle=line;g.stroke();
+        };
+        if(grid){
+          layer(0,28,null,'#b34a4308','#e9dbc822',1.25);
+          layer(28,56,null,'#07425111',swapOnly||offers?'#cefff32a':'#cefff370',1.25);
+        }
+        if(moving){
+          layer(28,56,swapOnly?i=>this.player.board[i-28]:null,'#095e745c','#71ede2bc',1.8);
+          if(origin>=0 && origin<28){
+            const reach=i=>C.distance(origin+28,i)<=range;
+            layer(0,28,reach,'#e777473e','#ffde99cc',1.8);
+            layer(28,56,i=>(!swapOnly||this.player.board[i-28])&&reach(i),'#68ffca35','#a2ffcebc',1.7);
           }
         }
-      }
-      if (!this.tape) {
+        if(offers){
+          layer(28,56,i=>offers[i-28]?.ok,'#087f894d','#8af1e4c9',1.8);
+          layer(28,56,i=>offers[i-28]?.preferred,'#aadf5332',jade,2.5);
+        }
+        for(const j of [chosen,this.over]){
+          if(j<0 || j>=28)continue;
+          const p=point(j),own=j===chosen;
+          const c=own?gold:action==='deny'?blocked:action==='combine'||action==='swap'?gold:water;
+          aura(g,p.x,p.y,p.rx*1.4,c,.49,.6);
+          g.beginPath();hex(g,p.x,p.y,p.rx*.973,p.ry*.975);
+          g.fillStyle=action==='deny'&&!own?'#c62e2859':alpha(c,own?.32:.24);g.fill();
+          g.strokeStyle='#0a2334b0';g.lineWidth=5;g.stroke();
+          g.strokeStyle=c;g.lineWidth=3;g.stroke();
+          g.beginPath();hex(g,p.x,p.y,p.rx*.871,p.ry*.865);
+          g.strokeStyle=alpha(c,.9);g.lineWidth=1.5;g.stroke();
+          if(chosen===this.over)break;
+        }
         const y=(points[22].y+points[29].y)/2;
         const edge=g.createLinearGradient(297,0,1303,0);
         edge.addColorStop(0,'#ffe29000');edge.addColorStop(.22,'#ffe7af9c');edge.addColorStop(.5,'#fff5c860');edge.addColorStop(.78,'#ffe7af9c');edge.addColorStop(1,'#ffe29000');
@@ -190,13 +289,13 @@
         g.beginPath();g.moveTo(x+s,y);g.lineTo(x+w-s,y);g.lineTo(x+w,y+h*.78);g.lineTo(x+w-8,y+h);g.lineTo(x+8,y+h);g.lineTo(x,y+h*.78);g.closePath();
       };
       path(290,627,1020,79,22);g.fillStyle=grad;g.fill();g.strokeStyle='#e5c187e3';g.lineWidth=1.6;g.stroke();
-      const occupied=new Set(frames.filter(f=>f.bench).map(f=>f.u.slot));
       for(let i=0;i<9;i++){
-        const d=point(i+28), hl=this.over===i+28,active=chosen===i+28,has=occupied.has(i+28);
-        const c=hl?'#b8ffef':active?'#ffc565':has?'#ccaf75':'#95b6b9';
+        const d=point(i+28),hl=this.over===i+28,active=chosen===i+28,has=this.player?.bench[i];
+        const q=offers?.[i+28],match=has && this.focus===has.id;
+        const c=hl&&action==='deny'?blocked:active||match?gold:q?.preferred?jade:hl||q?.ok?water:has?'#ccaf75':'#95b6b9';
         path(d.x-53,634,106,64,8);
-        g.lineWidth=(hl||active)?2:1.1;g.strokeStyle=alpha(c,hl||has||active?.98:.58);g.stroke();
-        g.fillStyle=hl?'#46ded16e':active?'#b9894366':i%2?'#29455469':'#0c223080';g.fill();
+        g.lineWidth=(hl||active||match||q?.preferred)?2.4:1.1;g.strokeStyle=alpha(c,hl||has||active?.98:.58);g.stroke();
+        g.fillStyle=hl||active||match||q?.preferred?alpha(c,.29):i%2?'#29455469':'#0c223080';g.fill();
         if(!has) {
           diamond(g,d.x,664,13,6.9,alpha(c,.4));
           diamond(g,d.x,664,10,5,'#122337');
@@ -205,6 +304,7 @@
           stroke(g,d.x+34,664,d.x+17,664,alpha(c,.5),1);
         }
       }
+      if(moving && (action==='swap'||action==='move'))route(g,chosen,this.over,t,action==='swap'?gold:water);
       for (const f of frames){
         const {u,x,y,size}=f, dying=clamp(f.dying),s=size*.52;
         g.save();g.globalAlpha=(f.lift>0?.58:1)*(1-dying);
@@ -216,12 +316,13 @@
             sigil(g,{x,y},s+10,t*.56,'#ff7b43',8);
             aura(g,x,y,s*1.54,'#fb5028',.32+.18*pulse,.44);
           }
-          const focus=this.focus && (C.heroes[u.id].traits.includes(this.focus)||this.focus===u.id);
+          const focus=!u.side && this.focus && (C.heroes[u.id].traits.includes(this.focus)||this.focus===u.id);
           const selected=u.slot!==undefined && (u.slot===chosen||u.slot===this.over);
-          const recommend=!u.side && this.preview && C.fitItem(this.preview,u.id)>.87;
+          const recommend=offers?.[u.slot]?.preferred;
           if(focus||selected||recommend) {
-            sigil(g,{x,y},s+6,t*.9,recommend?'#c2ff99':'#ffe5a1',6);
-            aura(g,x,y,s*1.4,'#ffe483',.36+.18*pulse,.44);
+            const tint=selected&&action==='deny'?blocked:recommend?jade:gold;
+            sigil(g,{x,y},s+6,t*.9,tint,6);
+            aura(g,x,y,s*1.4,tint,.36+.18*pulse,.44);
           }
           ellipse(g,x,y,s,s*.415,alpha(color,.13),alpha('#082239',.64),4.2);
           ellipse(g,x,y,s,s*.415,null,alpha(color,.97),2.3);
@@ -234,13 +335,13 @@
       }
       g.restore();
     }
-    models(frames,time,dt) {
+    models(frames,time,dt,chosen) {
       const usd=this.active3D();
       if(usd)for(const obj of this.actors.values())obj.root.visible=false;
       for(const f of frames) {
         if(f.dying===1)continue;
         const {u,x,y,size,lift,yaw}=f;
-        const selected=u.slot!==undefined && (u.slot===this.selected || u.slot===this.over);
+        const selected=u.slot!==undefined && (u.slot===chosen || u.slot===this.over);
         const fade=1-clamp((f.dying-.49)/.51), liftY=lift+(selected?5:0);
         if(usd) {
           const obj=this.actors.get(u.uid); if(!obj)continue;
@@ -250,13 +351,13 @@
           root.rotation.y=yaw;root.scale.setScalar(size);
           if(mat.transparent!==(fade<1)){mat.transparent=fade<1;mat.needsUpdate=true;}
           mat.opacity=fade;
-          const highlight=f.hit*.52+(selected?.16:0);
+          const highlight=f.hit*.52+(selected?.085:0);
           const flare=u.boss?.065+.03*Math.sin(time*3):0;
           mat.emissive.setRGB(highlight+flare,highlight*.78,highlight*.58+flare*.34);
           obj.pose({time,dt,walk:f.walk,attack:f.attack,cast:f.cast,hit:f.hit,dead:f.dying,seed:u.seed,win:f.win});
         }else{
           const back=Math.cos(yaw)<0,key=u.id+(back?'-back':'-front');
-          const img=this.sprites[key] ||= getImage(asset('pawns/'+key+'.webp'));
+          const img=this.sprites[key] ||= this.image(asset('pawns/'+key+'.webp'));
           if(!img.naturalWidth)continue;
           const g=this.g,w=size*2.56;
           g.save();g.translate(x,y-liftY);
@@ -267,11 +368,35 @@
       }
       if(usd)this.renderer.render(this.scene,this.cam);
     }
-    bars(g,frames,t) {
+    plateLayout(frames,plates) {
       const bars=[];
       for(const f of frames){
         if(f.dying>=0)continue;
-        const {u,x,y,size,lift}=f;
+        const {u,x,y,lift}=f;
+        const w=f.bench?56:u.boss?105:u.star===3?86:75;
+        const gear=this.settings.items!==false?u.items.length:0;
+        const n=u.star||1,l=Math.round(x)-Math.round(w/2),left=l-16-(n-1)*11,right=l+w+2;
+        let top=f.bench?607:Math.max(gear||u.boss?88:66,Math.floor(y-alt(f)-lift-10));
+        // Frames are in back-to-front order. Account for rank stars and
+        // item rows as well as the health bars on moving fighters.
+        if(!f.bench)for(const a of bars){
+          if(a.f.bench || left>a.right+2 || right<a.left-2)continue;
+          const gap=u.boss||(gear && l+gear*20>a.left && l<a.right)?37:18;
+          if(Math.abs(top-a.top)<gap)top=a.top+gap;
+        }
+        bars.push({f,x:Math.round(x),top,w,gear,l,n,left,right});
+        if(plates&&!f.bench){
+          plates.push({x:(left+right)/2,y:top+5,rx:(right-left)/2,ry:8});
+          if(gear)plates.push({x:l+gear*10,y:top-12,rx:gear*10,ry:10});
+          if(u.boss)plates.push({x,y:top-14,rx:19,ry:10});
+        }
+      }
+      return bars;
+    }
+    bars(g,frames,t,plates) {
+      const bars=this.plateLayout(frames,plates);
+      for(const {f,x} of bars){
+        const {u,y,size,lift}=f;
         if(this.tape && u.shield>0 && !f.bench)bubble(g,x,y-size*.77-lift,size*.75,'#80dfff');
         if(f.stun>0) {
           for(let j=0;j<3;j++){
@@ -279,23 +404,9 @@
             star(g,x+Math.cos(a)*24,y-size*1.35+Math.sin(a)*7,8,'#ffed7e',5,a*.6,.55);
           }
         }
-        const w=f.bench?56:u.boss?105:u.star===3?86:75;
-        const clearance=(u.items.length&&this.settings.items!==false)||u.boss;
-        let top= Math.max(clearance?88:66,Math.floor(y-alt(f)-lift-10));
-        if(f.bench)top=607;
-        const bottom=y-3;
-        bars.push({f,x:Math.round(x),top,w,bottom,y});
       }
-      // Headplates of diagonally adjacent fighters may meet. Nudge just enough
-      // to leave both teams' health visible, without moving the model underneath.
-      bars.sort((a,b)=>a.y-b.y);
-      for(let i=0;i<bars.length;i++){
-        const b=bars[i], {f,x,w}=b,{u}=f;
-        for(let j=Math.max(0,i-6);j<i;j++){
-          const a=bars[j];
-          if(!f.bench&&!a.f.bench&&Math.abs(x-a.x)<w+8&&Math.abs(b.top-a.top)<22)b.top=a.top+23;
-        }
-        const top=b.top,l=x-Math.round(w/2);
+      for(const {f,x,w,l,top,n,gear} of bars){
+        const {u}=f;
         const hue=tagColor(u.star);
         if(!f.bench) {
           const green=!u.side;
@@ -315,7 +426,7 @@
           g.fillStyle='#153059';g.fillRect(l,top+8,w,3);
           g.fillStyle='#55b4ff';g.fillRect(l,top+8,Math.round(w*clamp(u.mana/u.maxMana)),3);
         }
-        const n=u.star || 1, yStar=f.bench?top+5:top+5;
+        const yStar=top+5;
         if (!f.bench) {
           g.fillStyle='#0a1827f5';g.fillRect(l-16-(n-1)*11,top-2,15+(n-1)*11,15);
         }
@@ -325,10 +436,10 @@
           star(g,xs,yStar,6.3,hue,5,0,.5);
         }
         if (u.boss)text(g,'首领',x,top-14,16,'#ffce83');
-        if (this.settings.items!==false && u.items.length){
+        if(gear){
           const px=f.bench?17:18;
           u.items.forEach((id,j)=>{
-            const a=this.items[id] ||= getImage(itemSrc(id));
+            const a=this.items[id] ||= this.image(itemSrc(id));
             if(!a.naturalWidth)return;
             const xx=f.bench?Math.round(x+(j-u.items.length/2)*(px+2)):l+j*(px+2);
             const yy=f.bench?681:top-px-3;
@@ -369,6 +480,13 @@
     draw(time,dt=0) {
       this.clock=time;
       const tape=this.tape,t=tape?tape.time:time;
+      // Once a 2D planning frame has settled there is nothing to animate.
+      // Sprite and item load events, a new plan and rescaling invalidate it.
+      if(!tape && this.settings.quality==='lite' && !this.flares.length && !this.stand.some(f=>f.transition)){
+        const next=[this.over,this.drag,this.selected,this.preview,this.focus,this.settings.grid,this.settings.items,this.player?.level];
+        if(this.still && next.every((v,i)=>v===this.still[i]))return;
+        this.still=next;
+      }else this.still=null;
       const frames=this.stand.map(k=>{
         if(!k.transition)return k;
         const f=clamp((time-k.transition.start)/.25);
@@ -381,11 +499,20 @@
       const g=this.g,fx=this.fx;
       g.clearRect(0,0,W,H);fx.clearRect(0,0,W,H);
       this.ambience(t);
-      this.ground(t,frames);
-      this.models(frames,t,dt);
+      const view=this.forecast();
+      this.ground(this.settings.motion===false||this.settings.quality==='lite'?0:t,frames,view);
+      this.models(frames,t,dt,view.chosen);
       if(tape) C.FX.drawFX(g,fx,tape,this.settings.quality!=='high');
-      this.bars(fx,frames,t);
-      if(tape)C.FX.combatText(fx,tape,this.settings.numbers);
+      const plates=view.action?[]:null;
+      this.bars(fx,frames,t,plates);
+      if(view.action)targetSeal(fx,this.over,view.action,plates);
+      if(tape){
+        if(this.captions?.data!==tape.data || this.captions.items!==this.settings.items){
+          this.captions={data:tape.data,items:this.settings.items,
+            positions:C.FX.captionLayout(tape.data,(frames,mask)=>this.plateLayout(frames,mask))};
+        }
+        C.FX.combatText(fx,tape,this.settings.numbers,this.captions.positions);
+      }
       for(const flare of this.flares) {
         const f=frames.find(k=>k.u.uid===flare.uid);if(!f)continue;
         const q=clamp((time-flare.t)/1.06),{x,y,size}=f,merge=flare.type==='merge', color=merge?'#ffe784':'#8ffff4';
