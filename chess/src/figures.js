@@ -1013,6 +1013,11 @@
       }
     }
     const main=arms[-1].palm,off=arms[1].palm;
+    // Bone-local sockets for deterministic weapon trails and missile origins.
+    // They only describe the existing mesh. They never move an attack target.
+    function edge(p,tip,guard=V(0,.079,0)){
+      (b.edges??=[]).push({index:p.bone,guard,tip});
+    }
     // Interlocking robe fronts. The raised bound edge crosses the chest and
     // disappears behind the sash. Skirts have independent, weighted folds.
     loft(body,bare?skin:cloth,[[-.131,girth,.13,0,0,under,[hips,.95]],[.006,girth,.126,0,0,cloth,[hips,.88]],
@@ -1807,7 +1812,7 @@
       const guard=.116,q=frame(p,0,guard,0,0,side===-1?PI:0);
       // These are exactly the guard and cutting point in palm space.
       // Keeping them with the mesh makes a rewind independent of history.
-      if(snow)(b.edges??=[]).push({index:p.bone,guard:V(0,guard,0),tip:V(side*tip,guard+L,0)});
+      if(p===main||p===off)edge(p,V(side*tip,guard+L,0),V(0,guard,0));
       bladeStrip(q,[[0,-.644*w,.631*w,.02],[L*.24,-.778*w,.794*w,.021],[L*.464,-.761*w,.961*w,.021],
         [L*.627,-.646*w,1.132*w,.019],[L*.736,-.448*w,w*1.32,.018],[L*.856,.003,w*(small?.934:1.571),.016],
         [L*.945,tip*.628,tip*.925,.009],[L,tip*.962,tip,.002]],core);
@@ -1862,6 +1867,9 @@
       const p=b.joint(body,'shaft',0,.181,.315);
       const base=id==='wolf'?1.01:id==='lion'?1.024:id==='oak'?.683:.849;
       const heel=id==='oak'?-.676:-.838;
+      const tip=id==='oak'?V(-.263,base+.317):id==='knight'?V(-.184,base+.348):
+        id==='lion'?V(0,base+.036):V(id==='wolf'?.01056*sin(TAU*1.538):0,base+.352);
+      edge(p,tip,V(0,.184,0));
       rod(p,id==='lion'?0x79361e:wood,[0,heel,0],[0,base,0],.027,id==='oak'?.034:.028,detail?14:8);
       for(const y of [heel,heel+.078,-.31,.272,base-.113,base-.048])ring(p,trim,y,.036,.015,detail?10:7);
       loft(p,bronze,[[heel-.039,.028],[heel-.02,.045],[heel+.036,.043],[heel+.062,.032]],detail?12:7);
@@ -2014,6 +2022,7 @@
       }
       if(cross){
         const bolt=b.joint(main,'bolt',0,.162,-.170);
+        edge(main,V(0,.162,.348),V(0,.162,-.170));
         rod(bolt,IVORY,[0,0,0],[0,0,.622],.009,.009,6);
         rod(bolt,steel,[0,0,.593],[0,0,.722],.037,.001,5);
         if(detail)for(const s of sides){
@@ -2021,6 +2030,7 @@
           plate(vane,0xe6cda8,[[0,0],[-.047,.018],[-.112,.011],[-.143,0]],0,.003,.002);
         }
       }else{
+        edge(main,V(rest[0],rest[1],.421),V(...rest));
         rod(p,IVORY,rest,[rest[0],rest[1],.321],.009,.009,6,nock,p);
         rod(p,steel,[rest[0],rest[1],.292],[rest[0],rest[1],.421],.037,.001,5);
       }
@@ -2048,6 +2058,7 @@
       if(is('veil','fang')&&s>0)continue;
       const p=arms[s].palm;
       if(id==='forge'){
+        edge(p,V(.31*s,.381,0));
         rod(p,wood,[0,-.203,0],[0,.469,0],.037);
         const q=frame(p,0,.338,0);
         plate(q,iron,[[-.078*s,-.074],[.109*s,-.096],[.246*s,-.216],[.31*s,-.019],[.264*s,.187],[.093*s,.107],[-.078*s,.091]],0,.053);
@@ -2055,6 +2066,7 @@
         rod(q,bronze,[0,-.113,0],[0,.113,0],.069);
         scroll(q,bronze,.139*s,.003,.059,.075,s);
       } else if(id==='tusk'){
+        edge(p,V(0,.728,0));
         rod(p,iron,[0,-.17,0],[0,.728,0],.041,.018);
         for(let i=0;i<9;i++){
           const r=.065-.004*i,y=.094+.069*i;
@@ -2062,6 +2074,7 @@
         }
         tassel(frame(p,0,-.154,0),RED,.143,.033);
       } else if(id==='swift'){
+        edge(p,V(.087*s,.319,0));
         hoop(p,0xb0824c,0,.013,0,.094,.142,.014);
         rod(p,iron,[0,.062,0],[0,.285,0],.021);
         for(const d of sides)plume(p,steel,[[0,.241,0,.017],[.087*d,.319,0,.029],[.144*d,.253,0,.015],[.123*d,.195,0,.002]],6);
@@ -2078,6 +2091,7 @@
         egg(q,RED,0,.072,0,.103,.053,.106);
         hoop(q,wood,0,.137,0,.061,.087,.013,12);
       }else{
+        edge(main,V(0,.284,0));
         egg(q,0xd98d24,0,-.159,0,.135,.139,.135,12,7);
         egg(q,0xefad36,0,.008,0,.089,.112,.089);
         rod(q,wood,[0,.077,0],[0,.157,0],.031);
@@ -2086,6 +2100,7 @@
       }
     }
     if(id==='solar'){
+      edge(main,V(0,.453,.013));
       for(let i=0;i<12;i++){
         const a=(i-6)*.182;
         const p=frame(main,0,0,0,0,0,a);
@@ -2107,6 +2122,7 @@
       }
     }
     if(id==='halo'){
+      edge(main,V(0,.741,0));
       pennant(main,paper,.644,.431);
       rod(main,wood,[0,-.294,0],[0,0,0],.022);
       for(const side of [0,PI]){
@@ -2118,12 +2134,14 @@
       blossom(frame(head,0,.121,.207),trim,.055);
     }
     if(id==='frost'){
+      edge(main,V(0,.839,0),V(0,.103,0));
       rod(main,wood,[0,-.176,0],[0,.117,0],.027);
       rod(main,trim,[-.126,.103,0],[.126,.103,0],.025);
       plate(main,steel,[[-.054,.11],[.054,.11],[.049,.726],[0,.839],[-.051,.726]],0,.018);
       for(let i=0;i<7;i++)lozenge(main,bronze,0,.19+.068*i,.029,.014,.027,.004);
     }
     if(id==='shen'){
+      edge(main,V(0,.197,0),V(0,-.197,0));
       rod(main,IVORY,[0,-.197,0],[0,.197,0],.057,.057,11);
       rod(main,RED,[0,-.091,0],[0,-.067,0],.063,.063,11);
       tassel(frame(main,0,-.098,.037),RED,.159,.029);
@@ -2138,8 +2156,12 @@
       for(let i=0;i<5;i++)rod(q,RED,[-.033,.032+i*.039,.021],[.032,.059+i*.039,.021],.008);
 
     }
-    if(id==='falcon')egg(main,metal(0x58616c),0,.069,.025,.081);
+    if(id==='falcon'){
+      edge(main,V(0,.069,.025),V(0,-.06,0));
+      egg(main,metal(0x58616c),0,.069,.025,.081);
+    }
     if(id==='ember'){
+      edge(main,V(0,.165,.452),V(0,.165,-.287));
       const gun=frame(main,0,.165,-.066,PI/2);
       rod(main,wood,[0,-.081,0],[0,.141,0],.037);
       loft(gun,bronze,[[-.467,.069,.069],[-.386,.126,.126],[-.221,.144,.144],[.397,.118,.118],[.469,.151,.151],[.509,.15,.15]],16);
@@ -2173,86 +2195,199 @@
     const {role,index}=F.heroes[id];
 
     const bow=bowIds.includes(id), pole=!!j.shaft, magic=role==='healer'||role==='mage';
+    const spear=id==='wolf', thrust=spear||id==='warden'||id==='lion';
+    const crossbow=id==='moon', cannon=id==='ember', shooter=bow||crossbow||cannon;
+    const robe=['halo','solar','lyra','frost','rime'].includes(id);
     const dual=['thorn','tusk','forge','fang','ash','swift','veil'].includes(id);
     const blade=id==='frost'||id==='sage'||dual;
+    const twin=id==='thorn'||id==='ash'||id==='swift', heavy=id==='tusk'||id==='forge';
     // Solve in thorax space. Shoulder, pole direction and the two link lengths
     // determine the elbow circle. Select its outward/downward point on each side.
     const axisDown=V(0,-1,0), line=V(), upper=V(), lower=V(), offset=V(), direction=V();
-    const grip=V(), qInv=new T.Quaternion();
-    function solveGrip(k,s){
+    const grip=V(),upperAim=new T.Quaternion(),lowerAim=new T.Quaternion();
+    const fromUpper=V(),fromLower=V();
+    function solveGrip(k,s,target,rotation,mix=1){
       const a=j['upperArm'+k], e=j['forearm'+k], hand=j['palm'+k];
       const L=-e.position.y, M=-hand.position.y;
-      line.copy(direction).multiplyScalar(-s*.184).add(j.shaft.position).sub(a.position);
-      const d=line.length();
+      line.copy(target).sub(a.position);
+      if(bow){
+        // Blend wrist and elbow targets before solving. Interpolating three
+        // independent rotations can make a folded elbow take the long way.
+        fromUpper.copy(e.position).applyQuaternion(a.quaternion);
+        fromLower.copy(hand.position).applyQuaternion(e.quaternion).applyQuaternion(a.quaternion);
+        line.lerp(upper.copy(fromUpper).add(fromLower),1-mix);
+        offset.set(.119,-.103,.17).lerp(fromUpper,1-mix);
+      }else offset.set(s*.86,-1,-.54);
+      const d=bow?limitReach(line.length(),.446,.051):line.length();
       line.normalize();
       const run=(d*d+L*L-M*M)/(2*d);
-      offset.set(s*.86,-1,-.54);
       offset.addScaledVector(line,-offset.dot(line)).normalize();
       upper.copy(line).multiplyScalar(run).addScaledVector(offset,Math.sqrt(Math.max(0,L*L-run*run)));
       lower.copy(line).multiplyScalar(d).sub(upper).normalize();
-      a.quaternion.setFromUnitVectors(axisDown,upper.normalize());
-      e.quaternion.setFromUnitVectors(axisDown,lower);
-      hand.quaternion.copy(e.quaternion).invert().multiply(j.shaft.quaternion);
-      e.quaternion.premultiply(qInv.copy(a.quaternion).invert());
+      if(bow){
+        upperAim.setFromUnitVectors(fromUpper.normalize(),upper.normalize()).multiply(a.quaternion);
+        lowerAim.setFromUnitVectors(fromLower.normalize(),lower).multiply(a.quaternion).multiply(e.quaternion);
+      }else{
+        upperAim.setFromUnitVectors(axisDown,upper.normalize());
+        lowerAim.setFromUnitVectors(axisDown,lower);
+      }
+      hand.quaternion.copy(lowerAim).invert().multiply(rotation);
+      a.quaternion.copy(upperAim);
+      e.quaternion.copy(upperAim).invert().multiply(lowerAim);
     }
     // The roll ends on the boot heels. The monk's string of prayer
     // beads is deeper than the heels and takes the weight of his back.
     const floorHeight=id==='oak'?.242:.230;
-    const stride=role==='guard'?.22:magic?.196:.261;
+    const stride=role==='guard'?.302:magic?.298:.322;
     const inverse=new T.Quaternion();
+    const sightLine=new T.Quaternion(),releaseAim=new T.Quaternion();
     const armEuler=new T.Euler(0,0,0,'YXZ');
     const angle=new T.Quaternion(), axis=V(1,0,0);
     const held=V(), free=V(), rest=j.draw?j.draw.position.clone():null;
+    const ankles=[V(),V()],socket=V(), stance=new T.Quaternion(),unwind=new T.Quaternion();
+    const hipEuler=new T.Euler(0,0,0,'YXZ');
+    const upperLen=Math.hypot(.348,.009),lowerLen=Math.hypot(.326,.009);
+    const kneeBias=Math.atan2(.009,.348),ankleBias=Math.atan2(.009,.326);
     function hand(target,k){
       const upper=j['upperArm'+k], lower=j['forearm'+k];
       return target.copy(j['palm'+k].position).applyQuaternion(lower.quaternion)
         .add(lower.position).applyQuaternion(upper.quaternion).add(upper.position);
     }
     const weight=(u,rise,top,fall)=>smooth((u-rise)/(top-rise))*smooth((fall-u)/(fall-top));
-    return function pose({time=0,walk=0,attack=-1,cast=-1,hit=0,dead=-1,seed=0,win=0}={}) {
+    // A bounded fifth-order ramp ends at rest with zero acceleration. Use
+    // separate intervals for load, transfer and release, not one global ease.
+    function settle(u,from,to){
+      const x=clamp((u-from)/(to-from));
+      return x*x*x*(10+x*(6*x-15));
+    }
+    function hold(u,start,ready,leave,end){
+      return settle(u,start,ready)*settle(u,end,leave);
+    }
+    function limitReach(p,max,soft){
+      // Ease into full extension before either link straightens. A hard
+      // minimum here used to produce a visible snap at the wrist and knee.
+      const r=Math.max(0,soft-Math.abs(p-max));
+      return Math.min(p,max)-r*r/(4*soft);
+    }
+    // Analytic damped recoil from a strike. Its initial slope and endpoint
+    // both vanish, so any pose can be sampled without a stored previous frame.
+    function recoil(u){
+      if(u<=.405||u>=.987)return 0;
+      const t=(u-.405)*20;
+      return t*Math.exp(-.58*t)*sin(t)*settle(u,.987,.827);
+    }
+    return function pose({time=0,walk=0,stridePhase,attack=-1,cast=-1,hit=0,dead=-1,seed=0,win=0}={}) {
       // Absolute-time sampling supports pauses, seeking and replay speed changes.
-      const fall=smooth(dead), alive=1-fall;
-      const t=time+seed*6.28+index*.831;
-      const breath=sin(t*2.64)*alive, wave=sin(t*3.14)*alive;
-      const beat=sin(time*11.4+seed*3.19);
-      walk=clamp(walk)*alive; hit=clamp(hit)*alive; win=clamp(win)*alive;
+      // The chest takes the blow, the knees yield, then the weight rolls
+      // onto the back. The head and loose cloth settle after contact.
+      const reel=weight(dead,0,.135,.36);
+      const buckle=weight(dead,.022,.291,.636);
+      const fall=smooth((dead-.092)/.786), alive=1-fall;
+      const footing=settle(dead,.35,.009);
+      const roll=weight(dead,.365,.622,.85);
+      const land=weight(dead,.799,.906,1);
+      const offset=seed*6.28+index*.831,t=time+offset;
+      const phase=stridePhase??(time*11.4+seed*3.19);
+      const beat=sin(phase),stepRate=cos(phase);
+      walk=clamp(walk)*footing; hit=clamp(hit)*alive; win=clamp(win)*alive;
+      // Keep idle, walking and victory cyclic at their own authored periods.
+      const breath=lerp(lerp(sin(t*2.64),sin(phase+.53),walk),sin(t*8),win)*alive;
+      const wave=lerp(lerp(sin(time*2.64+offset*3.14),sin(phase-.82),walk),sin(t*8+.82),win)*alive;
       const u=cast>=0?cast:attack;
-      const prep=weight(u,0,.248,.434)*alive;
-      const strike=weight(u,.255,.45,.95)*alive;
-      const follow=weight(u,.45,.603,1)*alive;
+      const special=cast>=0;
+      // A blow may interrupt a cast. Let the arms finish their momentum
+      // after the knees give way, then stop driving the cape into the floor.
+      const releaseArm=dead>0?settle(dead,.484,.042):1;
+      const active=alive*releaseArm;
+      const sight=shooter?hold(u,.151,.404,.485,.911)*active:0;
+      const cock=shooter?weight(u,0,.169,.342)*active:0;
+      const kick=shooter?weight(u,.45,.537,.718)*active:0;
+      const prep=weight(u,0,.211,.427)*active;
+      const strike=weight(u,.19,.462,.957)*active;
+      const follow=weight(u,.419,.624,1)*active;
       const spell=cast>=0?strike:0;
+      const invoke=magic&&special?weight(u,.039,.322,.606)*active:0;
+      const release=magic&&special?hold(u,.257,.466,.527,.875)*active:0;
+      const finish=magic&&special?weight(u,.438,.677,.968)*active:0;
       const cheer=win*(.87+.13*sin(t*8));
-      const leap=win*Math.max(0,sin(t*8))*.14+(dual||pole?.14:.087)*weight(cast,.14,.346,.603)*alive;
+      const leap=win*Math.max(0,sin(t*8))**2*.14;
       const ward=(role==='guard')?spell:0;
-      const spin=id==='forge'&&cast>=0?TAU*smooth((u-.107)/.425):0;
-      const reach=magic||bow?.076:dual?.294:.226;
-      const sweep=(bow?.586:pole||dual?-.81:-.45)*prep+
-        (bow?.48:pole?.25:.39)*strike+.24*follow;
-      const drive=reach*strike-.083*prep;
-      const spread=(role==='guard'||dual?.121:.079)+.032*strike;
-      const step=.074*(1-walk)+beat*stride*walk+.126*strike;
-      const extension=Math.abs(step)+Math.abs(drive*.57);
-      const depth=Math.min(.729-(dual?.04:0)-.086*prep-.038*strike-.047*hit+.026*walk*beat*beat,
-        .103+Math.sqrt(.674**2-spread**2-extension**2));
-      const sway=.028*walk*beat+.011*breath;
-      j.hips.position.set(sway,(depth+leap)*cos(fall*PI*.5)+floorHeight*fall+(.039+(dual?.022:0))*sin(fall*PI),drive-.165*fall);
-      j.hips.rotation.set(-1.51*fall,spin+sweep*.37,.11*hit+.11*fall,'YXZ');
+      const spin=id==='forge'&&special?TAU*smooth((u-.014)/.501):0;
+      const reach=magic||shooter?.076:dual?.242:spear&&special?.299:.226;
+      const sweep=spear?-(special?.389:.206)*prep+.761*strike+.111*follow:
+        thrust?-.315*prep+.774*strike+.146*follow:
+        id==='knight'?-.671*prep+1.023*strike+.686*follow:
+        id==='page'?-.434*prep+.736*strike+.292*follow:
+        id==='oak'?-.453*prep+1.052*strike+.216*follow:
+        crossbow?-.305*cock+.284*sight-.116*kick+.161*follow:
+        cannon?-.248*cock+.351*sight-.244*kick+.066*follow:
+        id==='falcon'?-.754*prep+.523*strike+.487*follow:
+        twin?-(special?.456:.287)*prep+.348*strike-.315*follow:
+        heavy?-(id==='forge'&&special?.192:.47)*prep+.345*strike-.122*follow:
+        (bow?.586:dual?-.69:-.45)*prep+(bow?.48:.39)*strike+.24*follow;
+      // The hip commits before the hand. The front boot plants while the
+      // arm is accelerating; the back boot bears the initial weight transfer.
+      const load=weight(u,0,.192,.40)*footing;
+      const transfer=weight(u,.178,.427,.942)*footing;
+      const stepIn=hold(u,.115,.417,.582,.94)*footing;
+      const plant=weight(u,.355,.486,.676)*footing;
+      const impact=recoil(u)*active;
+      // A braced or kneeling fighter can still flinch in the face and hands
+      // without taking the full standing knockback a second time.
+      const stagger=hit*(1-.681*hold(u,.021,.192,.57,.825))*(1-.731*buckle);
+      const brace=.051*stagger+.067*buckle;
+      const drive=(shooter?(.068*sight-(cannon?.099:.043)*kick)*footing-.047*load:
+        reach*transfer-.084*load-.025*impact*footing)-brace;
+      const spread=role==='guard'||dual?.121:.079;
+      const pressure=shooter?(special?.563:.272):special?1:.72;
+      const tilt=.079*stagger+.029*stepRate*walk-.043*load+.026*plant;
+      const sway=.011*breath-.035*stepRate*walk-.045*load+.036*transfer;
+      let depth=.729-(dual?.04:0)-.082*load-.037*stagger-.067*plant*pressure-.119*buckle
+        +.018*walk*(stepRate*stepRate-1.12);
+      const hipYaw=.37*sweep*footing+.077*walk*beat;
+      stance.setFromEuler(hipEuler.set(0,hipYaw,tilt));
+      unwind.copy(stance).invert();
+      for(const s of sides){
+        const front=s>0,leg=front?j.thighL:j.thighR;
+        const swing=Math.max(0,s*stepRate);
+        const strideZ=s*stride*beat*(1-.142*stepRate*stepRate);
+        const lunge=front?reach*1.165*stepIn-.053*load:0;
+        const rise=front?((magic||shooter?.064:.101)*weight(u,.042,.228,.397)+.041*weight(u,.61,.771,.942))*footing:0;
+        const ankle=ankles[Number(front)];
+        // Plan the sole on the ground plane before undoing pelvis rotation.
+        // The stance leg is independent of the swing of the upper body.
+        ankle.set(leg.position.x+s*spread-sway,
+          .09+.144*walk*swing*swing+rise*(1-walk),
+          lerp(s*.074+lunge,strideZ,walk)-drive);
+        ankle.sub(socket.copy(leg.position).applyQuaternion(stance));
+        depth=limitReach(depth,ankle.y+Math.sqrt(Math.max(.01,.672**2-ankle.x**2-ankle.z**2)),.029);
+      }
+      j.hips.position.set(sway,(depth+leap)*cos(fall*PI*.5)+floorHeight*fall+
+        (.043+.035*buckle+(dual?.022:0))*sin(fall*PI)-.041*roll+.009*land,drive-.165*fall);
+      if(spin){
+        // Pivot Li Kui's weight on the right boot during his full turn.
+        const x=j.thighR.position.x-spread,z=-.074,c=cos(spin),s=sin(spin);
+        j.hips.position.x=x+(sway-x)*c+(drive-z)*s;
+        j.hips.position.z=z+(drive-z)*c-(sway-x)*s-.165*fall;
+      }
+      j.hips.rotation.set(-1.51*fall,spin+hipYaw,tilt+.11*fall,'YXZ');
       j.spine.rotation.set(
         (.037+(dual?.135:0))*alive+.126*walk+.019*breath-.224*prep+
-        (magic||bow?.055:.23)*strike-.34*hit-.235*cheer-.24*ward+.192*fall,
-        .63*sweep-(dual?.156:bow?.036:.093)*alive+.093*walk*beat,
-        -.066*prep+.086*strike-.087*hit+.054*win*wave,'YXZ');
+        (magic||shooter?.055:.23)*strike-(cannon?.187:.092)*kick-.292*stagger-.235*cheer-.24*ward+
+        .192*fall-.163*reel+.092*buckle+.027*land,
+        .63*sweep-(dual?.156:bow?.036:.093)*alive-.175*walk*beat,
+        -.066*prep+.086*strike-.087*stagger+.054*win*wave,'YXZ');
       // The board camera looks down from above. In the exhibition the
       // player's eye level is much lower, so let the chin settle naturally.
       j.head.rotation.set(-.356+(detail?.278*alive:0)-.092*walk-(dual?.104:0)-.019*breath+
-        -.073*strike-.053*prep-.172*cheer-.139*hit+(id==='wolf'?.768:.37)*fall,
-        -.75*sweep+.062*wave-.051*walk*beat,
-        .036*breath+.156*hit+.22*fall,'YXZ');
+        -.073*strike-.053*prep-.172*cheer-.139*hit+(id==='wolf'?.768:.37)*fall-.147*reel+.113*buckle+.068*land,
+        -.75*sweep+.062*wave+.09*walk*beat,
+        .036*breath+.156*hit+.22*fall+.118*reel,'YXZ');
       if(j.beard)j.beard.rotation.x=.18*alive+.062*wave-.134*strike;
       if(j.lids){
         // Sample from simulation time, including when scrubbing backwards.
         const phase=(time*2.64/TAU+.16*seed)%1;
-        const blink=weight(phase,.647,.679,.726)*(1-strike);
+        const blink=weight(phase,.647,.679,.726)*(1-strike)*(1-walk)*(1-win);
         j.lids.scale.y=1-.973*Math.max(fall,hit,blink,.19*prep,.18*cheer);
         j.brows.position.y=.006*cheer-.006*strike-.003*prep+.002*breath;
         j.brows.scale.x=1-.045*strike+.017*cheer;
@@ -2261,25 +2396,50 @@
       j.locks.scale.z=1-.76*fall;
       j.hem.scale.z=1-.49*fall;
       j.cape.scale.z=1-.63*fall;
-      j.locks.rotation.set(.042*wave+.24*walk+.26*strike-.153*prep-.28*fall,.087*wave,.09*breath-.32*sweep);
-      const robe=['halo','solar','lyra','frost','rime'].includes(id);
+      j.hem.scale.y=1-.045*buckle-.031*stagger;
+      j.cape.scale.y=1-.049*buckle-.056*stagger;
+      const catchUp=weight(u,.329,.579,.911)*active;
+      const drift=weight(u,.579,.79,1)*active;
+      const lag=catchUp-.40*drift-.56*strike;
+      j.locks.rotation.set(.042*wave+.24*walk+.21*strike-.131*prep-.28*fall+.14*lag+.127*hit-.109*land,
+        .087*wave+.116*impact,.09*breath-.32*sweep-.17*lag-.128*reel);
       j.hem.rotation.set(robe?-.044-.194*walk-.205*prep-.113*strike-.05*fall:
-        .053+.119*walk+.128*strike-.148*fall,-.247*sweep,.056*beat*walk);
-      j.cape.rotation.set(.128+.062*wave+.42*walk+.224*strike-.13*prep-.454*fall,
-        .143*breath-.427*sweep,.072*wave+.14*walk*beat);
+        .053+.119*walk+.128*strike-.148*fall,-.247*sweep+.113*lag,.056*beat*walk-.056*impact);
+      j.cape.rotation.set(.128+.062*wave+(.454-.05*stepRate)*walk+.24*strike-.115*prep-.454*fall+.245*lag+
+        .129*hit+.17*reel-.085*land,.143*breath-.427*sweep+.26*lag,.072*wave+.14*walk*beat-.096*impact+.096*catchUp);
 
       if(pole){
         const shaft=j.shaft;
-        const thrust=['wolf','warden','lion'].includes(id);
-        const rx=.018+.022*wave-.332*prep+(thrust?.973:.598)*strike+.024*cheer;
-        const rz=id==='oak'?.124+.182*prep+.726*strike+.346*follow+.481*spell:
-          (id==='lion'?1.258:1.018)+.174*prep+
-          (thrust?.157:.39)*strike+.551*follow-.286*cheer+(thrust?-.297:.477)*spell;
-        shaft.rotation.set(rx*alive,0,lerp(rz+.398*cheer,1.564,fall),'ZXY');
+        let rx=.018+.022*wave+.024*cheer-.074*hit,rz;
+        let high=.181+.011*breath+.227*cheer+.041*reel-.056*buckle;
+        if(thrust){
+          // A spear is chambered under the arm, a fork plunges and the
+          // long staff strikes slightly higher, at the shoulder.
+          rx+=(spear?(special?.217:.364):.171)*prep+(spear&&special?.766:.73)*strike+.036*follow-.054*impact;
+          const rest=id==='lion'?1.258:1.018;
+          const finish=spear?1.143:id==='lion'?1.439:1.602;
+          rz=rest+(spear&&special?.591:.197)*prep+(finish-rest)*strike+.133*follow+.027*impact+.034*cheer;
+          high+=(spear?-.026:.111)*prep+.093*strike+.033*follow;
+        }else if(id==='knight'){
+          // Carry the crescent across the target and out past the left shoulder.
+          rx+=-.188*prep+.574*strike+.164*follow;
+          rz=1.018-.084*prep+.196*strike+.265*follow+.112*cheer;
+          high+=.099*prep+.134*strike+.081*follow;
+        }else if(id==='page'){
+          // Shi Jin draws low, then lets the blade rise through the stroke.
+          rx+=.189*prep+.619*strike+.183*follow;
+          rz=1.018+.822*prep+.307*strike-.392*follow+.112*cheer;
+          high+=-.041*prep+.117*strike+.105*follow;
+        }else{
+          rx+=-.239*prep+.153*strike+.117*follow;
+          rz=.124+.182*prep+1.121*strike+.346*follow+.25*spell+.398*cheer;
+        }
+        shaft.rotation.set(rx*alive,0,lerp(rz,1.564,fall),'ZXY');
         direction.set(0,1,0).applyQuaternion(shaft.quaternion);
-        shaft.position.set(.052*strike-.035*prep,.181+.139*prep+.099*strike+.227*cheer+.011*breath,.331+.052*strike);
+        shaft.position.set(-.044*prep+(thrust?.103:.083)*strike,high,.331-.016*prep+.029*strike+.013*follow);
         if(id==='oak'){
-          shaft.position.set(-.493+.162*strike+.082*cheer,.141+.265*prep+.124*strike+.289*cheer,.18+.183*strike);
+          shaft.position.set(-.493+.228*strike+.082*cheer,.141+.265*prep+.124*strike+.289*cheer+.025*walk,
+            .18+.238*strike+.112*follow+.054*prep);
           shaft.position.addScaledVector(direction,-.184);
         }
         for(const s of sides){
@@ -2287,10 +2447,10 @@
           const a=j[s<0?'upperArmR':'upperArmL'];
           grip.copy(shaft.position).addScaledVector(direction,-s*.184).sub(a.position);
           const reach=Math.sqrt(Math.max(0,.462**2-grip.x**2-grip.y**2));
-          shaft.position.z=Math.min(shaft.position.z,reach+s*.184*direction.z);
+          shaft.position.z=limitReach(shaft.position.z,reach+s*.184*direction.z,.026);
         }
-        solveGrip('R',-1);
-        if(id!=='oak')solveGrip('L',1);
+        solveGrip('R',-1,grip.copy(shaft.position).addScaledVector(direction,.184),shaft.quaternion);
+        if(id!=='oak')solveGrip('L',1,grip.copy(shaft.position).addScaledVector(direction,-.184),shaft.quaternion);
       }
       if(j.sling) j.sling.position.z=-.248+.137*fall;
       for(const s of sides) {
@@ -2298,72 +2458,95 @@
         const leg=j['thigh'+k], shin=j['shin'+k], foot=j['foot'+k];
         // Two-link leg solve with stance and swing phases. The ankle offsets
         // in bind space are factored out before leveling the sole.
-        const swing=Math.max(0,s*cos(time*11.4+seed*3.19));
-        const lift=.168*walk*swing*swing+.137*prep*(right?0:1);
-        const front=s*step-drive*.57;
-        const down=depth-.013-.09-lift;
-        const vertical=Math.hypot(spread,down);
-        const distance=Math.min(.6741,Math.hypot(vertical,front));
-        const bend=Math.acos(Math.min(1,(distance*distance-.348**2-.326**2)/(2*.348*.326)));
-        const pitch=-Math.atan2(front,vertical)-Math.atan2(.326*sin(bend),.348+.326*cos(bend));
-        leg.rotation.set(lerp(pitch+.026,.058*s,fall),0,s*Math.atan2(spread,down),'ZXY');
-        shin.rotation.x=lerp(bend-.054,.164,fall);
-        foot.quaternion.copy(leg.quaternion).multiply(shin.quaternion).invert();
-        foot.quaternion.multiply(angle.setFromAxisAngle(axis,.372*walk*swing-.43*fall));
+        const swing=Math.max(0,s*stepRate);
+        const target=ankles[Number(s>0)];
+        target.y-=depth;
+        target.applyQuaternion(unwind);
+        const lateral=Math.hypot(target.x,target.y);
+        const bend=Math.acos(Math.max(-1,Math.min(1,(target.lengthSq()-upperLen**2-lowerLen**2)/(2*upperLen*lowerLen))));
+        const pitch=-Math.atan2(target.z,lateral)-Math.atan2(lowerLen*sin(bend),upperLen+lowerLen*cos(bend));
+        leg.rotation.set(lerp(pitch+kneeBias,.058*s,fall),0,alive*Math.atan2(target.x,-target.y),'ZXY');
+        shin.rotation.x=lerp(bend-kneeBias-ankleBias,.164,fall);
+        foot.quaternion.copy(stance).multiply(leg.quaternion).multiply(shin.quaternion).invert();
+        foot.quaternion.multiply(angle.setFromAxisAngle(axis,(.236-.394*s*beat)*walk*swing*swing-.43*fall));
 
         if(pole&&(id!=='oak'||right))continue;
         const arm=j['upperArm'+k], elbow=j['forearm'+k], palm=j['palm'+k];
-        let x=.067+s*.47*beat*walk, flex=.635, out=.32, twist=0;
+        const carryPitch=.067+s*.47*beat*walk;
+        let x=carryPitch, flex=.635, out=.32, twist=0;
         let rx=.021,ry=-.29,rz=-s*.215;
         if(bow){
-          const aim=weight(u,0,.268,.951);
+          const aim=hold(u,.04,.385,.461,.955)*releaseArm;
           if(right){
-            x=-.39-.911*aim;
-            flex=.866-.622*aim;
-            out=.524-.412*aim; twist=.078+.226*aim;
+            x=-.39-1.139*aim-.252*cock;
+            flex=.866-.622*aim+.152*kick;
+            out=.524-.319*aim; twist=.078-.23*aim;
             rx=-.297+.282*aim;ry=.846*(1-aim)-.541*aim;
             rz=.133+.329*aim+.401*spell;
           } else {
-            x=-.323+1.034*prep-.131*strike;
-            flex=1.256+1.114*prep-.451*strike;
-            twist=-.769+.606*strike; out=.182+.52*strike;
+            x=-.323-.051*prep+.297*strike;
+            flex=1.256+.534*prep+.614*strike;
+            twist=-.769+.201*prep;out=.182+.211*prep+.174*strike;
           }
 
         } else if(id==='fang'&&!right){
           out=.437+.287*spell;flex=1.135+.464*spell;rx=.007;ry=-.526;rz=-.12;
         } else if(blade&&(right||dual)){
-          const punch=right?strike:Math.max(spell,follow*.883);
-          x=.026-1.384*punch+.556*prep;
-          flex=1.047+.667*prep-.704*punch;
-          out=.451+.836*prep-.32*punch+.484*spell;
-          twist=s*.187*punch;
-          rx=.453+1.297*punch-.928*prep;
-          if(id==='thorn'||id==='sage'||id==='forge'||id==='ash'||id==='tusk'||id==='veil'||id==='fang'||id==='swift')rx+=1.71*Math.max(0,1-punch-prep);
-          ry=-.26+(.212+s*.115)*punch;
-          rz=-s*(.693+.22*prep-.691*punch);
-          if(id==='forge'){rx+=.446*(1-punch-prep);ry=-.018;rz*=.6;}
+          // The leading wrist takes a different path from the following
+          // wrist. Both blades are in flight at the recorded impact key.
+          const load=(right?weight(u,0,.174,.383):weight(u,.046,.251,.473))*active*(special?1:.637);
+          const lead=twin&&special?.411:.453;
+          const swing=(right?weight(u,.124,lead,.874):weight(u,.216,special?.507:.573,.958))*active;
+          const cut=swing*(special?1:right?.90:.637);
+          const cross=twin?cut*(id==='swift'?.86:special?1:.72):0;
+          const wrap=(right?weight(u,.339,.516,.862):weight(u,.393,.603,.931))*active;
+          const scissor=twin&&special?weight(u,.352,.566,.794)*active:0;
+          x=.026+(heavy?-.361:.228)*load-(right?1.575:1.357)*cut-.083*wrap+s*(.166*cross+.133*scissor);
+          flex=1.047+(heavy?.91:.424)*load-.764*cut+.223*wrap;
+          out=.451+(.63+(right?.094:.016))*load-.292*cut+
+            (heavy?.302*cut:0)+.136*wrap;
+          twist=s*(.115*cut-.162*cross-.054*load);
+          const restPitch=id==='frost'?.453:id==='forge'?2.609:2.163;
+          rx=restPitch-(heavy?2.446:1.436)*load-
+            (restPitch-(twin?(right?.956:1.105):1.491))*cut+.093*wrap+s*.112*scissor;
+          ry=-.26+(.192+s*.09)*cut-.082*load;
+          rz=-s*(.693+.316*load-.608*cut-.91*cross-.142*wrap);
+          if(id==='forge'){ry=-.018;rz*=.6;}
+          if(id==='frost'&&special){
+            // Lift the sword first. The talisman catches up on the downbeat.
+            x=.026-1.119*invoke-1.332*release;
+            flex=1.047+.183*invoke-.653*release;
+            out=.451+.374*invoke-.219*release;
+            rx=.453-.669*invoke+.513*release+.358*finish;
+            rz=.693-.348*invoke-.504*release+.127*finish;
+          }
         } else if(id==='sage'&&!right){
-          flex=.876+.776*spell;
-          out=.557;
+          x-=.706*invoke+.266*release;
+          flex=.876+.544*invoke+.116*release;
+          out=.557+.203*release;
+          rx-=.688*release-.137*finish;
+          rz+=.418*release;
         } else if(right&&id==='ember'){
-          x=-.991-.36*prep+.535*strike;
-          flex=1.936+.188*prep-.75*strike-.91*cheer;
-          out=.892-1.46*cheer;
-          rx=-.25*prep+.423*strike; ry=-.323+.287*strike; rz=.023;
+          x=-.748-.02*cock+.096*sight-.164*kick;
+          flex=1.757+.221*cock-.686*sight+.448*kick-.778*cheer;
+          out=.628-.124*sight+.065*kick-.81*cheer;
+          twist=-.556+.098*sight-.214*cock;
+          rx=-.215*cock+.082*sight;ry=.032;rz=.023;
         } else if(right&&id==='falcon'){
-          x=-.137-.91*prep-1.384*strike;
-          out=.77+.603*prep-.663*strike;
-          flex=1.446+.862*prep-1.336*strike;
-        } else if(id==='moon'){
-          // Fire the small crossbow one-handed. The free arm draws back
-          // towards the belt instead of crossing through the bow limbs.
+          x=-.137-1.526*prep-1.451*strike+.813*follow;
+          out=.77+.615*prep-.566*strike;
+          flex=1.446+.728*prep-1.215*strike-.278*follow;
+          twist=.118*strike;
+        } else if(crossbow){
+          // Yan Qing braces the free hand against the turn. The bow comes
+          // level before the string releases, then his elbow absorbs recoil.
           if(right){
-            x=-.33+.32*prep-1.03*strike-.115*spell;
-            flex=1.11+.76*prep-.817*strike;
-            out=.539+.056*prep-.287*strike;
-            twist=.118-.048*strike;
-            rx=.145-.14*strike-.133*follow;ry=-.307+.144*strike;
-            rz=.29+.194*prep-.251*strike;
+            x=-.33+.261*cock-1.072*sight-.035*spell-.031*kick;
+            flex=1.11+.614*cock-.812*sight+.275*kick;
+            out=.539+.152*cock-.124*sight+.085*kick;
+            twist=.118-.226*sight-.173*kick;
+            rx=.145-.137*sight-.086*follow;ry=-.307+.225*sight;
+            rz=.29+.246*cock-.236*sight;
             // At board scale the back view hides a forward-held crossbow.
             // Lower it out to the side between shots, then return to aim.
             if(!detail){
@@ -2371,10 +2554,10 @@
               out+=.286*carry;ry-=.717*carry;rx+=.21*carry;
             }
           }else{
-            x=-.041+.252*beat*walk-.355*prep+.344*strike;
-            flex=.912+.53*prep-.24*strike;
-            out=.449+.146*prep+.181*strike+.056*spell;
-            twist=-.474+.377*strike;
+            x=-.041+.252*beat*walk-.234*cock+.436*sight-.154*kick;
+            flex=.912+.366*cock-.216*sight+.134*follow;
+            out=.449+.23*cock+.136*sight+.168*spell+.14*kick;
+            twist=-.474+.328*sight;
             rx=.172;ry=-.533;rz=.12;
           }
         } else if(right){
@@ -2389,30 +2572,77 @@
           flex+=.753*prep-.31*strike;
           out+=.363*prep+.711*spell;
         }
-        if(right&&['solar','halo','lyra','shen'].includes(id)){
+        if(right&&(id==='solar'||id==='halo'||id==='lyra'||id==='shen')){
           twist-=.569*strike+.397*cheer;
           if(id==='solar'){
             // Fan the command out to the side instead of across the eyes.
-            twist-=.498*spell;
-            rz+=.363+.524*spell;
-            rx+=.669*spell;
+            twist-=.384*spell+.263*finish;
+            rz+=.363+.486*spell-.372*finish;
+            rx+=.347*spell+.502*finish;
+            ry+=.544*invoke+.222*release;
+          }else if(id==='halo'){
+            x-=.514*invoke;
+            rz+=.326*strike-.325*invoke+.308*finish;
+            rx-=.229*invoke+.143*release;
+          }else if(id==='lyra'){
+            x+=.184*invoke-.181*release;
+            flex+=.26*invoke;
+            rx+=.979*release;
+            rz+=.333*invoke-.296*release;
+          }else{
+            rz+=.475*spell-.336*finish;
+            x-=.614*invoke;
           }
-          if(id==='halo')rz+=.326*strike;
         }
-        if(id==='lyra'&&!right)flex+=.826*spell;
-        if(id==='frost'&&right){rx-=1.437*spell;rz+=.58*spell;}
-        if(id==='shen'&&right)rz+=.475*spell;
+        // Offset the supporting gesture from the weapon. Each object
+        // (gourd, seal, chain or letter) has a different arc and weight.
+        if(!right&&magic&&special){
+          if(id==='lyra'){
+            x=carryPitch-.633*invoke-.196*release;
+            out=.32+.403*invoke+.174*release;
+            flex=.635+.672*invoke+.311*release;
+            rx+=.245*invoke-.193*finish;
+          }else if(id==='frost'){
+            x=carryPitch-.283*invoke-1.36*release;
+            flex=.635+.876*invoke-.287*release;
+            out=.32+.215*invoke+.176*finish;
+            rx+=.564*release;
+          }else if(id==='solar'||id==='shen'){
+            x=carryPitch+.508*invoke+.638*release-.298*finish;
+            flex=.635+.347*invoke-.116*release;
+            out=.32+.238*invoke+.356*release;
+          }else if(id==='halo'){
+            x=carryPitch-.205*invoke-1.105*release;
+            flex=.635+.488*invoke-.117*release;
+            out=.32+.769*release+.263*finish;
+          }else if(cannon){
+            x=carryPitch-.774*sight+.314*kick;
+            flex=.635+.673*sight+.237*kick;
+            out=.32+.243*sight+.205*kick;
+          }
+        }
         if(id==='forge')out-=.484*cheer;
         if(id==='falcon'&&right)rz+=.886*spell;
-        x+=.044*wave+.237*hit-(right?.739:.692)*cheer;
+        x+=.044*wave+.237*stagger-(right?.739:.692)*cheer-.192*reel+.238*buckle;
         twist+=s*.522*cheer;
-        out+=.041*breath+.458*hit+.939*cheer;
-        arm.rotation.set(lerp(x,.033,fall),twist,s*lerp(out,.682,fall),'YZX');
-        elbow.rotation.x=-lerp(flex,.257,fall);
+        out+=.041*breath+.458*stagger+.939*cheer+.144*reel;
+        // Keep the loaded crossbow's fletching clear of the floor on landing.
+        const restTwist=crossbow&&right?.064:0;
+        arm.rotation.set(lerp(x,.033,fall),twist*alive+restTwist*fall,s*lerp(out,.682,fall),'YZX');
+        elbow.rotation.set(-lerp(flex,.257,fall),0,0);
         inverse.copy(arm.quaternion).multiply(elbow.quaternion).invert();
         armEuler.set(lerp(rx+.047*wave-.32*cheer,.028,fall),lerp(ry,id==='ember'?1.57:0,fall),
           lerp(rz,-s*1.434,fall));
-        palm.quaternion.setFromEuler(armEuler).premultiply(inverse);
+        palm.quaternion.setFromEuler(armEuler);
+        if(right&&shooter&&sight>0){
+          // Cancel chest roll only while aiming. The local +Z line of both
+          // weapons then agrees with the board's forward-facing projectile.
+          sightLine.copy(j.hips.quaternion).multiply(j.spine.quaternion).invert();
+          releaseAim.setFromEuler(armEuler.set((bow?-.079:cannon?-.082:0)-
+            kick*(bow?.064:cannon?.278:special?.159:.107),0,crossbow?.037+.136*kick:cannon?0:.114));
+          palm.quaternion.slerp(sightLine.multiply(releaseAim),sight);
+        }
+        palm.quaternion.premultiply(inverse);
       }
       if(j.bolt){
         // Tape.actionProgress maps projectile launch to .45. The flying
@@ -2424,9 +2654,19 @@
         j.bolt.scale.setScalar(1-.998*smooth((u-.432)/.018)*(1-smooth((u-.86)/.084)));
       }
       if(j.draw){
-        inverse.copy(j.upperArmR.quaternion).multiply(j.forearmR.quaternion).multiply(j.palmR.quaternion).invert();
-        const nock=hand(free,'L').sub(hand(held,'R')).applyQuaternion(inverse);
-        j.draw.position.copy(rest).lerp(nock,weight(u,.048,.284,.45)*alive);
+        // Build the nock along the arrow in bow space, then bring the
+        // free hand to it. Only the string follows the arrow on release.
+        const draw=hold(u,.093,.284,.427,.657)*active;
+        if(draw>0){
+          inverse.copy(j.upperArmR.quaternion).multiply(j.forearmR.quaternion).multiply(j.palmR.quaternion);
+          grip.copy(rest);
+          grip.z-=.119*hold(u,.171,.359,.442,.602);
+          grip.applyQuaternion(inverse).add(hand(held,'R'));
+          releaseAim.copy(j.upperArmL.quaternion).multiply(j.forearmL.quaternion).multiply(j.palmL.quaternion);
+          solveGrip('L',1,grip,releaseAim,draw);
+          const nock=hand(free,'L').sub(held).applyQuaternion(inverse.invert());
+          j.draw.position.copy(rest).lerp(nock,hold(u,.198,.284,.391,.45)*active);
+        }else j.draw.position.copy(rest);
       }
     };
   }

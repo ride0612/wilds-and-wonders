@@ -147,6 +147,7 @@
     }
     home() {
       const a=this.a,s=a.slots.story,g=a.slots.solo,history=a.profile.history;
+      if(a.theatre?.active)return;
       $('stage').dataset.view='home';document.documentElement.style.setProperty('--background','var(--library)');
       $('match').hidden=$('chronicle').hidden=true;$('home').hidden=false;this.tools();
       const mode=(label,k,icon,desc,resume)=>`<div class="mode-row ${k}">
@@ -158,6 +159,7 @@
           ${mode(s?'续读 · 梁山夜渡':'梁山夜渡','story','quill',s?`第 ${s.round} 回　${C.story.chapters[s.round-1].title}`:a.progress.backup.story?'原存档异常 · 可恢复备份':'第一章　·　单人剧情',s)}
           ${mode(g?'继续对局':'八人会武','solo','pvp',g?`${diffNames[g.difficulty]}　·　第 ${C.roundInfo(g.round).label} 回合　${g.players[0].hp} 生命`:a.progress.backup.solo?'原存档异常 · 可恢复备份':'单人对阵七位电脑棋手',g)}
         ${mode('好友同局','room','people','局域网　·　最多八人',false)}
+        <button type="button" data-act="exhibition" class="film-entry"><i>${ico('play',17)}</i><b>演武场</b><span>九对九 · 三对三</span>${ico('next',18)}</button>
         <div class="home-links"><button data-act="codex">${ico('book',23)} 好汉图鉴</button><i></i>
         <button data-act="records">${ico('medal',23)} 我的战绩${history.length?`<span>${history.length}</span>`:''}</button></div></div>`;
     }
@@ -178,7 +180,7 @@
       $('stage').dataset.view='match';document.documentElement.style.setProperty('--background','var(--court)');
       $('match').hidden=false;$('home').hidden=$('chronicle').hidden=true;
       this.tools();
-      $('mast').innerHTML=`<button data-act="home" data-tip="plain:${g.net?'离开好友房':'返回大厅，进度自动保存'}" aria-label="返回大厅">${ico('back',20)}${seal(true)}<div><b>绝不认书</b><span>水 浒 卷</span></div></button>`;
+      $('mast').innerHTML=`<button data-act="home" data-tip="plain:${g.net?'离开好友房':'返回大厅，进度自动保存'}" aria-label="返回大厅">${ico('back',20)}${seal(true)}<div><b>绝不认书</b><span>水 浒 卷</span></div></button>${a.combat?`<button class="watch-live" data-act="watch-live" data-tip="plain:观战视角　V">${ico('scout',23)} 观战</button>`:''}`;
       this.ribbon();this.traits();this.bag();this.players();this.market();this.hint();
       this.live(true);this.clearTip();
       $('stage').dataset.phase=a.combat?'combat':g.phase;

@@ -79,12 +79,21 @@
       this.audio=new C.Sound();this.audio.mix(this.settings);
       this.board=new C.Board(this.settings);this.hud=new C.HUD(this);
       this.pages=new C.Pages(this);this.story=new C.Chronicle(this);this.room=new C.Room(this);
-      this.input=new C.Input(this);this.autoFail=false;
+      this.theatre=new C.Theatre(this);this.input=new C.Input(this);this.autoFail=false;
       this.applyPrefs(false);this.home();
       this.loop=this.loop.bind(this);
       requestAnimationFrame(this.loop);
       this.room.boot();
-      const show=()=>{$('splash').classList.add('loaded');setTimeout(()=>$('splash').hidden=true,440);};
+      const show=()=>{
+        $('splash').classList.add('loaded');
+        setTimeout(()=>{
+          $('splash').hidden=true;
+          if(!this.game&&!this.pages.current&&/^#show-[39]$/.test(location.hash)){
+            this.theatre.enter(location.hash==='#show-3'?1:0);
+            if(!this.settings.motion)this.theatre.seek(0);
+          }
+        },440);
+      };
       const cover=new Image();cover.src=asset('library.webp');
       Promise.race([cover.decode().catch(()=>{}),new Promise(r=>setTimeout(r,1400))]).then(show);
       if(this.corrupt.length)setTimeout(()=>{
@@ -100,7 +109,7 @@
         }
       });
       window.addEventListener('resize',()=>this.rescale());
-      document.addEventListener('fullscreenchange',()=>{this.rescale();this.hud.tools();});
+      document.addEventListener('fullscreenchange',()=>{this.rescale();this.hud.tools();this.theatre.sync(true);});
       window.addEventListener('pagehide',()=>this.save());
       window.addEventListener('blur',()=>this.input.cancelDrag());
       document.addEventListener('visibilitychange',()=>{
@@ -178,7 +187,7 @@
     applyPrefs(write=true){
       document.documentElement.dataset.motion=this.settings.motion?'on':'off';
       document.documentElement.dataset.largeText=this.settings.largeText?'on':'off';
-      this.audio.mix(this.settings);
+      this.audio.mix(this.theatre.active?{...this.settings,muted:this.theatre.muted}:this.settings);
       if(write)this.persist('profile',this.profile);
     }
     setting(k,v){
@@ -208,6 +217,7 @@
     }
     home(){
       if(this.game?.net){this.pages.open('leave');return}
+      this.theatre.close(true);
       this.planHistory.clear();
       this.save();this.input.cancelDrag();this.pages.close();this.story.leave();
       this.board.release();this.inMatch=this.review=this.paused=false;this.game=null;this.slow=null;
@@ -238,6 +248,7 @@
       this.review=this.paused=this.battleShop=false;this.slow=null;
     }
     transition(action,msg){
+      this.theatre.close(true);
       this.planHistory.clear();
       this.resetPlan();this.save();
       const g=this.game,p=this.p;
@@ -424,14 +435,7 @@
       this.act('finish');
     }
     event(e,u,pos){
-      const pan=pos?(pos.x-800)/800:0;
-      let key=({cast:'cast',shield:'shield',heal:'heal',death:'death',overtime:'gong'})[e.type];
-      if(e.type==='attack'&&u){
-        const h=C.heroes[u.id];
-        key=h.range<=1?'slash':h.role==='ranger'?'arrow':'bolt';
-      }
-      if(e.type==='damage'&&e.crit)key='crit';
-      if(key)this.audio.sfx(key,pan);
+      C.combatCue(this.audio,e,u,pos,this.board.lens);
     }
     action(k,n,id,button){
       const g=this.game;
@@ -444,6 +448,7 @@
         if(g&&!g.net?.waiting)this.act(k,n);return;
       }
       switch(k){
+        case 'exhibition':case 'watch-live':this.theatre.enter();break;
         case 'home':this.home();break;
         case 'story':case 'solo':
           if(!this.progress.ready(k))return;
@@ -496,6 +501,7 @@
       requestAnimationFrame(this.loop);
       const dt=cap((now-this.frame)*.001,0,.25);this.frame=now;
       if(document.hidden)return;
+      if(this.theatre.demo){this.theatre.tick(dt);return;}
       if(this.pages.current)this.pages.frame(now,dt);
       const g=this.game;if(!g)return;
       if(g.net){this.left=this.room.remaining();this.room.updateClock();}
@@ -509,7 +515,7 @@
         t.seek(next,(e,u,pos)=>this.event(e,u,pos));
         if(this.slow&&t.time>=this.slow.stop){
           this.focusStrike(this.reviewTab.strike);
-          this.board.draw(this.clock);this.pause();
+          this.board.draw(this.clock);this.pause();this.theatre.sync(true);
           return;
         }
         if(t.time>=t.total){this.finish();return;}
@@ -524,7 +530,8 @@
           return;
         }
       }
-      this.hud.live();
+      if(!this.theatre.active)this.hud.live();
+      if(this.theatre.active&&!this.paused)this.theatre.sync();
       if(!this.pages.current&&!(this.combat&&this.paused)){
         this.board.draw(this.clock,dt);
       }

@@ -220,6 +220,15 @@
         const p = TAU * 73.42 * t + 3.7 * (1 - Math.exp(-t * 57));
         a = (Math.sin(p) + .47 * Math.sin(1.57 * p) * Math.exp(-3 * t)
           + .24 * Math.sin(2.135 * p) + (1.5 * lo + .31 * hi) * Math.exp(-35 * t)) * Math.exp(-4.1 * t);
+      } else if (type === 'steel') {
+        // A sharp scrape, two nearly coincident flexible modes, then a
+        // quieter inharmonic ring. The pitch is varied between contacts.
+        const p=TAU*1167*t+.74*(1-Math.exp(-50*t));
+        a=1.9*(hi-lo)*Math.exp(-136*t)+(.37*Math.sin(p)+.26*Math.sin(1.014*p))*Math.exp(-17*t)
+          +(.28*Math.sin(2.71*p)+.2*Math.sin(4.14*p))*Math.exp(-29*t);
+      } else if (type === 'swish') {
+        const focus=Math.exp(-((t-.076)**2)/.0023);
+        a=(2.36*lo+.83*(hi-lo)+.21*(x-hi)*focus)*focus;
       } else if (type === 'wood') {
         const p = TAU * 473 * t;
         a = (Math.sin(p) + .62 * Math.sin(1.86 * p) + hi) * Math.exp(-35 * t);
@@ -292,10 +301,35 @@
     xp: .09, lock: .11, sell: .09, move: .075, equip: .14, merge: .31,
     legendary: .72, pick: .22, open: .24, win: .7, loss: .7,
     slash: .092, arrow: .105, bolt: .11, cast: .18, heal: .19,
-    shield: .17, crit: .145, death: .17,
+    shield: .17, crit: .145, death: .17, clash:.106, guard:.153, strike:.118,
+    cannon:.27, thunder:.26, volley:.185,
     paper: .19, drum: .12, gong: .85, wind: 2.7, oar: .87, rain: 2.9, bamboo: .95, 'bamboo-cut': .95
   };
-  const battle = new Set(['slash', 'arrow', 'bolt', 'cast', 'heal', 'shield', 'crit', 'death']);
+  const battle = new Set(['slash', 'arrow', 'bolt', 'cast', 'heal', 'shield', 'crit', 'death',
+    'clash','guard','strike','cannon','thunder','volley']);
+  // A single mapping for live battles, replays, exhibitions and the offline
+  // film renderer. Aim the sound at the screen position after camera travel.
+  Folio.combatCue = (audio,e,u,pos,lens)=>{
+    let name;
+    switch(e.type){
+      case 'release':
+        name=u?.id==='ember'?'cannon':u?.id==='frost'&&e.fx==='burst'?'thunder':
+          e.fx==='chain'||e.fx==='burst'?'bolt':e.fx;
+        break;
+      case 'cast': name='cast';break;
+      case 'damage':
+        if(e.crit)name='crit';
+        else if(e.blocked>=e.amount)name='guard';
+        else if(e.kind==='skill')name='strike';
+        else if(e.kind==='attack')name='clash';
+        break;
+      case 'stun': name='thunder';break;
+      case 'heal': if(e.kind!=='attack')name='heal';break;
+      case 'shield':case 'death':name=e.type;break;
+      case 'overtime':name='gong';break;
+    }
+    if(name)audio.sfx(name,pos?clamp((pos.x-(lens?.x??800))*(lens?.zoom||1)/800,-.92,.92):0);
+  };
   function effect(name, play, variation) {
     const hit = (type, n, gain, len, at = 0, slide = 0, pan = 0) =>
       play(type, at, n, len, gain, pan, slide);
@@ -370,7 +404,15 @@
         hit('drum', 38, .133, .86, .36);
         break;
       case 'loss': run('qin', [66, 62, 59], .167, .85, .143); hit('hu', 47, .09, .89, .31); break;
-      case 'slash': paper(0, 67 + variation, .205); hit('brush', 52 + variation, .14, .115, .048, -8); break;
+      case 'slash': hit('swish',61+variation,.205,.158,0,-7);break;
+      case 'guard': hit('wood',44+variation,.149,.18);hit('steel',52+variation,.071,.18,.008,-2);break;
+      case 'clash': hit('steel',57+variation,.129,.27);hit('brush',50+variation,.112,.15,0,-5);break;
+      case 'strike': hit('drum',43+variation,.173,.32,0,-5);hit('steel',51+variation,.119,.32);
+        hit('swish',49,.105,.26,.009,-8);break;
+      case 'volley': for(let j=0;j<3;j++)hit('swish',69+j,.12,.124,j*.041,4,j*.13-.13);break;
+      case 'thunder': hit('air',68,.118,.41,0,-12);hit('drum',34,.134,.47,.025,-6);break;
+      case 'cannon': hit('brush',40,.218,.27,0,-9);hit('drum',33,.194,.56,0,-5);
+        hit('air',56,.135,.43,.015,-8);break;
       case 'arrow': hit('page', 70 + variation, .185, .18, 0, 7); hit('zheng', 59 + variation, .047, .115, 0, -6); break;
       case 'bolt': hit('bell', 81 + variation, .064, .144, 0, -10); hit('air', 67, .067, .23); break;
       case 'cast': hit('page', 49, .16, .28, 0, 15); run('zheng', [59, 66, 74], .057, .34, .091); break;

@@ -1,0 +1,405 @@
+/* An exhibition uses the same fight, tape, skinned rigs and effects as a round.
+ * Its teams never enter a campaign, a shop, matchmaking or a save slot. */
+(function(C){
+  'use strict';
+  const {$,ico,asset,esc}=C.V;
+  const {mix,clamp,ease}=C.space;
+  const seed=20261218;
+  // Board slots are in each owner's own coordinates. Frozen regression
+  // fixtures in tests/ have their own lists and compare exact event digests.
+  const bouts=[
+    {name:'火照连营',count:9,arena:'fire',highlight:1.38,
+      a:[[1,'wolf'],[3,'warden'],[5,'page'],[8,'swift'],[15,'frost'],[18,'shen'],[21,'rime'],[24,'lyra'],[26,'moon']],
+      b:[[1,'knight'],[3,'lion','clock'],[5,'oak','bell'],[12,'thorn'],[16,'solar','clock'],[18,'ember','spring'],
+         [21,'halo','spring'],[23,'sage'],[26,'falcon','book']]},
+    {name:'夜渡交锋',count:3,arena:'night',highlight:6.2,
+      a:[[9,'wolf'],[11,'warden'],[24,'moon']],b:[[12,'oak'],[8,'thorn'],[22,'sage']]}
+  ];
+  function performanceTape(n){
+    const match=bouts[n],g=C.newCampaign({seed});
+    for(const [p,team,side] of [[g.players[0],match.a,'A'],[g.pve,match.b,'B']]){
+      p.board.fill(null);p.bench.fill(null);p.level=match.count===3?6:9;
+      for(const [slot,id,...items] of team)p.board[slot]={uid:side+slot,id,star:2,items};
+    }
+    return new C.Tape(C.fight(g.players[0],g.pve,seed,true));
+  }
+
+  // Plan a smooth camera path from the recorded positions. A symmetric window
+  // anticipates movement and plays identically after a seek or a rate change.
+  // Never advance or rewind the real battle to frame a shot.
+  const wide={x:800,y:340,zoom:1.075},hz=10;
+  function constrain(x,y,zoom){
+    const w=800/zoom,h=364/zoom;
+    return {x:clamp(x,w+1,1599-w),y:clamp(y,h-14,744-h),zoom};
+  }
+  function planCamera(data){
+    const t=new C.Tape(data),raw=[],bounds=[];
+    const deaths=C.BattleStrip.defeats(t);
+    const cast=data.events.filter(e=>e.type==='cast');
+    for(let i=0;i<=Math.ceil(t.total*hz);i++){
+      t.seek(i/hz);
+      let left=1600,right=0,top=728,bottom=0;
+      for(const u of t.list){
+        if(u.deathAt>=0&&t.time-u.deathAt>.47)continue;
+        const p=t.at(u.uid),y=p.y-(p.lift||0);
+        const size=p.size*C.space.scale(u);
+        left=Math.min(left,p.x-1.23*size);right=Math.max(right,p.x+1.23*size);
+        top=Math.min(top,y-size*1.84-14);bottom=Math.max(bottom,p.y+size*.53);
+      }
+      bounds.push(left>right?bounds.at(-1):{left,right,top,bottom});
+      if(left>right){raw.push(raw.at(-1)||wide);continue;}
+      const z=clamp(Math.min(1496/(right-left),685/(bottom-top)),1.075,2.38);
+      let x=(left+right)/2,y=(top+bottom)/2,mag=z;
+      const k=deaths.find(e=>e.t>t.time-.56&&e.t<t.time+1.22);
+      if(k){
+        const a=t.at(k.from),b=t.at(k.to);
+        const weight=clamp(1-Math.abs(t.time-k.t+.19)/1.03);
+        const target=clamp(Math.min(1320/(Math.abs(a.x-b.x)+300),713/(Math.abs(a.y-b.y)+200)),z,3.18);
+        const amount=ease(clamp(weight*1.7));
+        x=mix(x,(a.x+b.x)/2,amount);y=mix(y,(a.y+b.y)/2-55,amount);mag=mix(z,target,amount);
+      }else{
+        let x0=0,y0=0,w=0;
+        for(const e of cast){
+          const a=clamp(1-Math.abs(t.time-e.t-.24)/.74);
+          if(!a)continue;
+          const from=t.at(e.uid),to=t.at(e.target)||from;
+          x0+=a*(from.x+to.x)/2;y0+=a*((from.y+to.y)/2-55);w+=a;
+        }
+        if(w>0){const q=.24*clamp(w);x=mix(x,x0/w,q);y=mix(y,y0/w,q);mag=mix(z,Math.min(2.18,z+.36),q);}
+      }
+      raw.push(constrain(x,y,mag));
+    }
+    return raw.map((p,i)=>{
+      let x=0,y=0,z=0,s=0;
+      for(let j=-10;j<=10;++j){
+        const a=raw[clamp(i+j,0,raw.length-1)],w=1+Math.cos(Math.PI*j/11);
+        x+=w*a.x;y+=w*a.y;z+=w*a.zoom;s+=w;
+      }
+      const duel=constrain(x/s,y/s,z/s);
+      const box=bounds[i];
+      if(!box)return {duel,team:wide};
+      // Give the camera a little lead before a leap. Coverage of the full
+      // formation takes priority over the killer's close shot in team mode.
+      let {top,bottom,left,right}=box;
+      for(let j=Math.max(0,i-3);j<=Math.min(bounds.length-1,i+4);j++){
+        const q=bounds[j];if(!q)continue;
+        top=Math.min(top,q.top);bottom=Math.max(bottom,q.bottom);
+        left=Math.min(left,q.left);right=Math.max(right,q.right);
+      }
+      const zoom=clamp(Math.min(duel.zoom,1460/(right-left),662/(bottom-top)),1.035,2.36);
+      const cx=clamp(mix((left+right)/2,duel.x,.21),right-759/zoom,left+759/zoom);
+      const cy=clamp(mix((top+bottom)/2,duel.y,.21),bottom-342/zoom,top+342/zoom);
+      return {duel,team:constrain(cx,cy,zoom)};
+    });
+  }
+  function smoothPath(frames){
+    const shots=frames.map(({team},i)=>{
+      let x=0,y=0,zoom=0,w=0;
+      for(let j=-6;j<=6;j++){
+        const p=frames[clamp(i+j,0,frames.length-1)].team,c=1+Math.cos(j*Math.PI/7);
+        x+=c*p.x;y+=c*p.y;zoom+=c*p.zoom;w+=c;
+      }
+      return constrain(x/w,y/w,zoom/w);
+    });
+    return frames.map((p,i)=>[wide,shots[i],p.duel]);
+  }
+  // Follow a tapped actor. Leave room in the direction of the attack and
+  // ease back to the surviving team once the actor has fallen. Build on a
+  // separate playback head so even a backwards seek keeps the same framing.
+  function followPath(data,uid,track){
+    const t=new C.Tape(data),centres=[];
+    for(let i=0;i<track.length;i++){
+      t.seek(i/hz);
+      const u=t.units.get(uid),p=t.at(uid),q=t.at(u.focus)||p;
+      const height=p.size*C.space.scale(u),lift=p.lift||0;
+      const x=p.x+clamp((q.x-p.x)*.39,-117,117);
+      const dy=clamp((q.y-p.y+(lift-(q.lift||0)))*.38,-37,37);
+      const y=p.y-lift*.79-height*.78+dy;
+      const z=clamp(674/(2.32*height+1.6*Math.abs(dy)+lift*.91),1.63,3.37);
+      const back=track[i][1],fade=u.deathAt<0?0:ease(clamp((t.time-u.deathAt-.47)/.85));
+      centres.push(constrain(mix(x,back.x,fade),mix(y,back.y,fade),mix(z,back.zoom,fade)));
+    }
+    return centres.map((c,i)=>{
+      let x=0,y=0,zoom=0,s=0;
+      for(let j=-4;j<=4;j++){
+        const w=1+Math.cos(j*Math.PI/5),p=centres[clamp(i+j,0,centres.length-1)];
+        x+=p.x*w;y+=p.y*w;zoom+=p.zoom*w;s+=w;
+      }
+      return constrain(x/s,y/s,zoom/s);
+    });
+  }
+  function cubic(a,b,c,d,f){
+    return b+.5*f*((c-a)+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)));
+  }
+  const format=t=>t.toFixed(2);
+  const button=(key,label,icon,cls='')=>`<button type="button" class="${cls}" data-film="${key}" aria-label="${label}" title="${label}">${ico(icon,24)}</button>`;
+  class Theatre{
+    constructor(a){
+      this.a=a;this.active=this.demo=false;
+      this.root=$('theatre');
+      this.root.addEventListener('click',e=>{
+        const btn=e.target.closest('button[data-film]');
+        if(btn&&!btn.disabled)this.command(btn.dataset.film);
+      });
+      this.root.addEventListener('input',e=>{
+        if(e.target.id==='filmSeek')this.seek(e.target.valueAsNumber);
+      });
+      $('field').addEventListener('click',e=>{
+        if(!this.active)return;
+        const field=$('field').getBoundingClientRect(),l=this.a.board.lens;
+        const x=l.x+((e.clientX-field.left)/field.width-.5)*1600/l.zoom;
+        const y=l.y+((e.clientY-field.top)/field.height-.5)*728/l.zoom;
+        this.follow(this.a.board.hitFighter(x,y)?.uid);
+      });
+    }
+    get tape(){return this.a.board.tape;}
+    get canSeek(){return this.demo||this.a.review;}
+    get paused(){return this.demo?this.still:this.a.paused;}
+    get speed(){return this.demo?this.rate:this.a.slow?.rate||this.a.settings.speed;}
+    follow(uid){
+      const u=this.tape.units.get(uid);
+      if(!u||this.lock?.uid===uid){
+        if(!this.lock)return;
+        this.lock=null;
+      }else{
+        this.lock={uid,name:C.heroes[u.id].name,path:followPath(this.tape.data,uid,this.track)};
+      }
+      this.draw();
+    }
+    camera(t){
+      if(!this.tracking&&!this.lock)return wide;
+      const f=clamp(t*hz,0,this.track.length-1),i=Math.floor(f);
+      const at=j=>this.lock?this.lock.path[j]:this.track[j][this.tracking];
+      const a=at(Math.max(i-1,0)),b=at(i),c=at(Math.min(i+1,this.track.length-1)),d=at(Math.min(i+2,this.track.length-1));
+      const n=f-i;
+      return constrain(cubic(a.x,b.x,c.x,d.x,n),cubic(a.y,b.y,c.y,d.y,n),cubic(a.zoom,b.zoom,c.zoom,d.zoom,n));
+    }
+    enter(n=0){
+      const a=this.a;
+      if(this.active||a.pages.current||a.game&&!a.combat)return;
+      this.demo=!a.game;
+      if(!this.demo&&!this.tape)return;
+      this.active=true;this.tracking=a.settings.motion?1:0;
+      this.clean=this.demo;this.rate=1;this.muted=a.settings.muted;
+      this.returnFocus=document.activeElement;
+      a.hud.clearTip();a.input.cancelDrag();
+      $('stage').dataset.theatre='on';
+      $('match').hidden=false;$('home').hidden=true;this.root.hidden=false;
+      if(this.demo)this.start(n);else this.mount();
+    }
+    start(n){
+      if(!this.demo||!bouts[n])return;
+      const a=this.a,b=a.board,match=bouts[n];
+      this.which=n;this.still=false;this.end=false;this.hold=.28;
+      b.weather=match.arena;b.lighting();
+      document.documentElement.style.setProperty('--court','url("'+asset(match.arena+'.webp')+'")');
+      document.documentElement.style.setProperty('--background','var(--court)');
+      // The six-actor performance can afford the gallery's embroidered rigs.
+      b.combat(performanceTape(n),match.count===3);
+      a.audio.scene('combat');
+      this.mount();
+    }
+    mount(){
+      const a=this.a,t=this.tape;
+      this.lock=null;
+      this.track=smoothPath(planCamera(t.data));
+      this.marks=new C.BattleStrip(t,true).marks;
+      this.lastCue=null;this.lastButtons=null;this.lastTime=-1;
+      const demo=this.demo,canSeek=this.canSeek;
+      this.root.innerHTML=`
+        <header class="film-head">
+        <div class="film-left">
+        <button type="button" data-film="back" aria-label="${demo?'返回大厅':'退出观战'}">${ico('back',25)} ${demo?'大厅':'返回'}</button>
+        <h2>${demo?'演武场':a.review?'战斗回放':'观战'}</h2>
+        ${demo?bouts.map((b,i)=>`<button type="button" class="film-mode" data-film="bout${i}" aria-pressed="${i===this.which}">${b.name}<small>${b.count}v${b.count}</small></button>`).join(''):''}
+        </div>
+        <div class="film-score" aria-label="存活人数"><span>我方</span><b id="filmBlue"></b>${ico('pvp',26)}<b id="filmRed"></b><span>敌方</span></div>
+        <div class="film-options">
+          <button type="button" data-film="camera" aria-pressed="${!!this.tracking}" title="切换镜头 C　点选好汉可单独跟拍">${ico('scout',25)}<span></span></button>
+          <button type="button" data-film="clean" aria-pressed="${!this.clean}" title="显示或隐藏血条和装备">${ico('health',23)}<span></span></button>
+          ${button('mute','切换声音','sound')}${button('full','全屏','full')}
+        </div></header>
+        <footer class="film-foot">
+          <div class="film-call" id="filmCall"></div>
+          <div class="film-controls">
+           ${canSeek?button('restart','从头播放','roll'):''}
+           ${button('pause','暂停','pause','film-pause')}
+           <button type="button" data-film="speed" title="切换速度"></button>
+           <time id="filmTime"></time>
+           <div class="film-track"><div><i></i>${this.marks.filter(m=>m.kind==='pvp').map(m=>`<b class="film-mark side-${m.side}" style="left:${100*m.t/t.total}%"></b>`).join('')}</div>
+           <input type="range" id="filmSeek" aria-label="观战进度" min="0" max="${t.total.toFixed(3)}" value="0" step=".01" ${canSeek?'':'disabled'}></div>
+           <time>${format(t.total)} 秒</time>
+           <button type="button" class="film-main" data-film="special"></button>
+          </div>
+        </footer>`;
+      this.seekBar=$('filmSeek');this.call=$('filmCall');
+      this.controls=Object.fromEntries([...this.root.querySelectorAll('[data-film]')].map(x=>[x.dataset.film,x]));
+      if(!this.demo&&a.review&&!this.marks.some(m=>m.kind==='pvp'))this.controls.special.hidden=true;
+      a.board.stageView=this;
+      this.draw();this.controls.back.focus({preventScroll:true});
+      a.frame=performance.now();
+    }
+    draw(){
+      this.a.board.draw(this.a.clock);
+      this.sync(true);
+    }
+    sync(force=false){
+      if(!this.active)return;
+      const t=this.tape,time=t.time,c=this.controls,full=this.a.isFull();
+      const buttons=[this.paused,this.speed,this.tracking,this.lock?.uid,this.clean,this.muted,full,this.end].join('|');
+      if(buttons!==this.lastButtons){
+        this.lastButtons=buttons;
+        const p=c.pause,icon=this.end?'roll':this.paused?'play':'pause';
+        p.innerHTML=ico(icon,27);p.title=this.end?'重新播放':this.paused?'继续':'暂停';
+        p.setAttribute('aria-label',p.title);
+        c.speed.textContent=this.speed+'×';
+        c.speed.setAttribute('aria-label','切换速度，当前 '+this.speed+' 倍');
+        c.camera.setAttribute('aria-pressed',String(!!(this.tracking||this.lock)));
+        c.camera.querySelector('span').textContent=this.lock?'跟拍 · '+this.lock.name:['全景','跟拍','特写'][this.tracking];
+        c.camera.title=this.lock?'解除跟拍 C　或点空地返回':'切换镜头 C　点选好汉可单独跟拍';
+        c.clean.setAttribute('aria-pressed',String(!this.clean));
+        c.clean.querySelector('span').textContent=this.clean?'无血条':'血条';
+        c.mute.innerHTML=ico(this.muted?'muted':'sound',24);
+        c.mute.setAttribute('aria-label',this.muted?'开启声音':'静音');
+        c.full.innerHTML=ico(full?'shrink':'full',23);
+        c.full.setAttribute('aria-label',full?'退出全屏':'全屏');
+        c.special.innerHTML=ico(this.demo||this.canSeek?'time':'speed',21)+(this.demo?'慢看名场面':this.canSeek?'半速回看':'跳过战斗');
+      }
+      if(!force&&Math.abs(time-this.lastTime)<.04&&!this.paused)return;
+      this.lastTime=time;
+      this.seekBar.value=String(time);
+      const progress=(100*time/t.total).toFixed(3)+'%';
+      this.seekBar.parentNode.style.setProperty('--time',progress);
+      $('filmTime').textContent=format(time);
+      let blue=0,red=0;
+      for(const u of t.list)if(u.hp>0)u.side?red++:blue++;
+      if($('filmBlue').textContent!==String(blue))$('filmBlue').textContent=blue;
+      if($('filmRed').textContent!==String(red))$('filmRed').textContent=red;
+      const mark=this.end?'end':this.marks.findLast(m=>m.t<=time&&time-m.t<.94&&m.kind==='pvp')||
+        this.marks.findLast(m=>m.t<=time&&time-m.t<1.42)||'opening';
+      if(mark===this.lastCue)return;
+      this.lastCue=mark;
+      const end=mark==='end',opening=mark==='opening';
+      const title=end?(['我方胜出','敌方胜出'][t.data.winner]||'平分秋色'):opening?'两军交锋':mark.line;
+      const desc=end?'演武结束':opening?'点选好汉单独跟拍':mark.desc;
+      this.call.className='film-call'+(mark.side===1?' red':'');
+      this.call.innerHTML=`<i>${ico(end?'flag':opening?'pvp':mark.kind,29)}</i><div><small>${esc(desc)}</small><b>${esc(title)}</b></div>`;
+    }
+    tick(dt){
+      const t=this.tape;
+      if(this.still)return;
+      if(this.hold>0){this.hold-=dt;return;}
+      const next=this.stopAt!=null?Math.min(this.stopAt,t.time+dt*this.rate):t.time+dt*this.rate;
+      t.seek(next,(...args)=>this.a.event(...args));
+      if(t.time>=t.total){
+        this.still=true;this.end=true;this.stopAt=null;
+        if(t.data.winner>=0)this.a.audio.sfx(t.data.winner===0?'win':'loss');
+      }
+      else if(this.stopAt!=null&&t.time>=this.stopAt){
+        this.still=true;this.stopAt=null;this.rate=this.previousRate;
+      }
+      this.a.clock+=dt;
+      this.a.board.draw(this.a.clock,dt);this.sync();
+    }
+    seek(time,play=false){
+      if(!this.canSeek||!Number.isFinite(time))return;
+      if(this.demo){
+        if(this.stopAt!=null){this.rate=this.previousRate;this.stopAt=null;}
+        this.hold=0;this.still=!play;
+        this.tape.seek(time);this.end=this.tape.time>=this.tape.total;
+        this.a.frame=performance.now();
+      }else{
+        this.a.seekReview(time);
+        if(play)this.a.pause();
+      }
+      this.draw();
+    }
+    command(k){
+      if(!this.active)return;
+      const a=this.a,t=this.tape;
+      switch(k){
+        case 'back':this.close();return;
+        case 'bout0':case 'bout1':
+          if(this.stopAt!=null){this.rate=this.previousRate;this.stopAt=null;}
+          this.start(Number(k.at(-1)));return;
+        case 'pause':
+          if(!this.demo)a.pause();
+          else if(this.end){this.seek(0,true);return;}
+          else this.still=!this.still;
+          break;
+        case 'restart':this.seek(0,true);return;
+        case 'speed':{
+          if(this.demo){
+            const speeds=[.5,1,1.5,2];
+            this.stopAt=null;
+            this.rate=speeds[(speeds.indexOf(this.rate)+1)%speeds.length];
+          }else a.speed();
+          break;
+        }
+        case 'special':
+          if(this.demo){
+            const from=bouts[this.which].highlight;
+            if(this.tracking&&a.settings.motion)this.tracking=this.which===1?2:1;
+            this.seek(from,true);
+            this.previousRate=this.rate;this.rate=.5;
+            this.stopAt=from+(this.which===0?2.08:1.97);
+          }else if(a.review){
+            const m=this.marks.findLast(m=>m.kind==='pvp'&&m.t<=t.time)||this.marks.find(m=>m.kind==='pvp');
+            if(m)a.watchStrike(m.index);
+          }else{this.close();a.finish();return;}
+          break;
+        case 'mute':
+          this.muted=!this.muted;a.audio.mix({muted:this.muted});
+          break;
+        case 'full':a.full().then(()=>{if(this.active)this.sync(true);});return;
+        case 'camera':
+          if(this.lock)this.lock=null;
+          else this.tracking=(this.tracking+1)%3;
+          this.draw();return;
+        case 'clean':this.clean=!this.clean;this.draw();return;
+        default:return;
+      }
+      this.sync(true);
+    }
+    key(e){
+      const k=e.key.toLowerCase();
+      if(k==='tab'||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+      const key={escape:'back',v:'back',m:'mute',t:'speed',' ':'pause',p:'pause',c:'camera',h:'clean',r:'restart',s:'special'}[k];
+      if(key){
+        e.preventDefault();
+        if(!e.repeat)this.command(key);
+      }else if(k==='arrowleft'||k==='arrowright'){
+        e.preventDefault();this.seek(this.tape.time+(k==='arrowleft'?-1:1));
+      }else if(k===','||k==='.'){
+        e.preventDefault();this.seek(this.tape.time+(k===','?-1:1)/60);
+      }else if(k==='['||k===']'){
+        e.preventDefault();
+        const living=this.tape.list.filter(u=>u.deathAt<0);
+        const i=living.findIndex(u=>u.uid===this.lock?.uid);
+        if(living.length)this.follow(living[((i<0&&k==='['?0:i)+(k==='['?-1:1)+living.length)%living.length].uid);
+      }
+    }
+    close(leaving=false){
+      if(!this.active)return;
+      const a=this.a,demo=this.demo;
+      this.active=this.demo=false;
+      this.root.hidden=true;this.root.replaceChildren();
+      this.lock=this.track=this.controls=this.seekBar=this.call=this.marks=this.lastCue=null;
+      this.stopAt=null;this.end=false;
+      delete $('stage').dataset.theatre;
+      a.board.stageView=null;a.board.setLens(null);
+      a.audio.mix(a.settings);
+      if(demo){
+        a.board.release();a.progress.refresh();a.hud.home();a.audio.scene('menu');
+      }else if(!leaving){
+        a.board.draw(a.clock);a.hud.live(true);
+      }
+      if(!leaving){
+        const f=demo?document.querySelector('[data-act=exhibition]'):this.returnFocus;
+        if(f?.isConnected)f.focus({preventScroll:true});
+      }
+      this.returnFocus=null;a.frame=performance.now();
+    }
+  }
+  C.Theatre=Theatre;
+})(globalThis.Folio);

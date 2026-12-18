@@ -126,8 +126,8 @@ img{display:block;object-fit:cover}
 .watch.urgent{color:#ff9472}
 #market .battle-foot .extra-time{color:#f6cd9c;font-size:17px}
 .timebar{height:3px;position:absolute;bottom:-1px;left:45px;right:45px;overflow:visible}
-.timebar i{display:block;transform-origin:center left;height:100%;background:#7cfff0;box-shadow:0 0 12px #4bddce}
-[data-phase=combat] .timebar i{background:#ffc86b;box-shadow:0 0 12px #ffb551}
+.timebar i{display:block;transform-origin:center left;height:100%;background:#7cfff0}
+[data-phase=combat] .timebar i{background:#ffc86b}
 /* Painted side insignia and roster */
 #traits,#players,#bag,#reserve,#market,#hint,#take,#callout,#liquidate{position:absolute}
 #traits{left:20px;top:91px;width:199px;filter:drop-shadow(0 3px 6px #00142460)}
@@ -470,7 +470,7 @@ kbd{font:14px/1.25 "Microsoft YaHei",sans-serif;display:inline-block;min-width:2
 .squad-icons button img{width:100%;height:100%;object-position:center 32%}
 .squad-icons button:after{position:absolute;bottom:5px;left:0;right:0;content:"";height:24px;background:linear-gradient(transparent,#06111a75)}
 .squad-icons i{position:absolute;left:0;bottom:0;height:5px;box-shadow:0 -1px 0 #03121f,0 0 8px #041e2c;background:var(--team)}
-.squad-icons .down img{filter:saturate(0) brightness(.45)}
+.squad-icons .down:after{bottom:0;height:100%;background:#06111aaa}
 .squad-icons .down{border-color:#5b6776}
 .squad-icons button:hover{border-color:#ffec98;filter:brightness(1.18)}
 #moment{position:relative;text-align:center;color:#edd39c;padding:11px 3px 13px;background:radial-gradient(ellipse at center,#a0834233,transparent 72%)}

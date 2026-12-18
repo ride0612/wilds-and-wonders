@@ -63,7 +63,8 @@
       this.actors=new Map();this.stand=[];this.rendered=[];this.items={};this.sprites={};
       this.tape=null;this.clock=0;this.selected=-1;this.over=-1;this.drag=-1;
       this.focus=null;this.preview=null;this.flares=[];this.still=null;
-      this.renderer=null;this.failed=false;
+      this.renderer=null;this.failed=false;this.stageView=null;this.lens=null;
+      this.radiance=new C.BattleLight.Radiance();
       this.rescale();
     }
     init3D(){
@@ -133,7 +134,8 @@
       if(!keepMeshes)this.pool?.clear();
     }
     release(keepMeshes=false) {
-      this.strike=null;
+      this.showcase=false;
+      this.strike=null;this.stageView=null;this.setLens(null);
       this.still=this.captions=null;
       const hadScene=!!(this.tape||this.stand.length);
       this.clearActors(keepMeshes);
@@ -146,21 +148,36 @@
       if(!this.active3D()){this.clearActors();return;}
       this.pool??=new C.BoardMeshes();
       const group=this.tape?this.tape.list.concat(this.stand.map(k=>k.u)):this.stand.map(k=>k.u);
+      const detail=!!this.showcase&&this.settings.quality==='high';
       // Take the incoming meshes before retiring the outgoing ones so the
       // latter cannot evict data we already know we need for this plan.
       const uids=new Set();
       for(const u of group){
         uids.add(u.uid);
         let obj=this.actors.get(u.uid);
-        if(obj && obj.id!==u.id){obj.dispose();obj=null;}
+        if(obj && (obj.id!==u.id||obj.detail!==detail)){obj.dispose();obj=null;}
         if(obj)continue;
-        const rig=C.figure(u.id,{pool:this.pool});rig.id=u.id;this.scene.add(rig.root);
+        const rig=C.figure(u.id,{pool:this.pool,detail});rig.id=u.id;rig.detail=detail;this.scene.add(rig.root);
         rig.mat=rig.root.children[0].material;
+        // All actors use one WebGL program, including their last 420 ms.
+        // Changing transparent/needsUpdate on the first fallen actor forced
+        // the GPU driver to compile another program in the middle of a hit.
+        rig.mat.transparent=true;
+        rig.mat.blending=THREE.NoBlending;
+        C.BattleLight.bind(rig);
+        // Submit the first material while we are still assembling the rest
+        // of the lineup. Reading program status on the first draw can block
+        // on the driver if it receives both commands together.
+        if(!this.renderer.info.programs.length){
+          this.renderer.compile(rig.root,this.cam,this.scene);
+          this.renderer.getContext().flush();
+        }
         this.actors.set(u.uid,rig);
       }
       for(const [uid,model] of this.actors)if(!uids.has(uid)){model.dispose();this.actors.delete(uid);}
     }
     plan(p,foe,snap=false) {
+      this.showcase=false;
       this.strike=null;
       this.still=null;
       const previous=new Map(this.rendered.map(f=>[f.u.uid,f]));
@@ -179,7 +196,8 @@
       if(foe)foe.board.forEach((v,i)=>add(foe,v,i,1));
       this.reconcile();this.targets();
     }
-    combat(tape) {
+    combat(tape,showcase=false) {
+      this.showcase=showcase;
       this.strike=null;
       this.selected=this.over=this.drag=-1;this.focus=this.preview=null;
       this.stand=this.stand.filter(k=>k.bench);this.flares=[];
@@ -214,7 +232,7 @@
       let best=.96,unit=null;
       for(const f of this.rendered){
         if(f.dying>=0||f.bench)continue;
-        const d=((x-f.x)/(f.size*.58))**2+((y-f.y+alt(f)*.47)/(f.size*.91))**2;
+        const d=((x-f.x)/(f.size*.58))**2+((y-f.y+f.lift+alt(f)*.47)/(f.size*.91))**2;
         if(d<best){unit=f.u;best=d;}
       }
       return unit;
@@ -296,6 +314,13 @@
         g.setLineDash([5,6]);stroke(g,300,y,1300,y,edge,1.6);g.setLineDash([]);
         for (const x of [320,1280]){diamond(g,x,y,8,5,'#634523');diamond(g,x,y,6,3,'#ffe3ac');}
       }
+      if(!this.stageView)this.bench(g,chosen,offers,action);
+      if(moving && (action==='swap'||action==='move'))route(g,chosen,this.over,t,action==='swap'?gold:water);
+      this.radiance.ground(g);
+      this.shadows(g,frames,chosen,action,offers,pulse,t);
+      g.restore();
+    }
+    bench(g,chosen,offers,action){
       // Stepped bench in the lower stone apron.
       const grad=g.createLinearGradient(0,630,0,705);
       grad.addColorStop(0,'#142231bc');grad.addColorStop(1,'#041221f7');
@@ -318,7 +343,8 @@
           stroke(g,d.x+34,664,d.x+17,664,alpha(c,.5),1);
         }
       }
-      if(moving && (action==='swap'||action==='move'))route(g,chosen,this.over,t,action==='swap'?gold:water);
+    }
+    shadows(g,frames,chosen,action,offers,pulse,t){
       for (const f of frames){
         const {u,x,y,size}=f, dying=clamp(f.dying),s=size*.52;
         if(this.strike&&(this.strike.from===u.uid||this.strike.to===u.uid)){
@@ -359,7 +385,6 @@
         }
         g.restore();
       }
-      g.restore();
     }
     models(frames,time,dt,chosen) {
       const usd=this.active3D();
@@ -375,12 +400,14 @@
           root.visible=true;
           root.position.set(x-W/2,0,(y-H/2-liftY)/sinPitch);
           root.rotation.y=yaw;root.scale.setScalar(size);
-          if(mat.transparent!==(fade<1)){mat.transparent=fade<1;mat.needsUpdate=true;}
+          mat.blending=fade<1?THREE.NormalBlending:THREE.NoBlending;
           mat.opacity=fade;
-          const highlight=f.hit*(f.dying<0?.155:.033)+(selected?.085:0);
+          const highlight=f.hit*(f.dying<0?.086:.023)+(selected?.085:0);
           const flare=u.boss?.065+.03*Math.sin(time*3):0;
           mat.emissive.setRGB(highlight+flare,highlight*.78,highlight*.58+flare*.34);
-          obj.pose({time,dt,walk:f.walk,attack:f.attack,cast:f.cast,hit:f.hit,dead:f.dying,seed:u.seed,win:f.win});
+          this.radiance.illuminate(obj,f);
+          obj.pose({time,dt,walk:f.walk,stridePhase:f.stridePhase,attack:f.attack,cast:f.cast,
+            hit:f.hitImpulse??f.hit,dead:f.dying,seed:u.seed,win:f.win});
         }else{
           const back=Math.cos(yaw)<0,key=u.id+(back?'-back':'-front');
           const img=this.sprites[key] ||= this.image(asset('pawns/'+key+'.webp'));
@@ -400,7 +427,8 @@
       // models() has already rendered and updated the joints for this frame.
       const project=(hand,v)=>{
         const p=v.clone().applyMatrix4(hand.matrixWorld).project(this.cam);
-        return {x:(1+p.x)*W*.5,y:(1-p.y)*H*.5};
+        const l=this.lens;
+        return l?{x:l.x+p.x*W*.5/l.zoom,y:l.y-p.y*H*.5/l.zoom}:{x:(1+p.x)*W*.5,y:(1-p.y)*H*.5};
       };
       return actor.edges.map(({hand,guard,tip})=>[project(hand,guard),project(hand,tip)]);
     }
@@ -429,18 +457,23 @@
       }
       return bars;
     }
-    bars(g,frames,t,plates) {
-      const bars=this.plateLayout(frames,plates);
-      for(const {f,x} of bars){
-        const {u,y,size,lift}=f;
+    bars(g,frames,t,plates,clean=false) {
+      // Bubbles share the exact moving body centre. Only tiny HUD lettering
+      // benefits from snapping to whole pixels, especially in a moving shot.
+      for(const f of frames){
+        if(f.dying>=0)continue;
+        const {u,x,y,size,lift}=f;
         if(this.tape && u.shield>0 && !f.bench)bubble(g,x,y-size*.77-lift,size*.75,'#80dfff');
         if(f.stun>0) {
           for(let j=0;j<3;j++){
             const a=t*5+j*tau/3;
-            star(g,x+Math.cos(a)*24,y-size*1.35+Math.sin(a)*7,8,'#ffed7e',5,a*.6,.55);
+            const k=this.lens?.zoom||1;
+            star(g,x+Math.cos(a)*24*k,y-lift-size*1.35+Math.sin(a)*7*k,8*k,'#ffed7e',5,a*.6,.55);
           }
         }
       }
+      if(clean)return;
+      const bars=this.plateLayout(this.lens?frames.filter(f=>f.y-f.lift>0&&f.y-f.lift-f.size*1.65<H&&f.x>=0&&f.x<=W):frames,plates);
       for(const {f,x,w,l,top,n,gear} of bars){
         const {u}=f;
         const hue=tagColor(u.star);
@@ -513,6 +546,20 @@
       }
       g.restore();
     }
+    // Render the rig again at the selected camera scale. The same projection
+    // drives the painted board, foot shadows, blade anchors and impact layer.
+    setLens(l){
+      const old=this.lens,cam=this.cam;
+      if(!l&&!old)return;
+      this.lens=l;
+      const {x,y,zoom}=l||{x:W/2,y:H/2,zoom:1};
+      if(cam){
+        cam.left=x-W/2-W*.5/zoom;cam.right=x-W/2+W*.5/zoom;
+        cam.top=H/2-y+H*.5/zoom;cam.bottom=H/2-y-H*.5/zoom;
+        cam.updateProjectionMatrix();
+      }
+      $('court').style.transform=l?`translate3d(${W/2-x*zoom}px,${H/2-y*zoom}px,0) scale(${zoom})`:'';
+    }
     draw(time,dt=0) {
       this.clock=time;
       const tape=this.tape,t=tape?tape.time:time;
@@ -523,7 +570,8 @@
         if(this.still && next.every((v,i)=>v===this.still[i]))return;
         this.still=next;
       }else this.still=null;
-      const frames=this.stand.map(k=>{
+      const stage=this.stageView;
+      const frames=stage?[]:this.stand.map(k=>{
         if(!k.transition)return k;
         const f=clamp((time-k.transition.start)/.25);
         if (f===1){k.transition=null;return k;}
@@ -534,15 +582,24 @@
       this.rendered=frames.sort((a,b)=>a.y-b.y);
       const g=this.g,fx=this.fx;
       g.clearRect(0,0,W,H);fx.clearRect(0,0,W,H);
+      const lens=stage?.camera(t);
+      this.setLens(lens||null);
+      if(lens)for(const ctx of [g,fx]){
+        ctx.save();ctx.translate(W/2,H/2);ctx.scale(lens.zoom,lens.zoom);ctx.translate(-lens.x,-lens.y);
+      }
       this.ambience(t);
+      this.radiance.sample(tape,this.settings.quality,this.settings.motion!==false);
       const view=this.forecast();
       this.ground(this.settings.motion===false||this.settings.quality==='lite'?0:t,frames,view);
       this.models(frames,t,dt,view.chosen);
-      if(tape) C.FX.drawFX(g,fx,tape,this.settings.quality!=='high',uid=>this.bladeEdges(uid));
+      if(tape) C.FX.drawFX(g,fx,tape,this.settings.quality!=='high',uid=>this.bladeEdges(uid),this.settings.motion!==false);
+      if(lens){g.restore();fx.restore();}
       const plates=view.action?[]:null;
-      this.bars(fx,frames,t,plates);
+      const barFrames=lens?frames.map(f=>({...f,x:W/2+(f.x-lens.x)*lens.zoom,
+        y:H/2+(f.y-lens.y)*lens.zoom,size:f.size*lens.zoom,lift:f.lift*lens.zoom})):frames;
+      this.bars(fx,barFrames,t,plates,stage?.clean);
       if(view.action)targetSeal(fx,this.over,view.action,plates);
-      if(tape){
+      if(tape&&!stage){
         if(this.captions?.data!==tape.data || this.captions.items!==this.settings.items){
           this.captions={data:tape.data,items:this.settings.items,
             positions:C.FX.captionLayout(tape.data,(frames,mask)=>this.plateLayout(frames,mask))};

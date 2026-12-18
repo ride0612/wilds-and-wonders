@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("绝不认书 · 水浒卷")]
 [assembly: AssemblyDescription("第一章 · 梁山夜渡")]
 [assembly: AssemblyProduct("绝不认书")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 
 internal static class Program
 {
@@ -203,6 +203,9 @@ internal sealed class WaterMargin : Form
             if (!reloading)
             {
                 await RunStep("if(!a||issues.length)throw Error(issues);hit('mute')", "home");
+                await RunStep("window.saves=JSON.stringify(localStorage);hit('exhibition');a.theatre.seek(2.40);if(!a.theatre.demo||a.board.tape.list.length!==18)throw Error('9v9')", "fire");
+                await RunStep("const t=a.theatre;t.command('bout1');t.seek(7.55);t.follow('B8');if(t.tape.list.length!==6||t.lock.uid!=='B8')throw Error('3v3')", "duel");
+                await RunStep("a.theatre.close();if(a.game||a.board.tape||saves!==JSON.stringify(localStorage))throw Error('exhibition save')", null);
                 await RunStep("hit('room');hit('room-host');document.getElementById('lanAddress').value='http://127.0.0.1:47637/#201010';hit('room-join')", "room");
                 if (!testedLink || !testedHost || PrivateAddress("http://example.org:47637/") ||
                     PrivateAddress("http://127.0.0.1:1000/other") || PrivateAddress("http://10.1.2.3:99999/") ||
@@ -214,8 +217,10 @@ internal sealed class WaterMargin : Form
                 await RunStep("hit('read-skip');hit('buy');hit('buy');hit('undo');if(a.p.board[3].star!==1)throw Error('undo');hit('buy');if(a.p.board[3].star!==2)throw Error('merge')", "prepare");
                 await RunStep("hit('start')", null);
                 await RunStep("hit('pause');if(!document.querySelector('.squad-bar'))throw Error('battle readout')", "battle");
+                await RunStep("hit('watch-live');if(!a.theatre.active||!document.querySelector('#filmSeek').disabled)throw Error('watch');a.theatre.close()", null);
                 await RunStep("hit('skip')", "report");
                 await RunStep("window.snapshot=JSON.stringify(a.game);hit('replay');hit('review-mark');if(!a.paused||!a.review||!document.querySelector('#replaySeek'))throw Error('replay')", "replay");
+                await RunStep("hit('watch-live');if(!a.theatre.active||document.querySelector('#filmSeek').disabled)throw Error('review watch');a.theatre.close()", null);
                 await RunStep("hit('skip');if(snapshot!==JSON.stringify(a.game))throw Error('settlement changed')", null);
                 var check = await view.ExecuteScriptAsync("({phase:Folio.app.game.phase,gl:!!Folio.app.board.active3D(),errors:issues})");
                 File.WriteAllText(Path.Combine(diagnostic, "battle.json"), check);

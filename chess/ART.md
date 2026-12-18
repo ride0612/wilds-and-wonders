@@ -43,11 +43,11 @@
 
 同一组二星好汉，林冲、阮小七、燕青对鲁智深、武松、孙二娘。种子为 `20261218`。先逐条核对从快照复演的事件，再对照 7.20 秒起手、7.54 秒命中前、7.55 秒首次退场和 8.64 秒的残局。比较站位时，只在副本里换位置，其他条件不动。重复复演仍算一份样本，不能用这组画面推断真人胜率或修改价格。
 
-加上 `--frames` 可输出图鉴和回放连续帧。下面的命令将它们编码为 [22 秒无声样片](https://github.com/ride0612/wilds-and-wonders/releases/latest/download/Shuihu-Preview.mp4)。前 13 秒看林冲和燕青的近景与动作，接下来依次是 3 秒交锋、2 秒战报和 4 秒半速回看。三段取自同一次战斗。逐帧导出不代表实时性能。去掉战报提示后，请没看过答案的人先说出谁打了谁，再看动作是否提供了足够线索。
+加上 `--frames` 可输出图鉴和回放的 24 帧/秒对照素材。另用下面的命令制作[有声战斗实机](https://github.com/ride0612/wilds-and-wonders/releases/latest/download/Shuihu-Preview.mp4)。两组阵容均由实机生成，含原速和半速片段。声音按同一组事件通过 Web Audio 输出。逐帧导出不能用于测量实时性能。按[动作与特效复查](MOTION.md)单独记录帧间隔。首次观看的可读性还要请没看过答案的人在隐藏战报后辨认谁打了谁。
 
 ```sh
-node chess/tests/portrait-review.cjs --frames
-ffmpeg -framerate 24 -i .build/chess/portrait-review/frame-%04d.jpg -frames:v 528 -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart Shuihu-Preview.mp4
+node chess/tests/action-film.cjs
+ffmpeg -framerate 60 -i .build/chess/film/frame-%05d.jpg -i .build/chess/film/audio.wav -c:v libx264 -crf 16 -preset fast -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf "scale=in_color_matrix=bt601:out_color_matrix=bt709:in_range=full:out_range=tv" -c:a aac -b:a 224k -movflags +faststart -shortest Shuihu-Preview.mp4
 ```
 
 ## 模型再生成
@@ -68,7 +68,7 @@ node chess/tests/export-models.cjs
 node chess/tests/export-models-blender.cjs
 ```
 
-对局使用轻量蒙皮，图鉴和导出的 GLB 使用精细版。两者的关节命名和动作时序一致。图鉴里角色会放低下巴，棋盘中会稍微抬头。燕青在棋盘上还会把弩移到身侧。图鉴单独绘制眼睑、眉毛、手指、织纹和细小金工，避免把这些细节的开销带入每场战斗。
+普通对局和九对九演武使用轻量蒙皮，图鉴、导出的 GLB 和高画质三对三演武使用精细版。两者关节命名和动作时序一致。精细版人物会放低下巴，细分眼睑、眉毛、手指、织纹和金工。普通棋盘中角色会稍微抬头，燕青还会把弩移到身侧。
 
 GLB 导出到 `.build/chess/models/`。Blender 测试使用 PATH 中的 `blender`，也可设置 `BLENDER_EXE`。每位好汉包含待机、行走、普攻、施法、胜利和倒地六个动作。标准 glTF 使用线性顶点色。游戏有额外的光泽与轮廓光，Blender 材质预览会有色调差异。
 

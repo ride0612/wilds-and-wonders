@@ -135,6 +135,7 @@
     }
     point(target,x,y){
       const a=this.a,b=a.board;
+      if(a.theatre.active)return;
       b.focus=null;b.over=-1;b.preview=a.p?.bag[a.bagIndex]||null;
       $('field').classList.remove('pick');
       if(!target){a.hud.clearTip();return;}
@@ -181,6 +182,7 @@
     }
     contextmenu(e){
       const a=this.a;
+      if(a.theatre.active){e.preventDefault();return;}
       if(e.target.closest('input'))return;
       e.preventDefault();if(a.pages.current||!a.game)return;
       const b=control(e.target),k=b?.dataset.act;
@@ -208,6 +210,8 @@
       const a=this.a,g=a.game,k=e.key.toLowerCase(),pages=a.pages;
       if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
       if(k==='f11'){e.preventDefault();if(!e.repeat)a.full();return;}
+      if(a.theatre.active){a.theatre.key(e);return;}
+      if(k==='v'&&a.combat&&!pages.current&&!e.repeat){e.preventDefault();a.theatre.enter();return;}
       if(k==='escape'){
         e.preventDefault();if(e.repeat)return;
         if(this.press)this.cancelDrag();

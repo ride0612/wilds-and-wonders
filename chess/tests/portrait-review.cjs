@@ -31,6 +31,7 @@ fs.mkdirSync(out,{recursive:true});
     await page.evaluate(()=>{
       const a=Folio.app;
       a.setting('muted',true);a.setting('timed',false);a.setting('quality','high');
+      a.setting('motion',true);
     });
     const checkpoint=await page.evaluate(fixture.setup);
     fs.writeFileSync(path.join(out,'checkpoint.json'),JSON.stringify(checkpoint));

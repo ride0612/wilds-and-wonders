@@ -9,7 +9,7 @@ const build = path.resolve(__dirname, '../../.build/chess');
 const scenes = ['menu', 'story', 'prepare', 'combat', 'finale', 'victory', 'defeat'];
 const water = ['paper','drum','gong','wind','oar','rain','bamboo','bamboo-cut'];
 const cues = ('hover click error start buy roll xp lock sell move equip merge legendary pick open win loss ' +
-  'slash arrow bolt cast heal shield crit death').split(' ');
+  'slash arrow bolt cast heal shield crit death clash guard strike cannon thunder volley').split(' ');
 
 function unavailable() {
   const sound = new Folio.Sound();
@@ -40,7 +40,7 @@ for(const [cue,intervals] of [['bamboo',[0,.49,.68]],['bamboo-cut',[0,.49]]]){
   assert.deepEqual(hits.map(x=>x.at),intervals);
   assert(hits[0].len>2*hits[1].len);
 }
-const tests = { water:water.length*4, transitions:70, cues:50, stress:10, rush:14 };
+const tests = { water:water.length*4, transitions:70, cues:cues.length*2, stress:10, rush:14 };
 for (const scene of scenes) {
   const { bpm, beats, bass, bars, mode } = context.plans[scene];
   assert.equal(bars.length,bass.length);

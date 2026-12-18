@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>绝不认书 · 水浒卷　演武对照 / 演武比較</title>
+<style>
+:root{color-scheme:dark;--gold:#f7d797;--jade:#79e5d7;--mist:#a7c1c4;--edge:#b3c1bb39;--ink:#07161c}
+*{box-sizing:border-box}
+body{margin:0;color:#f7f0db;background:radial-gradient(ellipse at 21% -5%,#1c3941,transparent 61%),radial-gradient(ellipse at 118% 110%,#163239,transparent 58%),var(--ink);
+  min-height:100svh;font:15px/1.6 'Microsoft YaHei UI','Yu Gothic UI',sans-serif}
+button,a{color:inherit;font:inherit;cursor:pointer;transition:background .15s,color .15s}
+button{min-height:36px;white-space:nowrap;padding:5px 14px;background:transparent;border:1px solid var(--edge);border-radius:3px;letter-spacing:.03em}
+button:hover,nav a:hover{background:#bfd0c615;color:#fff}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button[aria-pressed=true]{background:#76e6d616;color:var(--jade);border-color:#72d8d68c}
+a{color:var(--gold);text-underline-offset:4px}
+button svg{width:19px;height:19px;vertical-align:-4px;fill:currentColor}
+.container{width:min(95vw,1380px);margin:auto;padding-bottom:12px}
+header,header div,nav,.toolbar,.bottom,.legend,.filmbar,.toggle,.timeline,footer{display:flex;align-items:center}
+header,.bottom,.toolbar,footer{justify-content:space-between;gap:12px}
+header{height:72px;border-bottom:1px solid var(--edge)}
+header img{width:43px;height:43px;margin-right:11px}
+header strong{letter-spacing:.19em;font:700 23px/1.2 'KaiTi','Yu Mincho',serif;color:var(--gold)}
+header i{display:block;height:22px;width:1px;background:var(--edge);margin:0 18px}
+h1{font-weight:500;font-size:17px;letter-spacing:.12em;margin:0}
+nav{gap:22px;font-size:14px}
+nav a{text-decoration:none;display:inline-block}
+nav button{font-size:13px;color:#c9dbd7}
+.toolbar{margin:14px auto}
+#clips{display:flex;gap:8px;flex-wrap:wrap}
+#clips button{padding:7px 16px;border-color:transparent;color:var(--mist);font-weight:600}
+#clips button[aria-pressed=true]{color:#ffe4aa;border:1px solid #f3cb8070;background:linear-gradient(103deg,#f4b95e25,#f4b95e07)}
+#clips small{margin-right:10px;font:13px Georgia,serif;opacity:.77}
+.toggle{gap:0}
+.toggle button{font-size:14px;color:#bed4d5;margin-left:-1px;border-radius:0}
+.toggle button[aria-pressed=true]{color:var(--jade);z-index:1}
+#expand{margin-left:10px}
+.viewer{position:relative;margin:0 auto;background:#122732;border:1px solid #a4bfb65c;isolation:isolate;
+  width:min(100%,max(640px,calc((100svh - 298px)*2.2222)));aspect-ratio:20/9;box-shadow:0 15px 40px #0004}
+.viewer.wiped{width:min(100%,max(400px,calc((100svh - 298px)*1.1111)));aspect-ratio:10/9}
+canvas{width:100%;height:100%;display:block;cursor:pointer}
+#sweep{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:none;appearance:none}
+#sweep::-webkit-slider-thumb{appearance:none;width:2px;height:30px;background:#fff}
+#wipe-mark{position:absolute;top:0;bottom:0;width:1.5px;background:#ffeccd;pointer-events:none;left:50%;box-shadow:0 0 4px #111}
+#wipe-mark b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--gold);color:var(--ink);width:34px;height:34px;border-radius:100%;display:grid;place-items:center}
+.divider{position:absolute;inset:0 auto 0 50%;width:2px;transform:translateX(-1px);background:#08161c}
+.legend{position:absolute;top:12px;left:12px;gap:9px;pointer-events:none;background:#04141be6;padding:4px 11px;border-left:3px solid var(--gold);color:#fbdfaa;font-size:13px}
+.legend.next{left:calc(50% + 12px);color:#98fff1;border-left-color:var(--jade)}
+.legend b{letter-spacing:.04em}
+.wiped .legend.next{right:12px;left:auto}
+.wiped .divider,.viewer:not(.wiped) :is(#wipe-mark,#sweep),[hidden]{display:none!important}
+#notice{position:absolute;inset:37% 0 auto;text-align:center;font-size:17px;color:#fff}
+.filmbar{margin-top:14px;gap:10px;position:relative}
+#play{border-radius:50%;color:var(--gold);border-color:#f7d79796;height:45px;min-width:45px;padding:0;background:#f7d7970e}
+#play:hover{background:#f7d79733}
+.step{font-size:13px;min-height:32px;padding:4px 10px;color:#c4dbdf}
+#speed{min-width:73px;font-variant-numeric:tabular-nums}
+.timeline{flex:1;min-width:54px;height:38px;position:relative;margin:0 12px;--v:0%;--event:50%}
+.timeline:before{content:'';height:4px;width:100%;background:linear-gradient(to right,var(--gold) var(--v),#aacccd3b var(--v))}
+.timeline:after{content:'';width:9px;height:9px;transform:translate(-50%,-50%) rotate(45deg);position:absolute;left:var(--event);top:50%;background:var(--jade);box-shadow:0 0 0 1px #061214}
+#time{color:var(--gold);font:19px/1.2 Georgia,serif;min-width:77px;text-align:center;font-variant-numeric:tabular-nums}
+#seek{z-index:1;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;appearance:none;background:none;accent-color:var(--gold)}
+#seek::-webkit-slider-runnable-track{background:none;height:4px}
+#seek::-webkit-slider-thumb{appearance:none;width:12px;height:20px;margin-top:-8px;background:#ffedc3;border-radius:1px;box-shadow:0 0 0 1px #07181c}
+#seek::-moz-range-thumb{background:#ffedc3;border:none;width:12px;height:20px}
+#impact{color:#99f5e4}
+.bottom{color:#d0ddd9;margin:12px 0 14px}
+#copy strong{font-family:KaiTi,'Yu Mincho',serif;font-weight:600;font-size:20px;color:#ffe2af;margin-right:13px}
+#help{color:var(--mist);font-size:13px;white-space:nowrap}
+footer{padding:10px 0;border-top:1px solid var(--edge);font-size:13px;color:var(--mist)}
+footer p{margin:0}
+@media(max-width:1040px){
+ .toolbar,.bottom{align-items:flex-start;flex-wrap:wrap;gap:8px}
+ #clips button{padding:6px 8px}
+ nav{gap:10px}.step{padding:3px 8px}
+ #help,.brand i,.brand strong{display:none}
+}
+@media(max-width:760px){
+ header{height:56px}header img{width:32px;height:32px;margin-right:6px}h1{font-size:15px}
+ button,nav{font-size:13px}nav a{display:none}
+ #clips{flex-wrap:nowrap;width:100%;gap:4px}#clips button{flex:1;padding:6px 0;font-size:13px}
+ #clips small{display:none}.toolbar{margin:8px auto}
+ .toggle{margin-left:auto}.toggle button{font-size:13px;padding:4px 10px;min-height:32px}
+ .filmbar{flex-wrap:wrap;gap:6px}.timeline{order:-1;flex-basis:95%;margin:0 4px;height:24px}
+ #play{min-width:38px;height:38px}#impact{margin-left:auto}#time{font-size:16px;min-width:64px}
+ #speed{min-width:52px;padding:3px 6px}.legend{top:4px;left:4px;font-size:11px;padding:2px 5px;gap:4px}
+ .legend.next{left:calc(50% + 4px)}.legend b{display:none}
+ #copy{font-size:14px}#copy strong{font-size:18px}
+ footer{display:block;font-size:12px}footer a{display:inline-block;margin-top:8px}
+}
+@media(max-width:440px){.viewer:not(.wiped){width:100%}.step{display:none}.filmbar{gap:4px}#clips button{letter-spacing:0}#loop{padding:3px 6px}.toggle{margin:0 auto}}
+@media(max-height:710px) and (min-width:900px){header{height:56px}.toolbar{margin:9px 0}.viewer{width:min(100%,max(620px,calc((100svh - 226px)*2.2222)))}.bottom{margin:6px 0}.filmbar{margin-top:8px}}
+</style>
+</head>
+<body>
+<main class="container">
+ <header>
+  <div class="brand"><img src="data:image/svg+xml;base64,@@CREST@@" alt=""><strong>绝不认书</strong><i></i><h1 data-text="head">水浒卷 · 演武对照</h1></div>
+  <nav>
+   <a href="Shuihu-Preview.mp4" data-text="film">有声战斗实机 ↗</a>
+   <a href="Shuihu-Offline.html#show-3" id="game" data-text="game">进入演武场 ↗</a>
+   <button id="lang">日本語</button>
+  </nav>
+ </header>
+ <div class="toolbar">
+  <div id="clips"></div>
+  <div class="toggle"><button id="together" aria-pressed="true" data-text="two">左右并排</button>
+   <button id="split" aria-pressed="false" data-text="split">滑动对照</button>
+   <button id="expand" data-text="full">全屏</button></div>
+ </div>
+ <section id="viewer" class="viewer">
+  <canvas id="screen" width="1920" height="864" aria-label="v1.3.0 / v1.4.0"></canvas>
+  <div class="divider"></div>
+  <div class="legend"><b data-text="before">原版</b>v1.3.0</div>
+  <div class="legend next"><b data-text="after">新版</b>v1.4.0</div>
+  <input id="sweep" type="range" aria-label="对照位置 / 比較位置" min="0" max="1000" value="500">
+  <div id="wipe-mark"><b>↔</b></div>
+  <p id="notice" data-text="loading">正在展开画卷…</p>
+ </section>
+ <div class="filmbar">
+  <button id="play" aria-label="播放 / 再生"><svg viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z"/></svg></button>
+  <button class="step" id="prev" aria-label="上一帧 / 前のフレーム">−1</button>
+  <button class="step" id="next" aria-label="下一帧 / 次のフレーム">+1</button>
+  <output id="time">6.15 s</output>
+  <div class="timeline"><input id="seek" type="range" min="0" max="143" value="0" aria-label="进度 / 再生位置"></div>
+  <button id="impact">◆ 7.55 s</button>
+  <button id="speed">0.5×</button>
+  <button id="loop" aria-pressed="false" data-text="repeat">单段循环</button>
+ </div>
+ <div class="bottom"><div id="copy"></div><span id="help" data-text="keys">空格 暂停　← → 逐帧　1–4 换段</span></div>
+ <footer><p data-text="note">固定阵容 · 同步取样 60 帧/秒 · 静音对照。上方两个本地链接需要同目录的 MP4 和离线版。</p>
+  <a href="https://github.com/ride0612/wilds-and-wonders/releases/tag/v1.4.0" data-text="download">下载完整版本 ↗</a></footer>
+</main>
+<video muted playsinline loop preload="auto" id="film" hidden src="data:video/mp4;base64,@@FILM@@"></video>
+<script>
+const meta=@@DATA@@;
+const {fps,frames,shots}=meta,el=k=>document.getElementById(k);
+const film=el('film'),screenCanvas=el('screen'),ctx=screenCanvas.getContext('2d'),seek=el('seek');
+const strings=[{head:'水浒卷 · 演武对照',film:'有声战斗实机 ↗',game:'进入演武场 ↗',two:'左右并排',split:'滑动对照',full:'全屏',exit:'退出全屏',before:'原版',after:'新版',loading:'正在展开画卷…',keys:'空格 暂停　← → 逐帧　1–4 换段',repeat:'单段循环',download:'下载完整版本 ↗',play:'播放',pause:'暂停',note:'固定阵容 · 同步取样 60 帧/秒 · 静音对照。上方两个本地链接需要同目录的 MP4 和离线版。',failure:'请用新版 Chrome 或 Edge 打开。',
+  titles:['雪花双戒','五雷天罡','风雪山神庙','轻功落步'],
+  details:[['武松 · 双刀','看右手先劈，另一把刀从低处接上。光弧从两柄刀刃划出。'],['公孙胜 · 雷击','雷落在武松身上，他没能挥完双刀。留意旁边的衣甲与地面。'],['林冲 · 一枪破阵','枪随腰转，雪线绕身。鲁智深和武松在同一刻倒下。'],['武松 · 跃入后排','顺着落点看双脚着地、屈膝与抬刀。']]},
+ {head:'水滸の巻 · 演武比較',film:'音声付き映像 ↗',game:'演武場へ ↗',two:'並べる',split:'スライド比較',full:'全画面',exit:'全画面を終了',before:'旧版',after:'新版',loading:'読み込み中…',keys:'スペースで停止　← → コマ送り　1–4 で選択',repeat:'区間ループ',download:'配布ページへ ↗',play:'再生',pause:'一時停止',note:'同じ編成を毎秒 60 コマで収録した無音の比較映像です。上部のリンクを使う場合は MP4 とオフライン版を同じフォルダーに置いてください。',failure:'新しい Chrome または Edge で開いてください。',
+ titles:['雪花双戒','五雷天罡','風雪山神廟','跳躍と着地'],
+ details:[['武松の双刀','一方の刀を振り下ろし、もう一方の刀を下から繰り出します。刃先が描く光の弧に注目。'],['公孫勝の雷','雷を受けて武松の攻撃が中断します。鎧と地面に映る光も見比べてください。'],['林冲の槍','腰をひねり、雪を巻き上げる一撃で魯智深と武松を同時に倒します。'],['武松の跳躍','後衛に飛び込んだ武松が着地してから、膝を曲げて刀を構えるまでの動きです。']]}];
+let lang=0,index=0,current=0,wiped=false,repeat=false;
+const tabs=shots.map((s,i)=>{
+ const b=document.createElement('button');b.onclick=()=>jump(i*frames,true);
+ el('clips').append(b);return b;
+});
+function nameScene(i){
+ index=i;tabs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ const shot=shots[i],pair=strings[lang].details[i];
+ el('copy').innerHTML='<strong>'+pair[0]+'</strong>'+pair[1];
+ el('impact').textContent='◆ '+shot.hit.toFixed(2)+' s';
+ el('game').href='Shuihu-Offline.html#show-'+shot.players;
+ seek.parentNode.style.setProperty('--event',100*(shot.hit-shot.start)*fps/(frames-1)+'%');
+}
+function paint(){
+ if(film.readyState<2)return;
+ if(wiped){
+   const p=Number(el('sweep').value)/1000,x=Math.round(960*p);
+   ctx.drawImage(film,960,0,960,864,0,0,960,864);
+   if(x)ctx.drawImage(film,0,0,x,864,0,0,x,864);
+   el('wipe-mark').style.left=(p*100)+'%';
+ }else ctx.drawImage(film,0,0);
+ el('notice').hidden=true;
+}
+function present(frame){
+ const i=Math.max(0,Math.min(shots.length*frames-1,frame)),scene=Math.floor(i/frames);
+ if(repeat&&scene!==index&&!film.paused){jump(index*frames,true);return;}
+ if(scene!==index)nameScene(scene);
+ current=i;const k=i%frames;
+ seek.value=k;seek.parentNode.style.setProperty('--v',100*k/(frames-1)+'%');
+ el('time').textContent=(shots[index].start+k/fps).toFixed(2)+' s';paint();
+}
+function playIcon(){
+ const b=el('play'),paused=film.paused;
+ b.querySelector('path').setAttribute('d',paused?'M6 3L21 12 6 21Z':'M5 3H10V21H5Z M14 3H19V21H14Z');
+ b.title=strings[lang][paused?'play':'pause'];b.setAttribute('aria-label',b.title);
+}
+function jump(target,run=false){
+ const i=Math.max(0,Math.min(shots.length*frames-1,target));
+ if(!run)film.pause();
+ if(Math.floor(i/frames)!==index)nameScene(Math.floor(i/frames));
+ current=i;
+ film.currentTime=(i+.018)/fps;
+ if(run)film.play().catch(playIcon);
+}
+function tick(now,meta){
+ if(!film.seeking&&!film.paused)present(Math.round(meta.mediaTime*fps));
+ film.requestVideoFrameCallback(tick);
+}
+function toggle(){if(film.paused)film.play().catch(playIcon);else film.pause();}
+function mode(split){
+ wiped=split;el('viewer').classList.toggle('wiped',wiped);
+ el('together').setAttribute('aria-pressed',String(!wiped));el('split').setAttribute('aria-pressed',String(wiped));
+ screenCanvas.width=wiped?960:1920;paint();
+}
+function translate(){
+ document.documentElement.lang=lang?'ja':'zh-CN';
+ for(const e of document.querySelectorAll('[data-text]'))e.textContent=strings[lang][e.dataset.text];
+ tabs.forEach((b,i)=>b.innerHTML='<small>0'+(i+1)+'</small>'+strings[lang].titles[i]);
+ el('lang').textContent=lang?'简体中文':'日本語';
+ el('expand').textContent=strings[lang][document.fullscreenElement?'exit':'full'];
+ nameScene(index);playIcon();
+}
+el('sweep').oninput=paint;el('split').onclick=()=>mode(true);el('together').onclick=()=>mode(false);
+el('lang').onclick=()=>{lang=1-lang;translate();};
+el('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.addEventListener('fullscreenchange',translate);
+el('play').onclick=screenCanvas.onclick=toggle;
+el('prev').onclick=()=>jump(Math.max(index*frames,current-1));
+el('next').onclick=()=>jump(Math.min((index+1)*frames-1,current+1));
+el('loop').onclick=()=>{repeat=!repeat;el('loop').setAttribute('aria-pressed',String(repeat));};
+el('speed').onclick=()=>{
+ const speeds=[.25,.5,1];film.playbackRate=speeds[(speeds.indexOf(film.playbackRate)+1)%3];
+ el('speed').textContent=film.playbackRate+'×';
+};
+el('impact').onclick=()=>jump(index*frames+Math.round((shots[index].hit-shots[index].start)*fps));
+seek.oninput=()=>jump(index*frames+seek.valueAsNumber);
+film.onpause=film.onplay=playIcon;
+film.onseeked=()=>present(Math.floor(film.currentTime*fps+.00001));
+film.onerror=()=>{el('notice').textContent=strings[lang].failure;el('notice').hidden=false;};
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+ if(e.key===' '){e.preventDefault();if(!e.repeat)toggle();}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  if(e.target===el('sweep'))return;
+  e.preventDefault();el(e.key==='ArrowLeft'?'prev':'next').click();
+ }
+ if(/^[1-4]$/.test(e.key))tabs[Number(e.key)-1].click();
+});
+translate();film.playbackRate=.5;
+if(film.requestVideoFrameCallback)film.requestVideoFrameCallback(tick);
+else {const loop=()=>{if(!film.seeking&&!film.paused)present(Math.floor(film.currentTime*fps));requestAnimationFrame(loop);};loop();}
+function start(){
+ present(0);
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)film.play().catch(playIcon);
+}
+if(film.readyState>=2)start();else film.addEventListener('loadeddata',start,{once:true});
+</script>
+</body>
+</html>

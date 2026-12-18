@@ -63,8 +63,15 @@ assert(tape.seek(leap.duration/2).at(leap.uid).lift>140);
 for (const e of r.events) if (e.hit) {
   const t = e.t+e.hit-e.travel;
   tape.seek(t);
-  const frame = tape.frame(tape.units.get(e.uid));
-  assert(Math.abs(frame[e.type]-.45)<1e-6);
+  const u=tape.units.get(e.uid),frame=tape.frame(u);
+  const broken=r.events.find(x=>x.uid===e.uid&&x.t>e.t&&x.t<t-1e-6&&['stun','death'].includes(x.type));
+  if(broken){
+    assert.equal(u.cutAt,broken.t);
+    assert(frame[e.type]<.45,'a broken wind-up cannot reach its release pose');
+  }else{
+    assert.equal(u.cutAt,null);
+    assert(Math.abs(frame[e.type]-.45)<1e-6);
+  }
 }
 check(r);
 console.log('battle playback OK, league battles:',battles);

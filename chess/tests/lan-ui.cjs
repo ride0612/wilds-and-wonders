@@ -84,7 +84,7 @@ async function main(){
     await step(a,'start');assert((await state(a)).wait);
     assert(await ctl(a,'start').isDisabled());
     await shot(a,'ready');await step(b,'start');
-    let rounds=0,phases=new Set(),last='';
+    let rounds=0,phases=new Set(),last='',watched=false;
     for(let n=0;n<350;n++){
       let acted=false;
       for(const p of pages){
@@ -100,7 +100,21 @@ async function main(){
           await step(p,'start');
         }else if(s.phase==='combat'){
           if(s.round===1&&p===a)await shot(p,'battle');
-          if((await state(p)).phase==='combat')await step(p,'skip');
+          if(p===a&&!watched&&(await state(p)).phase==='combat'){
+            await p.evaluate(()=>{if(!Folio.app.paused)Folio.app.pause();});
+            await p.keyboard.press('v');
+            await p.waitForSelector('#filmSeek:disabled');
+            const before=await p.evaluate(()=>Folio.app.board.tape.time);
+            for(const k of ['r','ArrowRight','.','c','h'])await p.keyboard.press(k);
+            assert.equal(await p.evaluate(()=>Folio.app.board.tape.time),before);
+            assert.equal(await p.evaluate(()=>Folio.app.theatre.canSeek),false);
+            const posted=p.waitForResponse(r=>r.url().endsWith('/api/act')&&r.request().method()==='POST');
+            await p.click('[data-film=special]');
+            assert((await (await posted).json()).ok);
+            await played(p);
+            assert(await p.locator('#theatre').isHidden());
+            watched=true;
+          }else if((await state(p)).phase==='combat')await step(p,'skip');
         }else if(s.phase==='result'){
           await shot(p,'result');
           await step(p,'next');
@@ -118,6 +132,7 @@ async function main(){
     assert(final.every(s=>s.phase==='end'&&s.lobby==='done'&&s.history===1),JSON.stringify(final));
     assert.notEqual(final[0].rank,final[1].rank);
     assert(phases.has('draft')&&phases.has('augment')&&rounds>=5);
+    assert(watched,'LAN battle entered and exited the theatre');
     await shot(a,'done');await step(a,'room-reset');
     await b.waitForFunction(()=>!Folio.app.game&&Folio.app.room.lobby.phase==='lobby');
     await step(a,'room-start');
@@ -128,7 +143,7 @@ async function main(){
     await step(b,'start');await b.waitForFunction(()=>Folio.app.game.phase==='combat');
     await click(b,'home');await step(b,'room-exit');
     assert.deepEqual(errors,[]);
-    console.log(JSON.stringify({phases:[...phases],rounds,rank:final.map(s=>s.rank),rejoin:true,rematch:true,hostTransfer:true,errors}));
+    console.log(JSON.stringify({phases:[...phases],rounds,rank:final.map(s=>s.rank),rejoin:true,rematch:true,hostTransfer:true,watched,errors}));
   }catch(e){
     for(const p of pages){
       console.error(await state(p).catch(()=>null));

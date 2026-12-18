@@ -19,6 +19,7 @@ const ink = new Proxy({canvas:{},globalAlpha:1},{
 const nodes={ground:{getContext:()=>ink},magic:{getContext:()=>ink},world:{},targets:{}};
 C.V={$:id=>nodes[id],asset:id=>id,itemSrc:id=>id};
 Object.assign(globalThis,{innerWidth:1280,innerHeight:720,devicePixelRatio:1,Image:class {naturalWidth=24;}});
+require('../src/battle-light.js');
 require('../src/board.js');
 const b=new C.Board({grid:true,quality:'lite',items:true,numbers:true,motion:false});
 const unit=(id,...items)=>({id,uid:id,star:2,items});

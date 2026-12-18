@@ -1,0 +1,81 @@
+/* A full-width combat view, sharing the board's projection and time. */
+.film-entry{width:100%;min-height:58px;padding:0 20px 0 22px;margin-top:1px;gap:15px;color:#ffe6ae;
+  border:1px solid #d5b469ad;box-shadow:inset 0 0 0 3px #071d25,0 4px 14px #01091455;
+  background:linear-gradient(108deg,#10404ce8,#113744e8 52%,#12293bdd 88%);text-shadow:0 1px 4px #01080f}
+.film-entry:hover{color:white;border-color:#ffdc8c;transform:translateX(4px);background:#195262}
+.film-entry>i{width:32px;height:32px;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;padding-left:2px}
+.film-entry b{font:700 24px var(--serif);letter-spacing:3px;white-space:nowrap}
+.film-entry span{color:#c8dedd;font-size:16px;letter-spacing:.25px;flex:1;white-space:nowrap}
+#mast .watch-live{position:absolute;left:248px;top:9px;height:42px;padding:0 17px;gap:9px;font:700 18px var(--serif);white-space:nowrap;
+  border:1px solid #e8c58499;background:linear-gradient(165deg,#1a4251eb,#041627de);color:#ffdf9b;border-radius:3px}
+#stage[data-theatre=on] #match{background:#051726}
+#stage[data-theatre=on] #field{top:71px;cursor:default}
+#stage[data-theatre=on] #court{transform-origin:0 29px}
+#stage[data-theatre=on] #field #targets,#stage[data-theatre=on] #match>:not(#field):not(#theatre),
+#stage[data-theatre=on] #tools,#stage[data-theatre=on] #info{display:none!important}
+#theatre{position:absolute;inset:0;z-index:3;pointer-events:none;color:#f8e4bc}
+#theatre :is(button,input){pointer-events:auto}
+#theatre button{height:52px;padding:0 12px;white-space:nowrap;color:#c4dadc;letter-spacing:1px;font-weight:600;font-size:18px;gap:9px}
+#theatre button:hover{color:white;background:#6eafaa24}
+#theatre button:focus-visible{outline-offset:-2px}
+#theatre .film-head,#theatre .film-foot{position:absolute;left:0;right:0;display:flex;align-items:center;
+  justify-content:space-between;padding:0 26px;background:linear-gradient(110deg,#142e3c,#091e2b 32%,#051521 75%,#102636)}
+#theatre .film-head{height:71px;top:0;border-bottom:1px solid #d2b47599;box-shadow:0 12px 27px #03101c7d}
+.film-head:after,.film-foot:before{content:'';position:absolute;bottom:-1px;left:25%;width:50%;height:1px;
+  background:linear-gradient(90deg,transparent,#ecbf74 45%,#ffefa3 50%,#ecbf74 55%,transparent)}
+.film-foot:before{top:-1px;bottom:auto}
+.film-left,.film-options,.film-controls,.film-score,.film-call{display:flex;align-items:center}
+.film-left{gap:9px}
+.film-left h2{font:700 25px var(--serif);letter-spacing:4px;padding:0 19px 0 25px;border-left:1px solid #e4c97f63;margin-left:7px}
+#theatre .film-mode{gap:8px;padding:0 16px;height:49px;border-bottom:2px solid transparent;color:#a5bcce}
+#theatre .film-mode small{font:16px var(--num);opacity:.86}
+#theatre .film-mode[aria-pressed=true]{color:#ffdf96;border-color:#eec775;background:linear-gradient(transparent,#d7af4b23)}
+#theatre .film-score{position:absolute;left:50%;transform:translateX(-50%);gap:18px}
+.film-score b{font:700 32px/1 var(--num);min-width:24px;text-align:center}
+.film-score b:first-of-type,.film-score span:first-child{color:#7febdc}
+.film-score b:last-of-type,.film-score span:last-child{color:#ff9a80}
+.film-score span{letter-spacing:2px;font-size:18px}
+.film-options{gap:10px}
+#theatre .film-options button{color:#afc4cf;height:48px;min-width:48px}
+#theatre .film-options [aria-pressed=true],#theatre [data-film=back]{color:#ffde9d}
+#theatre .film-foot{bottom:0;height:101px;border-top:1px solid #c7a065a6;box-shadow:0 -12px 22px #03101980}
+.film-call{flex:none;gap:20px;min-width:325px;padding-left:12px;color:#80ede0}
+.film-call.red{color:#ffad87}
+.film-call i{width:43px;height:43px;transform:rotate(45deg);display:grid;place-items:center;border:1px solid currentColor;
+  background:#153742;box-shadow:inset 0 0 0 3px #0a1b28}
+.film-call svg{transform:rotate(-45deg)}
+.film-call small,.film-call b{display:block;max-width:248px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.film-call small{font-size:16px;letter-spacing:2px}
+.film-call b{color:#fff0cc;font:700 23px/1.5 var(--serif);letter-spacing:1px}
+.film-controls{flex:1;gap:15px;margin-left:18px}
+#theatre .film-pause{width:56px;height:56px;border:1px solid #e7c370;border-radius:50%;color:#ffdf95;background:#785d2c33}
+#theatre [data-film=speed]{color:#ffe4af;font:700 23px var(--num);width:76px;letter-spacing:0}
+.film-track{position:relative;flex:1;margin:0 12px;min-width:80px;height:54px;display:flex;align-items:center}
+.film-track>div{width:100%;height:5px;background:#8199a344;border-radius:3px}
+.film-track i{display:block;width:var(--time,0);height:100%;background:#f7d184;box-shadow:0 0 9px #e1b54f77;border-radius:inherit}
+.film-mark{width:8px;height:8px;position:absolute;top:50%;transform:translate(-50%,-50%) rotate(45deg);background:#76efd6;outline:1px solid #092332}
+.film-mark.side-1{background:#fe9774}
+#filmSeek{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;touch-action:none;appearance:none;background:none}
+#filmSeek::-webkit-slider-runnable-track{background:none;height:6px}
+#filmSeek::-webkit-slider-thumb{appearance:none;background:#fff2cb;height:23px;width:12px;border:2px solid #d7a959;border-radius:2px;margin-top:-8px;box-shadow:0 1px 5px #000}
+#filmSeek:disabled{pointer-events:none;opacity:0}
+.film-controls time{color:#bcd1dc;font:19px var(--num);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:64px;text-align:center}
+.film-controls time:first-of-type{color:#ffdf9c}
+#theatre .film-main{padding:0 23px;min-width:169px;color:#ffe2a5;border:1px solid #deb471ba;box-shadow:inset 0 0 0 3px #081926;
+  background:linear-gradient(115deg,#1c514e,#163447);margin-left:12px}
+@media (pointer:coarse),(max-width:1024px){
+  #theatre button{font-size:22px;height:60px;min-width:60px}
+  #theatre .film-pause{width:60px;height:60px}
+  .film-track{height:60px}
+  .film-entry{min-height:60px;gap:12px}
+  #theatre .film-options button{height:60px;min-width:60px}
+  #theatre .film-mode{height:60px}
+  .film-controls time{font-size:22px}
+  .film-entry span{font-size:18px}
+  #mast .watch-live{height:60px;top:0;font-size:22px}
+  /* Leave the round emblem intact while widening the tap surface. */
+  #ribbon .stage-no,#ribbon .node{position:relative}
+  #ribbon .stage-no::after,#ribbon .node::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:56px}
+  #ribbon .stage-no::after{width:max(60px,100%)}
+  #ribbon .node::after{width:41px}
+}

@@ -76,7 +76,7 @@ function readBody(req) {
 
 const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
   '.js':'text/javascript; charset=utf-8','.webp':'image/webp','.svg':'image/svg+xml'};
-const files = new Set(['/index.html','/skin.css','/pages.css','/room.css','/story.css','/margins.css','/guidance.css','/vendor/three.js']);
+const files = new Set(['/index.html','/skin.css','/pages.css','/room.css','/story.css','/margins.css','/guidance.css','/theatre.css','/vendor/three.js']);
 async function serve(req,res,route) {
   if (route==='/') route='/index.html';
   // Match the original, undecoded path. No relative components, escapes,
