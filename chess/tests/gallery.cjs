@@ -56,7 +56,16 @@ fs.mkdirSync(dst,{recursive:true});
       if(fallback){
         await p.locator('.no-gpu img.proof').evaluate(el=>el.decode());
         await snap('fallback');
+        assert.equal(await p.locator('[data-act="model-focus"]:visible').count(),0);
       }else{
+        const zoom=()=>p.evaluate(()=>Folio.app.pages.gallery.cam.zoom);
+        assert.equal(await zoom(),1);
+        await hit('model-focus','near');
+        assert(await zoom()>1.35);
+        await snap('closeup');
+        await p.keyboard.press('ArrowRight');
+        assert(await zoom()>1.35);
+        await p.keyboard.press('ArrowLeft');
         for(const id of ['idle','walk','attack','cast','win']){
           await hit('model-motion',id);
           assert.equal(await p.evaluate(()=>Folio.app.pages.gallery.mode),id);
@@ -66,6 +75,8 @@ fs.mkdirSync(dst,{recursive:true});
         await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+105,y+40,{steps:6});await p.mouse.up();
         assert(!await p.evaluate(()=>Folio.app.pages.gallery.spin));
         assert(await p.evaluate(()=>!!Folio.app.pages.gallery.rig));
+        await hit('model-focus','full');
+        assert.equal(await zoom(),1);
       }
       await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>Folio.app.pages.current.type),'codex');
       assert(!await p.evaluate(()=>Folio.app.pages.gallery.rig));

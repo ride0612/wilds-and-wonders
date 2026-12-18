@@ -35,6 +35,7 @@
       this.corrupt=[];
       const old=load('profile');
       this.profile={settings:safePrefs(old?.settings),history:safeRecords(old?.history),journal:C.Journal.load(old?.journal),
+        margins:C.Margins?.load(old?.margins)??{},
         pins:Array.isArray(old?.pins)?[...new Set(old.pins.filter(k=>C.ids.includes(k)))]:[]};
       this.settings=this.profile.settings;
       this.slots={story:null,solo:null};
@@ -371,6 +372,7 @@
     action(k,n,id,button){
       const g=this.game;
       this.hud.clearTip();
+      if(k==='margins'||k.startsWith('margin-'))return C.Margins?.action(this,k,n,id);
       if(['start','deploy','roll','xp','lock','buy','sell','undo'].includes(k)){
         if(this.canPlan)this.act(k,k==='sell'?(Number.isInteger(n)?n:this.selected):n);return;
       }

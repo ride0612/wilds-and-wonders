@@ -206,7 +206,7 @@
   // Opposed weapon strokes, with faceted steel whips and broad axe heads.
   function twin(g,b,id,q,c,low) {
     if(q<0||q>=1)return;
-    const axe=id==='forge', whip=id==='tusk';
+    const axe=id==='forge';
     for(const d of [-1,1]){
       g.save();g.translate(b.x,b.y);g.scale(d,1);
       const swing=1-(1-q)**3;
@@ -218,19 +218,49 @@
         poly(g,[-6,-14,9,-13,22,-24,28,-9,27,8,20,16,6,6,-6,6],'#272a31','#ffa756',2);
         poly(g,[22,-23,28,-9,27,8,20,16,16,11,19,-3],'#ffefcc');
         stroke(g,-4,-4,6,-4,c,4);
-      } else if(whip){
+      } else {
         poly(g,[-5,18,-3,-40,0,-44,3,-40,5,18],'#485164','#d1e7ff',1.5);
         poly(g,[-4,15,-2,-40,0,-42,0,15],'#e2f3ff');
         stroke(g,-8,16,8,16,'#ffca80',4);
         stroke(g,0,20,0,34,'#c1864f',5);
-      } else {
-        poly(g,[-4,18,-6,-19,-1,-42,5,-10,3,18],'#eefaff','#786453',2);
-        stroke(g,-7,16,8,16,'#ffcf79',3);
-        stroke(g,0,19,0,30,'#472616',5);
       }
       g.restore();
     }
     if(!low)arc(g,b.x,b.y,64,-.9,q,c,false);
+  }
+  // Wu Song's two blades start at his wrists, cross at the hit and
+  // taper beyond the target. No previous-frame buffer is needed for seeking.
+  function crossedBlades(g,a,b,t,c,low,edges) {
+    if(t<-.22||t>=.23)return;
+    const length=Math.hypot(b.x-a.x,b.y-a.y)||1;
+    const x=(b.x-a.x)/length,y=(b.y-a.y)/length;
+    const target=(run,side)=>({x:b.x+x*run-y*side,y:b.y+y*run+x*side});
+    const ink='#34283d',silver='#fff9e8';
+    for(let i=0;i<2;i++){
+      const sign=i===0?1:-1;
+      const [guard,tip]=edges?.[i]||[target(-length*.79,sign*16),target(-length*.44,sign*28)];
+      const end=target(23,-sign*22);
+      const q=clamp((t+.22-i*.026)/.12);
+      const swing=clamp((t+.096-i*.016)/(.096-i*.016));
+      const follow=clamp(t/.087);
+      const fade=clamp((.23-t)/.16);
+      g.save();g.globalAlpha*=q*fade;
+      const edge={x:mix(guard.x,tip.x,q),y:mix(guard.y,tip.y,q)};
+      const head={x:mix(mix(edge.x,b.x,swing),end.x,follow),y:mix(mix(edge.y,b.y,swing),end.y,follow)};
+      const center=target(-length*.31,sign*34);
+      const control={x:mix(edge.x,center.x,swing*.84),y:mix(edge.y,center.y,swing*.84)};
+      const strokeWidth=2+4*swing*fade;
+      g.beginPath();g.moveTo(guard.x,guard.y);
+      g.quadraticCurveTo(control.x,control.y,head.x,head.y);
+      g.strokeStyle=alpha(ink,.67);g.lineWidth=strokeWidth+3;g.stroke();
+      g.strokeStyle=c;g.lineWidth=strokeWidth+1;g.stroke();
+      g.strokeStyle=silver;g.lineWidth=strokeWidth*.48;g.stroke();
+      if(!low){
+        star(g,head.x,head.y,(5+6*swing)*fade,silver,4,sign*.37);
+        stroke(g,guard.x,guard.y,edge.x,edge.y,alpha('#d3eeff',.78),1.8);
+      }
+      g.restore();
+    }
   }
   function staff(g,p,q) {
     if(q<0||q>1)return;
@@ -341,7 +371,7 @@
     ellipse(g,x,y,r,r,gradient,alpha(c,.76),1.4);
     g.strokeStyle='#daf8ffb8';g.lineWidth=2;g.beginPath();g.arc(x,y,r-4,-2.68,-1.76);g.stroke();
   }
-  function castFX(under,g,tape,e,pos,id,c,seq,low) {
+  function castFX(under,g,tape,e,pos,id,c,seq,low,bladeEdges) {
     const dt=tape.time-e.t,t=dt-e.hit, f=e.fx;
     const targets=(e.targets||[e.target]).map(k=>tape.at(k)).filter(Boolean);
     const loc=targets[0]||pos,a=aimPos(pos),b=aimPos(loc);
@@ -447,7 +477,9 @@
       }
     } else if(f==='strike'||f==='cleave') {
       const z=(t+.15)/.51;
-      if(id==='forge'||id==='tusk'||id==='thorn')twin(g,b,id,z,c,low);
+      if(id==='thorn'){
+        if(t>=-.22&&t<.23)crossedBlades(g,a,b,t,c,low,bladeEdges?.(e.uid));
+      }else if(id==='forge'||id==='tusk')twin(g,b,id,z,c,low);
       else if(id==='veil'){
         if(t>=0&&t<.51)wave(g,loc,c,t/.51);
         arc(g,b.x,b.y,61,-1.2,z,c,!low);
@@ -491,7 +523,7 @@
       if(!low && id!=='wolf')sparks(g,center.x,center.y,c,z,13,103,seq,true);
     }
   }
-  function drawFX(under,g,tape,low=false){
+  function drawFX(under,g,tape,low=false,bladeEdges){
     const time=tape.time;
     g.save();under.save();g.lineCap='round';g.lineJoin='round';
     for (const {e,pos,color,seq} of tape.fx) {
@@ -511,7 +543,7 @@
       if(!u)continue;
       const t=dt-e.hit;
       if(e.type==='cast'){
-        if(t<.83)castFX(under,g,tape,e,pos,u.id,color,seq,low);
+        if(t<.83)castFX(under,g,tape,e,pos,u.id,color,seq,low,bladeEdges);
       } else if(t<.29){
         const a=aimPos(pos),b=aimPos(tape.at(e.target)||pos);
         if(e.travel>0) {
@@ -531,12 +563,14 @@
       const dt=time-e.t, a=aimPos(pos);
       if(e.type==='death' && dt<.85) {
         const h=clamp(dt/.85);
-        sparks(g,a.x,a.y,'#f4d887',h,12,68,seq,true);
-        aura(g,a.x,a.y,29*(1-h),'#fff3a0',1-h,3);
+        // Start the paper scatter away from the face. Leave the silhouette
+        // and weapon visible through the first part of the fall.
+        sparks(g,a.x,a.y,'#f4d887',.11+.89*h,9,62,seq,true);
+        pulse(under,pos,tape.units.get(e.uid).side?'#ff9a77':'#7ee7ed',h,47);
         if(!low)for(let i=0;i<6;i++){
-          const k=rand(i+seq), x=a.x+(k-.5)*99*h,y=a.y-h*(52+78*rand(seq+i*8));
+          const k=rand(i+seq), x=a.x+(k-.5)*(32+85*h),y=a.y-h*(52+78*rand(seq+i*8));
           g.save();g.translate(x,y);g.rotate(k*8+dt*3);
-          g.fillStyle=alpha('#fff1ce',1-h);g.fillRect(-4,-6,9,13);g.restore();
+          g.fillStyle=alpha('#fff1ce',clamp(h*6)*(1-h));g.fillRect(-3,-5,6,10);g.restore();
         }
       }
       if(e.type==='damage' && dt<.37 && e.amount>0) {
@@ -549,15 +583,20 @@
           g.globalAlpha*=1-dt/.21;arrowhead(g,source.id,c);g.restore();
         }
         sparks(g,a.x,a.y,c,dt/.37,low?4:e.crit?14:8,e.crit?78:46,seq);
-        if(dt<.14){aura(g,a.x,a.y,34,c,.74);star(g,a.x,a.y,(1-dt/.14)*30,'#ffffee',4,seq);}
+        if(dt<.14){
+          const from=source&&aimPos(tape.at(source.uid)),theta=from?Math.atan2(from.y-a.y,from.x-a.x):0;
+          const x=a.x+Math.cos(theta)*17,y=a.y+Math.sin(theta)*16;
+          aura(g,x,y,19,c,.5);star(g,x,y,(1-dt/.14)*15,'#fffbe3',4,theta);
+        }
       }
     }
     g.restore();under.restore();
   }
   // Keep skill names below the round ribbon, then stagger hit numbers around
   // their target's shoulders rather than through the health bars.
-  const banners=[[0,0],[0,-32],[52,0],[-52,0],[0,32],[71,32],[-71,32],[0,64],[0,96]];
-  const shoulders=[[1,0],[-1,0],[1,-36],[-1,-36],[1,36],[-1,36],[0,-15],[0,21]];
+  const banners=[[0,0],[0,-32],[52,0],[-52,0],[80,-28],[-80,-28],[0,-64],[98,8],[-98,8],[112,-38],[-112,-38],[0,32],[71,32],[-71,32],[0,64]];
+  const shoulders=[[1,0],[-1,0],[1,-36],[-1,-36],[1,36],[-1,36],[1,-65],[-1,-65],[1.55,0],[-1.55,0],[0,-15],[0,21]];
+  const outside=[[1,0],[1,-36],[1,36],[1.62,0],[1.62,-36],[1.62,36],...shoulders];
   function place(boxes,x,y,rx,ry,spots,dx=1) {
     let best=Infinity,px=x,py=y;
     for(const [sx,sy] of spots){
@@ -591,16 +630,27 @@
         reader.seek(stamp);
         active=active.filter(b=>b.end>stamp);
         boxes=active.slice();
-        plates(reader.list.map(u=>reader.frame(u)).sort((a,b)=>a.y-b.y),boxes);
+        const frames=reader.list.map(u=>reader.frame(u)).sort((a,b)=>a.y-b.y);
+        plates(frames,boxes);
+        // Reserve the projected head as well as the narrower health strip.
+        // Earlier skill labels should not mask the start of a fall either.
+        for(const f of frames){
+          if(f.dying>=.28||f.bench)continue;
+          boxes.push({x:f.x,y:f.y-f.lift-f.size*1.06,rx:f.size*.34,ry:f.size*.32});
+        }
       }
       const hit=reader.fx.findLast(z=>z.e===e);
       if(!hit)continue;
       const {pos,seq}=hit,cast=e.type==='cast';
-      const base=fontSize(e),side=e.type==='heal'?-1:e.type==='shield'?1:seq%2?1:-1;
+      // Put simultaneous exchanges on the outside of the duel so
+      // the strip between the combatants stays clear for the weapons.
+      const base=fontSize(e),origin=e.type==='damage'?reader.at(e.source):null;
+      const dx=origin?pos.x-origin.x:0;
+      const side=e.type==='heal'?-1:e.type==='shield'?1:Math.abs(dx)>42?Math.sign(dx):seq%2?1:-1;
       const box=cast?
         place(boxes,pos.x,captionY(pos,reader.units.get(e.uid)),64,15,banners):
         place(boxes,pos.x,pos.y-pos.size*.86-(pos.lift||0),3+base*.32*amount(e).length,
-          base*.5+10,shoulders,side*pos.size*.6);
+          base*.5+10,Math.abs(dx)>42?outside:shoulders,side*pos.size*.6);
       box.end=e.t+(cast?.86:.83);
       boxes.push(box);active.push(box);positions.set(e,box);
     }
@@ -619,9 +669,9 @@
         grad.addColorStop(0,'#03141d00');grad.addColorStop(.28,'#03141ddd');grad.addColorStop(.72,'#03141ddd');grad.addColorStop(1,'#03141d00');
         g.fillStyle=grad;g.fillRect(x-74,y-14,148,28);
         stroke(g,x-36,y+13,x+36,y+13,alpha(color,.85),1);
-        g.fillStyle='#a52d21';g.fillRect(x-64,y-8,16,16);
+        g.fillStyle=u.side?'#a52d21':'#096258';g.fillRect(x-64,y-8,16,16);
         g.fillStyle='#ffe0ab';g.textAlign='center';g.textBaseline='middle';
-        g.font='bold 13px "KaiTi","SimSun",serif';g.fillText('武',x-56,y);
+        g.font='bold 13px "KaiTi","SimSun",serif';g.fillText(C.heroes[u.id].name[0],x-56,y);
         text(g,C.heroes[u.id].skill,x+3,y,19,'#fff3c5',800,true);
         g.restore();
       }

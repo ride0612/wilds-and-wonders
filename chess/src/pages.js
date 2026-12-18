@@ -4,7 +4,7 @@
   const {$,esc,ico,asset,picture,item,cost,stars,iconBtn,colors,diffNames,plate,seal,face,
     money,buildRoster,rankOrder,traitCard,itemCard,statCard,prestige,statTypes}=C.V;
   const titles={settings:'设置',guide:'玩法指南',new:'选择行程',codex:'好汉图鉴',records:'我的战绩',perks:'阵中奇策',
-    journal:'归航手记',memories:'重读 · 梁山夜渡',painting:'归航留影',
+    journal:'归航手记',memories:'重读 · 梁山夜渡',painting:'归航留影',margins:'渡口拾遗',
     traits:'阵容羁绊',recipes:'装备合成',unit:'好汉详情',player:'阵容一览',rounds:'对局进程',result:'战报',end:'终局',
     room:'好友同局',leave:'离开好友房',log:'前文回顾',turns:'造型三视图',model:'实机棋子',compare:'造型对照',chapter:'本章回目'};
   const tabs={codex:'好汉',traits:'羁绊',recipes:'装备',perks:'强化'};
@@ -23,6 +23,16 @@
       this.gallery=new C.Gallery(a);
     }
     close(){
+      // Leave the live story cursor, auto timer and board selection as they
+      // were. Only the little counter under the modal can have changed.
+      if(this.a.game?.campaign){
+        const remaining=C.Margins.status(this.a).unread;
+        for(const badge of document.querySelectorAll('.story-rail .unread-slips,.mission .unread-slips')){
+          if(!remaining){badge.remove();continue;}
+          badge.textContent=remaining;
+          badge.setAttribute('aria-label','渡口拾遗有 '+remaining+' 件未读');
+        }
+      }
       this.gallery.stop();this.current=null;this.stack=[];this.a.hud.clearTip();
       $('overlay').hidden=true;$('page').replaceChildren();
       $('match').inert=$('home').inert=$('tools').inert=$('chronicle').inert=false;
@@ -62,6 +72,7 @@
       else if(type==='recipes')body=this.recipes(c);
       else if(type==='perks')body=this.perks();
       else if(type==='records')body=this.records();
+      else if(type==='margins')body=C.Margins.show(a,c);
       else if(['journal','memories','painting'].includes(type))body=C.Journal.show(a,c);
       else if(type==='unit')body=this.unit(c);
       else if(type==='player')body=this.player(c.id);
@@ -116,6 +127,7 @@
         case 'compare-view':c.angle=n;this.repaint();break;
         case 'model-motion':this.gallery.motion(id);break;
         case 'model-spin':this.gallery.orient(id);break;
+        case 'model-focus':this.gallery.focus(id);break;
         case 'cycle':this.cycle(n);break;
         case 'tab-hero':this.open('codex',{id});break;
         case 'hero-slot':this.open('unit',{unit:a.p.board.concat(a.p.bench).find(u=>u?.uid===id),side:0});break;
@@ -342,6 +354,7 @@
         ${g.net?'<div id="netEnd"></div>':''}
         <div class="page-end">${action('home',ico('home')+(g.net?'离开好友房':'返回大厅'))}
           ${h?action('journal',ico('quill',21)+' 归航手记','alt',`data-k="${h.id}"`):''}
+          ${h?C.Journal.marginLink(a,h.id):''}
         ${g.net?'':action('again',h?'重读本章':'再来一局','ornate')}</div></div>`;
     }
   }

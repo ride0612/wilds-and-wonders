@@ -46,7 +46,9 @@
 
 **强化与选将**　「择一奇策」的三个选项各能免费更换一次。「聚义选将」可同时获得好汉与装备，会武中生命较低的棋手先选。好汉无法入队时会折为金币，装备仍会进背包。
 
-**查看好汉**　在「好汉图鉴」选中一位好汉，点「三视图 → 造型对照」，逐面比对原画与棋子。切到「实机模型」后，可拖动旋转并预览动作。
+**查看好汉**　在「好汉图鉴」选中一位好汉，点「三视图 → 造型对照」，逐面比对原画与棋子。点「实机模型 → 近看」，拖动棋子，看看林冲握枪的手和燕青鬓边的花。点「全身」还原视角。[观看 22 秒实机样片](https://github.com/ride0612/wilds-and-wonders/releases/latest/download/Shuihu-Preview.mp4)。
+
+**渡口拾遗**　进入第四回、第七回、第十回时，会依次解锁缺齿梳、竹拍子和纸鲤鱼。通关后还能找到一张旧戏单。从左上角回目或通关后的「归航手记」打开，点三处细节，再挑一个答案。可以反复试，旧物会随主线选择变化，不影响战斗和奖励。
 
 ### 常用操作
 
@@ -121,7 +123,9 @@
 
 **強化と人選**　「择一奇策」では 3 つの強化候補をそれぞれ 1 回だけ無料で引き直せます。「聚义选将」では好漢と装備をセットで獲得できます。対戦では HP が低いプレイヤーから選びます。好漢を迎えられない場合はその分のゴールドと装備を受け取れます。
 
-**好漢をじっくり見る**　「好汉图鉴」で好漢を選び、「三视图 → 造型对照」を開くと、原画と駒を同じ角度から見比べられます。「实机模型」に切り替えると、駒をドラッグして回転させたり、アニメーションを再生したりできます。
+**好漢をじっくり見る**　「好汉图鉴」で好漢を選び、「三视图 → 造型对照」を開くと、原画と駒を同じ角度から見比べられます。「实机模型 → 近看」で拡大し、ドラッグして林冲の槍を握る手や燕青の髪飾りを眺めてみましょう。「全身」で全体表示に戻ります。[ゲーム映像を見る（22 秒）](https://github.com/ride0612/wilds-and-wonders/releases/latest/download/Shuihu-Preview.mp4)。
+
+**「渡口拾遗」渡し場の拾い物**　第 4 回、第 7 回、第 10 回、そしてクリア後に、歯の欠けた櫛、竹の拍子木、紙の鯉、古い芝居の番付が順に解放されます。左上の目次か、クリア後の「归航手记」から開き、3 か所を調べて答えを選びましょう。物語での選択に応じて内容が変わります。何度でも挑戦でき、戦闘や報酬には影響しません。
 
 ### 操作早見表
 
@@ -159,10 +163,16 @@
 | 旧书店的雨夜 / 雨の古書店 | 首战备战 / 初戦の準備 |
 | --- | --- |
 | ![旧书店 / 古書店](screens/story.jpg) | ![布阵 / 配置](screens/first.jpg) |
+| **书中芦花 / 本の向こうの芦原** | **栈桥下的暗号 / 桟橋の下の合図** |
+| ![书架间的门 / 本棚の扉](screens/breach.jpg) | ![竹筒 / 竹筒](screens/signal.jpg) |
+| **林冲近景 / 林冲の近景** | **燕青近景 / 燕青の近景** |
+| ![林冲 / 林冲](screens/wolf.jpg) | ![燕青 / 燕青](screens/moon.jpg) |
 | **聚义选将 / 好漢の選択** | **火船交锋 / 火船での戦い** |
 | ![选将 / 駒の選択](screens/draft.jpg) | ![交锋 / 戦闘](screens/strike.jpg) |
 | **风雪棋盘 / 雪の戦場** | **实机模型 / ゲーム内のモデル** |
 | ![风雪 / 雪景色](screens/snow.jpg) | ![好汉图鉴 / 好漢図鑑](screens/gallery.jpg) |
+| **渡口拾遗 / 渡し場の拾い物** | **一场纸影戏 / 影絵芝居** |
+| ![纸鲤鱼 / 紙の鯉](screens/fish.jpg) | ![戏台 / 影絵の舞台](screens/stage.jpg) |
 | **剧情抉择 / 物語の分岐** | **战报回放 / リプレイ** |
 | ![抉择与奖励 / 選択肢と報酬](screens/choice.jpg) | ![击败时刻 / 撃破の瞬間](screens/replay.jpg) |
 
@@ -184,6 +194,7 @@ node chess/tools/package.cjs
 node --test chess/tests/league.test.cjs chess/tests/campaign.test.cjs chess/tests/lan-table.test.cjs chess/tests/lan-server.cjs
 node --test chess/tests/battle.cjs chess/tests/battle-playback.cjs chess/tests/battle-shuihu.cjs
 node --test chess/tests/figures.cjs chess/tests/story-script.cjs chess/tests/annals.cjs
+node chess/tests/figures.cjs --detail
 node chess/tests/planning.cjs
 node chess/tests/stage-polish.cjs
 node chess/tests/qa.cjs 100 --report
@@ -197,6 +208,8 @@ node chess/tests/accept.cjs normal
 node chess/tests/accept.cjs easy --stress
 node chess/tests/reading.cjs release/Shuihu-Offline.html
 node chess/tests/story-polish.cjs
+node chess/tests/margins.cjs
+node chess/tests/portrait-review.cjs
 node chess/tests/journal.cjs
 node chess/tests/gallery.cjs
 node chess/tests/audio.cjs

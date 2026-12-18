@@ -153,7 +153,7 @@ function encode(id, mesh, pose) {
 
 function exportModel(id){
   assert(C.ids.includes(id));
-  const rig=C.figure(id);
+  const rig=C.figure(id,{detail:true});
   try{
     const mesh=rig.root.children[0];
     assert.equal(rig.root.children.length,1);

@@ -25,7 +25,7 @@ const visitors = ['wolf','oak','moon'];
 assert.deepEqual(Object.keys(endings).sort(), [...visitors].sort());
 for (const [k,name] of Object.entries(names)) assert.equal(C.heroes[k].name,name,k);
 const speakers = new Set([...Object.keys(names),'n','me','lan','qing']);
-const backgrounds = new Set('shop lab shore inn hall snow wharf battle dawn home'.split(' '));
+const backgrounds = new Set('shop lab shore inn hall snow wharf battle dawn home breach signal'.split(' '));
 const seen = new Set(), prompts = new Map(), callbacks = new Set(), all = new Set();
 const bosses = {3:'shen',6:'moon',9:'ember',12:'halo'};
 let longest = 0, chars = 0;
@@ -56,6 +56,7 @@ function inspect(script,round,plain=false) {
       inspect(l.lines,round,true);
       continue;
     }
+    assert(round<=chapters.length,'Endings cannot add a decision');
     chinese(l.prompt);
     assert(/^[a-z]+$/i.test(l.key) && !prompts.has(l.key));
     const values = l.options.map(o=>o.value);
@@ -89,31 +90,65 @@ for (const [key,{values}] of prompts) {
   if (key !== 'companion') for (const value of values) assert(callbacks.has(key+'/'+value),value);
   paths = paths.flatMap(p=>values.map(v=>({...p,[key]:v})));
 }
+function resolved(script,choices){
+  return script.flatMap(l=>l.when?(choices[l.when]===l.eq?l.lines:[]):[l]);
+}
+// Version 1.1 saved a scene and a line index. Keep these coordinates valid
+// across every branch, including the three paintings shown over the text.
+const sceneSizes = [[9,13],[9,10],[12,10],[10,9],[9,11],[14,7],
+  [11,9],[13,10],[11,6],[10,8],[11,19],[10,14]];
+const decisionSlots = {
+  patch:[3,'intro',9,'board:plate','coat:leaf'],
+  voice:[6,'intro',9,'echo:prism','stairs:quill'],
+  tow:[9,'intro',8,'boat:drop','hemp:ink'],
+  companion:[12,'outro',12,'wolf:','oak:','moon:']
+};
+const paintings = {
+  wolf:[23,[16,'葱白'],[17,'第二锅水']],
+  oak:[24,[18,'自己扶着栏杆']],
+  moon:[25,[20,'五分钟'],[21,'昨天听着你喊']]
+};
+assert.deepEqual([...prompts.keys()],Object.keys(decisionSlots));
 for (const [id,script] of Object.entries(endings)) {
-  inspect(script,13,true);
+  inspect(script,13);
   assert.equal(script[0][0],id);
-  for (const bg of ['lab','home']) assert(script.some(l=>l[2]===bg));
-  const inTown = script.slice(script.findIndex(l=>l[2]==='lab'));
-  assert.deepEqual(new Set(inTown.map(l=>l[0])),new Set(['me','qing','lan','n',id]));
+  const routes = new Set();
+  for(const choices of paths.filter(p=>p.companion===id)){
+    const lines=resolved(script,choices);
+    const [length,...frames]=paintings[id];
+    assert.equal(lines.length,length);
+    for(const [frame,caption] of frames)assert(lines[frame][1].includes(caption),id+' frame '+frame);
+    for (const bg of ['lab','home']) assert(lines.some(l=>l[2]===bg));
+    const inTown = lines.slice(lines.findIndex(l=>l[2]==='lab'));
+    assert.deepEqual(new Set(inTown.map(l=>l[0])),new Set(['me','qing','lan','n',id]));
+    routes.add(lines.map(l=>l[1]).join('\n'));
+  }
+  assert.equal(routes.size,8,id+' must remember all three decisions');
 }
 
 // Independent expected transcript, compared one line at a time to campaign.js.
 const reached = new Set(), lengths = [];
 function transcript(choices) {
   const expected = [];
-  for (const ch of chapters) {
-    for (const scene of ['intro','outro']) {
+  for (const [i,ch] of chapters.entries()) {
+    for (const [j,scene] of ['intro','outro'].entries()) {
+      const start=expected.length;
       for (const l of ch[scene]) {
         if (l.when) {
           if (choices[l.when] === l.eq) expected.push(...l.lines);
         } else {
           expected.push(l);
-          if (l.options) expected.push(...l.options.find(o=>o.value===choices[l.key]).lines);
+          if (l.options) {
+            assert.deepEqual([i+1,scene,expected.length-start-1,
+              ...l.options.map(o=>o.value+':'+(o.reward||''))],decisionSlots[l.key]);
+            expected.push(...l.options.find(o=>o.value===choices[l.key]).lines);
+          }
         }
       }
+      assert.equal(expected.length-start,sceneSizes[i][j],ch.title+' '+scene);
     }
   }
-  return expected.concat(endings[choices.companion]);
+  return expected.concat(resolved(endings[choices.companion],choices));
 }
 function run(choices,gender,seed) {
   const expected = transcript(choices);

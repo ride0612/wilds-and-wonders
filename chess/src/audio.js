@@ -293,7 +293,7 @@
     legendary: .72, pick: .22, open: .24, win: .7, loss: .7,
     slash: .092, arrow: .105, bolt: .11, cast: .18, heal: .19,
     shield: .17, crit: .145, death: .17,
-    paper: .19, drum: .12, gong: .85, wind: 2.7, oar: .87, rain: 2.9
+    paper: .19, drum: .12, gong: .85, wind: 2.7, oar: .87, rain: 2.9, bamboo: .95, 'bamboo-cut': .95
   };
   const battle = new Set(['slash', 'arrow', 'bolt', 'cast', 'heal', 'shield', 'crit', 'death']);
   function effect(name, play, variation) {
@@ -304,6 +304,12 @@
         delay + step * j, 0, (j - (notes.length - 1) / 2) * .085));
     const paper = (at, n = 60, gain = .16) => hit('page', n, gain, .17, at, -5);
     switch (name) {
+      case 'bamboo-cut':
+      case 'bamboo':
+        hit('wood', 48, .175, .34);
+        hit('wood', 59, .144, .15, .49);
+        if(name==='bamboo')hit('wood', 59, .144, .15, .68);
+        break;
       case 'paper':
         paper(0, 66 + variation, .105);
         hit('leaf', 60 + variation, .162, .48, .021, -1.7);

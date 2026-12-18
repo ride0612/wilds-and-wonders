@@ -59,6 +59,13 @@
       <div>${companions.map(k=>notes[k]?face({avatar:k},53):`<i>${ico('lock',18)}</i>`).join('')}</div>
       ${ico('next',20)}</button>`;
   }
+  function marginLink(app,id,small=false){
+    const status=C.Margins?.status(app,id);
+    if(!status?.unlocked)return '';
+    const badge=status.unread?`<b class="unread-slips" aria-label="${status.unread} 件未读">${status.unread}</b>`:'';
+    return `<button class="slip-link${small?'':' alt'}" data-act="margins" ${id?'data-k="'+id+'"':''}>
+      ${ico('quill',small?17:20)} 渡口拾遗 ${badge}${small?ico('next',14):''}</button>`;
+  }
   function show(app,c){
     const notes=app.profile.journal,id=c.id,note=notes[id],letter=letters[id];
     if(!note||!letter)return '';
@@ -86,7 +93,8 @@
         <h3>${esc(letter.title)}</h3>${letter.body.map(p=>`<p>${esc(p)}</p>`).join('')}
         <div class="ink-mark">${name}同行</div></article></div>
       <div class="journal-bottom"><nav>${tabs}</nav>
+        ${marginLink(app,id)}
         <button class="ornate" data-act="memories" data-k="${id}">${ico('book',20)} 重读这一程</button></div>`;
   }
-  C.Journal={load,remember,bar,show};
+  C.Journal={load,remember,bar,show,marginLink};
 })(globalThis.Folio);

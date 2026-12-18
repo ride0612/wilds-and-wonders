@@ -78,7 +78,10 @@
             <div class="pose-select">${Object.entries({idle:'待机',walk:'走动',attack:'普攻',cast:'招式',win:'胜利'}).map(([k,v])=>
               `<button data-act="model-motion" data-k="${k}" class="${k==='idle'?'active':''}">${v}</button>`).join('')}</div>
           </div><div class="model-control">${Object.entries({front:'正面',side:'侧面',back:'背面',spin:'自动旋转'}).map(([k,v])=>
-            `<button data-act="model-spin" data-k="${k}">${ico(k==='spin'?'roll':'scout',16)} ${v}</button>`).join('')}</div>`}
+            `<button data-act="model-spin" data-k="${k}">${ico(k==='spin'?'roll':'scout',16)} ${v}</button>`).join('')}
+            <span class="lens-divider" aria-hidden="true"></span>
+            <button data-act="model-focus" data-k="full">全身</button>
+            <button data-act="model-focus" data-k="near">近看</button></div>`}
       </div>`;
     }
     mount(c){
@@ -116,7 +119,11 @@
         const hemi=new T.HemisphereLight(0xfff6dc,0x97aec5,1.93);
         const key=new T.DirectionalLight(0xffebcc,2.25),fill=new T.DirectionalLight(0xb0d9ff,1.04),rim=new T.DirectionalLight(0xffdfa9,2.38);
         key.position.set(-3,5,3.2);fill.position.set(3,2,1);rim.position.set(3,2,-4);
-        this.rig=C.figure(c.id);
+        this.rig=C.figure(c.id,{detail:true});
+        this.pivot=new T.Vector3();
+        this.head=this.rig.root.getObjectByName('head');
+        this.unit=this.rig.root.children[0].scale.x;
+        this.focus(c.near?'near':'full');
         this.scene.add(hemi,key,fill,rim,this.rig.root);
         this.yaw=.24;this.angle=.11;this.spin=false;this.mode='idle';this.age=0;
         if(c.angle)this.orient(['front','side','back'][c.angle]);
@@ -133,11 +140,20 @@
     }
     stop(){
       if(!this.rig)return;
-      this.rig.dispose();this.rig=this.scene=this.cam=null;
+      this.rig.dispose();this.rig=this.scene=this.cam=this.pivot=this.head=null;
       this.renderer?.domElement.remove();
     }
     highlight(k,v){
       for(const b of document.querySelectorAll(`[data-act="${k}"]`))b.classList.toggle('active',b.dataset.k===v);
+    }
+    focus(k){
+      if(!this.rig)return;
+      const near=this.a.pages.current.near=k==='near';
+      this.cam.zoom=near?1.16/(.618*this.unit):1;
+      this.cam.updateProjectionMatrix();
+      $('model-holder').parentElement.classList.toggle('near',near);
+      this.highlight('model-focus',k);
+      for(const b of document.querySelectorAll('[data-act="model-focus"]'))b.setAttribute('aria-pressed',String(b.dataset.k===k));
     }
     motion(k){this.mode=k;this.age=0;this.highlight('model-motion',k);}
     orient(k){
@@ -156,8 +172,15 @@
       root.rotation.y=this.yaw;
       this.rig.pose({time:t,dt,walk:m==='walk'?1:0,attack:m==='attack'?progress(.75,.45):-1,
         cast:m==='cast'?progress(1.3,.7):-1,win:m==='win'?1:0});
-      this.cam.position.set(0,.84+Math.sin(a)*4,Math.cos(a)*4);
-      this.cam.lookAt(0,.84,0);
+      const center=this.pivot.set(0,.84,0);
+      if(this.a.pages.current.near){
+        // Track the head through a full turn. Leave the movement of the
+        // shoulders visible, even when the hero lunges or draws a bow.
+        this.head.getWorldPosition(center);
+        center.y-=.054*this.unit;
+      }
+      this.cam.position.set(center.x,center.y+Math.sin(a)*4,center.z+Math.cos(a)*4);
+      this.cam.lookAt(center);
       this.renderer.render(this.scene,this.cam);
     }
   }

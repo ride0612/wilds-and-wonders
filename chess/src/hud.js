@@ -238,7 +238,7 @@
         const h=C.heroes[id],owned=C.owned(p,id),merge=owned%3===2;
         const heroTag=merge?`<span class="tier-up">${ico('star',13)} ${owned===8?'升三星':'升二星'}</span>`:
           owned&&owned<9?`<span class="owned">${ico('stack',13)} ${owned}</span>`:'';
-        return `<button class="offer tier-${h.cost} ${merge?'merge':''} ${p.gold<h.cost?'poor':''} ${a.favorite(id)?'pinned':''}" data-act="buy" data-tip="buy:${i}" data-n="${i}" style="--tier:${colors[h.cost]}" aria-label="购买${h.name}，${h.cost}金" ${locked?'disabled':''}>
+        return `<button class="offer tier-${h.cost} ${merge?'merge':''} ${p.gold<h.cost?'poor':''} ${a.favorite(id)?'pinned':''}" data-act="buy" data-hero="${id}" data-tip="buy:${i}" data-n="${i}" style="--tier:${colors[h.cost]}" aria-label="购买${h.name}，${h.cost}金" ${locked?'disabled':''}>
           ${picture(id)}<div class="card-wash"></div>
           ${heroTag}
           ${a.favorite(id)?`<span class="fave">${ico('pin',17)}</span>`:''}

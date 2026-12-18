@@ -25,7 +25,14 @@ $nodeLicense = Join-Path $build "NODE-LICENSE-$nodeVersion.txt"
 if (!(Test-Path -LiteralPath $nodeLicense)) {
     Invoke-WebRequest -Uri "https://raw.githubusercontent.com/nodejs/node/$nodeVersion/LICENSE" -OutFile $nodeLicense
 }
-Copy-Item -LiteralPath "$chess\index.html","$chess\skin.css","$chess\pages.css","$chess\story.css","$chess\room.css" -Destination $game -Force
+Copy-Item -LiteralPath "$chess\index.html" -Destination $game -Force
+# Package every stylesheet that the game actually loads.
+$markup = [IO.File]::ReadAllText("$chess\index.html")
+$styles = [regex]::Matches($markup, '<link rel="stylesheet" href="([a-zA-Z0-9_-]+\.css)">')
+if ($styles.Count -eq 0) { throw 'Missing game stylesheets.' }
+foreach ($style in $styles) {
+    Copy-Item -LiteralPath (Join-Path $chess $style.Groups[1].Value) -Destination $game -Force
+}
 foreach ($d in @('src','vendor','art')) {
     Copy-Item -LiteralPath "$chess\$d" -Destination $game -Recurse -Force
 }

@@ -50,7 +50,7 @@ function run(){
   const temp=new T.Vector3(), runtime=new T.Vector3(), decoded=new T.Vector3();
   for(const id of Folio.ids){
     const {doc,arrays}=parse(id);
-    const rig=Folio.figure(id), m=rig.root.children[0], bones=m.skeleton.bones;
+    const rig=Folio.figure(id,{detail:true}), m=rig.root.children[0], bones=m.skeleton.bones;
     const skin=doc.skins[0], prim=doc.meshes[0].primitives[0];
     const attrs=Object.fromEntries(Object.entries(prim.attributes).map(([k,v])=>[k,arrays[v]]));
     const raw=m.geometry.attributes;

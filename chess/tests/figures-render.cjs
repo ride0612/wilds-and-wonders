@@ -21,7 +21,7 @@ fs.mkdirSync(dir,{recursive:true});
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
     for(const path of ['chess/vendor/three.js','chess/src/roster.js',draft?'.build/chess/figures-water.js':'chess/src/figures.js']) await page.addScriptTag({path});
-    const roster=await page.evaluate(gallery=>{
+    const roster=await page.evaluate(({gallery,turns})=>{
       const T=THREE, scene=new T.Scene();
       const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
       renderer.setSize(768,768);
@@ -50,7 +50,7 @@ fs.mkdirSync(dir,{recursive:true});
         camera.lookAt(0,.84,0);camera.updateProjectionMatrix();
       }
       window.capture=(id,mode)=>{
-        const fig=Folio.figure(id);
+        const fig=Folio.figure(id,{detail:gallery||turns});
         const pose={time:0};
         if(mode==='cast')pose.cast=.45;
         if(mode==='attack')pose.attack=.45;
@@ -77,7 +77,7 @@ fs.mkdirSync(dir,{recursive:true});
         return data;
       };
       return Folio.ids;
-    },gallery);
+    },{gallery,turns});
     const ids=roster.filter(id=>(!chosen.length||chosen.includes(id))&&fs.existsSync('chess/art/turns/'+id+'.webp'));
     assert(ids.length&&(!chosen.length||chosen.length===ids.length),'Missing concept views');
     const views=gallery?['idle','walk','attack','cast','win']:turns?['anterior','profile','posterior']:samples?['prep','attack','cast','walk','win','dead']:['front','back'];

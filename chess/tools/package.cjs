@@ -18,7 +18,7 @@ for(const id of C.ids)for(const k of ['heroes/ID','turns/ID','speakers/ID','rigs
   assert(names.includes(k.replace('ID',id)+'.webp'),'Missing '+id+' '+k);
 for(const id of C.itemIds)assert(names.includes('items/'+id+'.webp'),id);
 for(const id of ['wolf','oak','moon'])assert(names.includes('epilogue/'+id+'.webp'),id);
-for(const id of ['battle','dawn','female','hall','home','inn','lab','lan','male','qing','shop','shore','snow','wharf'])
+for(const id of ['battle','breach','signal','dawn','female','hall','home','inn','lab','lan','male','qing','shop','shore','snow','wharf'])
   assert(names.includes('story/'+id+'.webp'),id);
 for(const id of ['court','dawn','fire','library','night','snow','title'])assert(names.includes(id+'.webp'),id);
 assert(names.includes('crest.svg'));

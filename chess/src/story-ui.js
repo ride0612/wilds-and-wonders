@@ -5,9 +5,9 @@
   const {$,esc,ico,asset,heroSrc,item,face,iconBtn}=C.V;
   const acts=['号箭','落后人','还差一个','两头等'];
   const cn=['〇','一','二','三','四','五','六','七','八','九','十','十一','十二'];
-  const locations={shop:'临江市 · 旧书店',lab:'临江市 · 折页计划研究所',inn:'南山 · 朱贵酒店',wharf:'芦洲 · 栈桥',
+  const locations={breach:'临江市 · 旧书店',signal:'芦洲 · 旧栈桥',shop:'临江市 · 旧书店',lab:'临江市 · 折页计划研究所',inn:'南山 · 朱贵酒店',wharf:'芦洲 · 栈桥',
     shore:'梁山泊 · 芦洲',dawn:'梁山泊 · 南山渡口',battle:'芦洲 · 南汊',home:'临江市 · 家中',snow:'雪夜幻景',hall:'梁山 · 忠义堂'};
-  const amb={shop:'rain',lab:'open',inn:'paper',shore:'oar',dawn:'oar',wharf:'oar',snow:'wind',battle:'drum',hall:'gong',home:'paper'};
+  const amb={breach:'open',signal:'bamboo',shop:'rain',lab:'open',inn:'paper',shore:'oar',dawn:'oar',wharf:'oar',snow:'wind',battle:'drum',hall:'gong',home:'paper'};
   const path=id=>asset('story/'+id+'.webp');
   const keepsakes={wolf:[16,17],oak:[18],moon:[20,21]};
   const name=k=>({n:'旁白',me:'我',qing:'方晴',lan:'沈岚'}[k]||C.heroes[k]?.name||'');
@@ -44,7 +44,7 @@
   class Chronicle{
     constructor(a){this.a=a;this.auto=false;this.age=0;this.lastBG=null;this.person=null;}
     leave(){
-      this.auto=false;this.age=0;this.lastBG=this.person=null;
+      this.auto=false;this.age=0;this.lastBG=this.person=this.signal=null;
       $('chronicle').hidden=true;$('chronicle').replaceChildren();
     }
     mission(){
@@ -58,7 +58,8 @@
         ${retries?`<small class="trials">重整 ${retries} 次　敌方已削弱</small>`:''}
         <div class="mission-health">${ico('health',16)} 生命 <b>${a.p.hp}</b><span>/${C.maxHp}</span></div>
         <button data-act="chapter">${ico('book',18)} 本章回目 ${ico('next',14)}</button>
-        <button data-act="read-log">${ico('quill',18)} 回顾前文 ${ico('next',14)}</button></div></section>`;
+        <button data-act="read-log">${ico('quill',18)} 回顾前文 ${ico('next',14)}</button>
+        ${C.Journal.marginLink(a,null,true)}</div></section>`;
     }
     summary(){
       const a=this.a,g=a.game,choices=[];
@@ -90,7 +91,8 @@
           ${ico(past?'check':r===g.round?'quill':'lock',17)} 第${cn[r]}回
           <b>${r<=g.round?esc(q.title):'尚未展开'}</b>${r<=g.round?ico('next',16):''}</button>`;
       }).join('')}</article>`).join('')}</div><div class="page-end">
-        <button class="alt" data-act="read-log">${ico('book',19)} 回顾前文</button><button class="ornate" data-act="dismiss">返回</button></div>`;
+        <button class="alt" data-act="read-log">${ico('book',19)} 回顾前文</button>${C.Journal.marginLink(this.a)}
+        <button class="ornate" data-act="dismiss">返回</button></div>`;
     }
     // index belongs only to this viewer. The campaign cursor stays at the latest
     // line so rereading a decision can never reopen it or issue another reward.
@@ -116,6 +118,7 @@
         const src=`url("${panel}")`;document.documentElement.style.setProperty('--background',src);
         $('scene-art').innerHTML=`<div class="scene-wash" style="background-image:${src.replaceAll('"',"'")}"></div>${motes(bg)}<div class="scene-shade"></div>`;
         a.audio.sfx(amb[bg]||'paper');
+        this.signal=bg==='signal'?{wait:1.12,remaining:2}:null;
       }
       if(this.person!==person){
         this.person=person;
@@ -126,6 +129,7 @@
         if(img&&hero)img.addEventListener('error',()=>{img.className='talker cameo';img.src=heroSrc(person);},{once:true});
       }
       const title=ending?'尾声　·　'+name(c.choices.companion)+'同行':'第'+cn[r]+'回　'+ch.title;
+      const unread=C.Margins?.status(a)?.unread;
       const location=cameo&&c.choices.companion==='moon'?'临江市 · 研究所车场':bg===ch.bg?ch.location:locations[bg];
       const items=choice?`<section class="decide" aria-labelledby="choice-prompt"><div class="prompt">
         <small>${step.key==='companion'?'归航同行':'折页抉择'}</small>
@@ -145,7 +149,7 @@
           <i class="line-progress" style="width:${(index+1)/script.length*100}%"></i></button>`;
       $('scene-script').innerHTML=`<header class="story-rail">
         ${iconBtn('home','back','存档并返回大厅')}<button class="cur-title" data-act="chapter" data-tip="plain:本章回目 · 点击已读回目可重读前文">
-        <small>水浒卷　/　梁山夜渡</small><strong>${title}</strong></button>
+        <small>水浒卷　/　梁山夜渡${unread?`<b class="unread-slips" aria-label="渡口拾遗有 ${unread} 件未读">${unread}</b>`:''}</small><strong>${title}</strong></button>
         <span>${ico('flag',16)} ${esc(location)}</span></header>
         ${choice?items:main}
         <nav class="read-controls" aria-label="阅读操作">
@@ -158,6 +162,13 @@
         </nav>`;
     }
     frame(dt){
+      // The first two calls are complete. Do not queue the later knocks
+      // if the reader has turned the page or left the story.
+      if(this.signal&&(this.signal.wait-=dt)<=0){
+        this.signal.wait=1.12;
+        this.a.audio.sfx(--this.signal.remaining?'bamboo':'bamboo-cut');
+        if(!this.signal.remaining)this.signal=null;
+      }
       if(this.isChoice||!this.auto)return;
       this.age+=dt;
       if(this.age>=this.duration)this.a.act('line');

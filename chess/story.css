@@ -78,6 +78,11 @@
 .mission-copy button{height:38px;font-size:16px;color:var(--gold);border-top:1px solid #ba99574a;gap:10px}
 .mission-copy button:hover{color:var(--jade)}
 .mission-copy button svg:last-child{margin-left:auto}
+.unread-slips{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:4px;background:#942f25;color:#fff0c1;border:1px solid #efbd72;font:700 15px/1 var(--num);box-shadow:0 1px 4px #0005;transform:rotate(-4deg)}
+.slip-link.alt{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.outcome:has(.slip-link) .page-end{gap:15px}
+.outcome:has(.slip-link) .page-end button{padding-inline:18px}
+.story-rail .cur-title .unread-slips{margin-left:9px}
 .chron-log{position:relative;overflow-y:auto;max-height:610px;touch-action:pan-y;overscroll-behavior:contain;padding:0 20px 0 4px}
 .chron-log:focus-visible{outline:1px solid var(--jade);outline-offset:-1px}
 .chron-log h3{letter-spacing:3px;color:var(--gold);margin-block:20px 13px;border-bottom:1px solid #fdda8461;padding-bottom:9px;font:700 25px var(--brush)}

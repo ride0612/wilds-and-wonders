@@ -148,11 +148,15 @@
 .model-bio img{width:265px;height:179px;border:1px solid #d5b572;clip-path:var(--cut);margin-bottom:22px}
 .model-bio>span,.model-bio small{font-size:17px;letter-spacing:3px;color:#e8c37f}
 .model-bio h2{font:700 45px/1.5 var(--brush);color:#ffedc4;letter-spacing:7px}
-.model-bio p{font:19px/1.8 var(--serif);color:#eae5d9;margin:11px 0 29px}
+.model-bio p{font:19px/1.8 var(--serif);color:#eae5d9;margin:11px 0 29px;text-wrap:pretty}
 .model-bio small{font-size:16px;color:#acced4;letter-spacing:1px}
 .pose-select{position:absolute;right:51px;top:50%;transform:translateY(-50%);display:grid;gap:12px}
 .pose-select button{min-width:130px;font-size:19px;letter-spacing:4px;height:52px}
 .model-control{margin-top:14px;justify-content:center}
+.model-control .lens-divider{height:22px;width:1px;margin:0 9px;background:#dabe84a8}
+.model-stage.near:before{display:none}
+.model-stage.near #model-holder{mask-image:linear-gradient(90deg,transparent,#000 10%,#000 92%,transparent)}
+.model-stage.near .model-bio{background:linear-gradient(90deg,#163341 50%,transparent)}
 .no-gpu{height:100%;display:grid;align-content:center;text-align:center;color:#f5ddad}
 .no-gpu>div{display:flex;justify-content:center;height:330px}
 .no-gpu img{width:340px;height:320px;object-fit:contain}

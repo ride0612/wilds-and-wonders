@@ -351,7 +351,7 @@
           root.rotation.y=yaw;root.scale.setScalar(size);
           if(mat.transparent!==(fade<1)){mat.transparent=fade<1;mat.needsUpdate=true;}
           mat.opacity=fade;
-          const highlight=f.hit*.52+(selected?.085:0);
+          const highlight=f.hit*(f.dying<0?.155:.033)+(selected?.085:0);
           const flare=u.boss?.065+.03*Math.sin(time*3):0;
           mat.emissive.setRGB(highlight+flare,highlight*.78,highlight*.58+flare*.34);
           obj.pose({time,dt,walk:f.walk,attack:f.attack,cast:f.cast,hit:f.hit,dead:f.dying,seed:u.seed,win:f.win});
@@ -367,6 +367,16 @@
         }
       }
       if(usd)this.renderer.render(this.scene,this.cam);
+    }
+    bladeEdges(uid) {
+      const actor=this.actors.get(uid);
+      if(!actor?.root.visible||!actor.edges||!this.active3D())return null;
+      // models() has already rendered and updated the joints for this frame.
+      const project=(hand,v)=>{
+        const p=v.clone().applyMatrix4(hand.matrixWorld).project(this.cam);
+        return {x:(1+p.x)*W*.5,y:(1-p.y)*H*.5};
+      };
+      return actor.edges.map(({hand,guard,tip})=>[project(hand,guard),project(hand,tip)]);
     }
     plateLayout(frames,plates) {
       const bars=[];
@@ -502,7 +512,7 @@
       const view=this.forecast();
       this.ground(this.settings.motion===false||this.settings.quality==='lite'?0:t,frames,view);
       this.models(frames,t,dt,view.chosen);
-      if(tape) C.FX.drawFX(g,fx,tape,this.settings.quality!=='high');
+      if(tape) C.FX.drawFX(g,fx,tape,this.settings.quality!=='high',uid=>this.bladeEdges(uid));
       const plates=view.action?[]:null;
       this.bars(fx,frames,t,plates);
       if(view.action)targetSeal(fx,this.over,view.action,plates);

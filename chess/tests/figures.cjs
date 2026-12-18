@@ -5,6 +5,7 @@ require('../tools/views.cjs')();
 const T=require('../vendor/three.js');
 require('../src/roster.js');
 const draft=process.argv.includes('--draft');
+const detail=process.argv.includes('--detail');
 require(draft?'../../.build/chess/figures-water.js':'../src/figures.js');
 const {figure,ids}=globalThis.Folio;
 const scene=new T.Scene();
@@ -13,7 +14,7 @@ let samples=0,worst=0;
 assert.equal(ids.length,24);
 for (const id of ids) {
   if(draft&&!require('node:fs').existsSync('chess/art/turns/'+id+'.webp'))continue;
-  const f=figure(id), copy=figure(id);
+  const f=figure(id,{detail}), copy=figure(id,{detail});
   assert(f.root instanceof T.Group);
   scene.add(f.root,copy.root);
   const mesh=f.root.children[0], twin=copy.root.children[0];
@@ -25,7 +26,18 @@ for (const id of ids) {
   const triangles=g.index.count/3;
   totals.push(triangles);
   signatures.add(require('node:crypto').createHash('sha256').update(a.position.array).digest('hex'));
-  assert(triangles>=4000&&triangles<14000,id+' triangle budget');
+  if(detail){
+    assert(triangles>14000&&triangles<=65000,id+' gallery triangle budget');
+    const board=figure(id);
+    assert.notEqual(g,board.root.children[0].geometry,id+' separate battle mesh');
+    board.dispose();
+    const lids=mesh.getObjectByName('lids'),brows=mesh.getObjectByName('brows');
+    assert(lids&&brows,id+' eyelids and brows');
+    f.pose({time:.679*2*Math.PI/2.64});
+    assert(lids.scale.y<.04,id+' blink');
+    f.pose({time:0});
+    assert.equal(lids.scale.y,1,id+' eyes reopen');
+  }else assert(triangles>=4000&&triangles<14000,id+' triangle budget');
   for(const [key,attribute] of Object.entries(a)){
     assert.equal(attribute.count,a.position.count,id+' '+key);
     assert(attribute.array.every(Number.isFinite),id+' '+key);
@@ -62,6 +74,24 @@ for (const id of ids) {
   if(mesh.getObjectByName('draw')){
     f.pose({attack:.284});
     assert(pt('draw').distanceTo(pt('palmL'))<1e-5,id+' draw hand');
+  }
+  if(id==='moon'){
+    const bolt=mesh.getObjectByName('bolt'),catchPoint=mesh.getObjectByName('catch');
+    assert(bolt&&catchPoint,'crossbow mechanism');
+    for(const k of ['cast','attack']){
+      f.pose({[k]:.38});
+      const loaded=catchPoint.position.z;
+      assert.equal(loaded,bolt.position.z,'bolt is seated on the string');
+      assert.equal(bolt.scale.x,1);
+      f.pose({[k]:.45});
+      assert(catchPoint.position.z>loaded+.15,'string released');
+      assert(bolt.scale.x<.003,'no duplicate missile over the live projectile');
+      for(const n of [1,0]){
+        f.pose({[k]:n});
+        assert.equal(catchPoint.position.z,loaded,'draw returns when rewinding');
+        assert.equal(bolt.scale.x,1,'reload');
+      }
+    }
   }
   function sample(options){
     f.pose(options);

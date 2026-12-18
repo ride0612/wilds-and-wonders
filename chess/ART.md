@@ -19,7 +19,7 @@
 | 好汉设定、原著小传 | [人物表](src/roster.js)、[小传](src/annals.js) |
 | 24 套三视图与分区 | [造型原画](art/turns)、[记录](src/turns.js)、[生成说明](tools/turns-prompts.json) |
 | 24 张招募卡与透明立绘 | [招募](art/heroes)、[立绘](art/speakers)、[卡图制作](tools/heroes-prompts.json)、[立绘制作](tools/speakers-prompts.json) |
-| 当代人物与十个剧情场景 | [剧情美术](art/story)、[现代角色](tools/modern-prompts.json)、[场景制作](tools/scenes-prompts.json) |
+| 当代人物与十二幅剧情场景 | [剧情美术](art/story)、[现代角色](tools/modern-prompts.json)、[场景制作](tools/scenes-prompts.json)、[书页与竹筒](tools/ink-prompts.json) |
 | 归航纪念画 | [三条路线](art/epilogue)、[绘制记录](tools/epilogue-prompts.json) |
 | 棋盘、封面、标题与装备 | [场景和图标](art)、[绘制记录](tools/art-prompts.json) |
 | 游戏模型与动画 | [建模脚本](src/figures.js)、[实机三视图](art/rigs)、[轻量棋子](art/pawns) |
@@ -28,6 +28,28 @@
 
 参考[素材工具的资源分类](https://github.com/Zker67/lol-material-tool)安排卡面、角色、场景和图标的独立存放。水浒卷没有打包《英雄联盟》或《云顶之弈》的角色、模型、界面及音效。
 
+## 从上棋盘看得清的东西开始
+
+先选本轮最难的一位好汉，把需要看清的标志、持物接触点和动作写下来。用同一名角色走完整个流程，再选身量或职业明显不同的第二位。若近景、商店小图和实战中有一处看不清，先改当前试样。不能靠扩阵容、加粒子或多跑测试来判断造型是否过关。
+
+- 近景先关掉发饰、头发和高光，看正脸与侧脸的眼鼻、下巴和指节。换回完整材质，逐角核对三视图。图鉴里「实机模型 → 近看」可以拖动视角，切换动作时仍跟随头部。
+- 招募卡实际缩到约 106 像素宽，保留价格、持有量、名号和羁绊。再从敌我两个方向检查棋子，包括低配预渲染图。林冲的斗笠要露出眼睛，燕青的川弩从背后也要认得出。
+- 从待机、走动到普攻、施法、退场连续看。检查握点、弩箭离弦、刀光起点和落地时刻。骨骼和导出的数值检查只验证技术约束。造型是否讨人喜欢、初见能否读懂，都要另外记录。
+- 记录第二位真正复用的部分、要重做的部分和可核对的工时。缺少账单时只给出测量范围。并行任务的耗时不能直接相加。
+
+### 一场可以复查的战斗
+
+在项目根目录运行 `node chess/tests/portrait-review.cjs`。输出在 `.build/chess/portrait-review/`，包括近看、带字小卡、动作和战斗截图。附带的 `checkpoint.json` 保存双方、商店、装备和随机种子。`replay.json` 来自游戏本身的战斗规则。脚本使用独立的离线浏览器，不写入玩家存档。
+
+同一组二星好汉，林冲、阮小七、燕青对鲁智深、武松、孙二娘。种子为 `20261218`。先逐条核对从快照复演的事件，再对照 7.20 秒起手、7.54 秒命中前、7.55 秒首次退场和 8.64 秒的残局。比较站位时，只在副本里换位置，其他条件不动。重复复演仍算一份样本，不能用这组画面推断真人胜率或修改价格。
+
+加上 `--frames` 可输出图鉴和回放连续帧。下面的命令将它们编码为 [22 秒无声样片](https://github.com/ride0612/wilds-and-wonders/releases/latest/download/Shuihu-Preview.mp4)。逐帧导出不代表实时性能。去掉战报提示后，请没看过答案的人先说出谁打了谁，再看动作是否提供了足够线索。
+
+```sh
+node chess/tests/portrait-review.cjs --frames
+ffmpeg -framerate 24 -i .build/chess/portrait-review/frame-%04d.jpg -frames:v 528 -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart Shuihu-Preview.mp4
+```
+
 ## 模型再生成
 
 在项目根目录执行以下命令。图像工具需要 Sharp，浏览器测试需要 Playwright 和本机 Chrome。
@@ -35,6 +57,7 @@
 ```sh
 node chess/tools/views.cjs
 node chess/tests/figures.cjs
+node chess/tests/figures.cjs --detail
 node chess/tests/figures-render.cjs
 node chess/tests/figures-render.cjs --turns
 node chess/tests/figures-render.cjs --poses
@@ -44,6 +67,8 @@ node chess/tools/export-models.cjs
 node chess/tests/export-models.cjs
 node chess/tests/export-models-blender.cjs
 ```
+
+对局使用轻量蒙皮，图鉴和导出的 GLB 使用精细版。两者的关节命名和动作时序一致。图鉴里角色会放低下巴，棋盘中会稍微抬头。燕青在棋盘上还会把弩移到身侧。图鉴单独绘制眼睑、眉毛、手指、织纹和细小金工，避免把这些细节的开销带入每场战斗。
 
 GLB 导出到 `.build/chess/models/`。Blender 测试使用 PATH 中的 `blender`，也可设置 `BLENDER_EXE`。每位好汉包含待机、行走、普攻、施法、胜利和倒地六个动作。标准 glTF 使用线性顶点色。游戏有额外的光泽与轮廓光，Blender 材质预览会有色调差异。
 

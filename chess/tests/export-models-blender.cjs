@@ -11,7 +11,7 @@ const {clips,options}=require('./export-models.cjs');
 const T=globalThis.THREE;
 const checks={};
 for(const id of Folio.ids){
-  const rig=Folio.figure(id), m=rig.root.children[0];
+  const rig=Folio.figure(id,{detail:true}), m=rig.root.children[0];
   const a=m.geometry.attributes, probes=new Set();
   const end=new Map();
   for(let i=0;i<a.position.count;i++){

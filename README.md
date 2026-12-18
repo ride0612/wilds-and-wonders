@@ -25,11 +25,16 @@
 - **梁山夜渡**　四幕十二战，三条归航路线。首次进入可选「新手」，点「翻开第一页」。首战按 **1、2** 买下两个鲁智深，与场上的鲁智深合成二星。
 - **八人会武**　与七位电脑棋手共用牌池，招募好汉、搭配羁绊、合成装备。用 **Q** 补齐阵容，按**空格**开战。
 - **好友同局**　在同一私人局域网内最多八人同场。Windows 房主选择「好友同局 → 在本机开房」，先在浏览器入座，再分享邀请链接。
-- **好汉图鉴**　读小传、查技能、对照三视图，还可以旋转棋子、预览招式。
+- **好汉图鉴**　选「实机模型 → 近看」，拖动棋子看细节，点「走动」或「招式」试招。也可以看[林冲、燕青和三对三战斗的 22 秒样片][film]。
+- **渡口拾遗**　每幕结束后，从回目里翻看一件旧物。缺齿梳、竹拍子、纸鲤鱼和旧戏单上藏着另一段渡口往事。
 
 [完整玩法与快捷键](chess/README.md#中文)　·　[联机说明](chess/lan/CONTRACT.md)　·　[美术制作](chess/ART.md)　·　[文件校验值][checksums]
 
 ![好汉布阵 / 戦闘前の配置](chess/screens/first.jpg)
+
+| 林冲 · 近看 / 林冲の近景 | 渡口拾遗 / 渡し場の拾い物 |
+| --- | --- |
+| [![林冲的实机模型 / 林冲のモデル](chess/screens/wolf.jpg)][film] | ![纸鲤鱼 / 紙の鯉](chess/screens/fish.jpg) |
 
 ## 日本語
 
@@ -50,7 +55,8 @@
 - **「梁山夜渡」ストーリー**　全 4 幕、12 戦。帰還の結末は 3 通りです。初めてなら難易度「新手」を選び、「翻开第一页」で始めましょう。初戦は **1、2** キーで魯智深を 2 人雇うと、盤上の 1 人と合体して星 2 になります。
 - **「八人会武」CPU 対戦**　CPU 7 人と、数に限りのある駒を取り合います。シナジーと装備を考えて布陣し、**Q** で空きを埋め、**スペースキー**で開戦します。
 - **「好友同局」LAN 対戦**　同じプライベート LAN 内で最大 8 人まで遊べます。Windows 版のホストは「好友同局 → 在本机开房」からルームを作り、ブラウザで先に席に着いてから招待リンクを共有してください。
-- **「好汉图鉴」好漢図鑑**　人物紹介や技の詳細を読めます。三面図と見比べながら、駒を回転させたり、技の動きを再生したりできます。
+- **「好汉图鉴」好漢図鑑**　「实机模型 → 近看」で拡大し、ドラッグで回転。「走动」で歩き方を、「招式」で技を確認できます。[林冲と燕青の動き、3 対 3 の戦闘を見る（22 秒）][film]
+- **「渡口拾遗」渡し場の拾い物**　各幕を終えると、目次から品物を一つずつ調べられます。渡し場で暮らす人々のもう一つの物語が浮かび上がります。
 
 [詳しい遊び方とキー操作](chess/README.md#日本語)　·　[LAN 対戦の仕様（中国語）](chess/lan/CONTRACT.md)　·　[美術制作の流れ（中国語）](chess/ART.md)　·　[ハッシュ値][checksums]
 
@@ -67,6 +73,7 @@
 [windows]: https://github.com/ride0612/wilds-and-wonders/releases/latest/download/Shuihu-Windows-x64.zip
 [offline]: https://github.com/ride0612/wilds-and-wonders/releases/latest/download/Shuihu-Offline.html
 [models]: https://github.com/ride0612/wilds-and-wonders/releases/latest/download/Shuihu-Models.zip
+[film]: https://github.com/ride0612/wilds-and-wonders/releases/latest/download/Shuihu-Preview.mp4
 [checksums]: https://github.com/ride0612/wilds-and-wonders/releases/latest/download/SHA256SUMS-Shuihu.txt
 [releases]: https://github.com/ride0612/wilds-and-wonders/releases
 [source]: https://github.com/ride0612/wilds-and-wonders/archive/refs/heads/main.zip

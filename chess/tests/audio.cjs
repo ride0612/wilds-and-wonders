@@ -7,7 +7,7 @@ const path = require('node:path');
 const src = path.resolve(__dirname, '../src/audio.js');
 const build = path.resolve(__dirname, '../../.build/chess');
 const scenes = ['menu', 'story', 'prepare', 'combat', 'finale', 'victory', 'defeat'];
-const water = ['paper','drum','gong','wind','oar','rain'];
+const water = ['paper','drum','gong','wind','oar','rain','bamboo','bamboo-cut'];
 const cues = ('hover click error start buy roll xp lock sell move equip merge legendary pick open win loss ' +
   'slash arrow bolt cast heal shield crit death').split(' ');
 
@@ -32,8 +32,15 @@ delete globalThis.AudioContext;
 // Read the private chart in an isolated test scope without enlarging the game API.
 const context = {};
 require('node:vm').runInNewContext(fs.readFileSync(src, 'utf8').replace(
-  '})(globalThis);', 'Object.assign(G,{plans,tones,score,instruments});})(globalThis);'), context);
-const tests = { water:24, transitions:70, cues:50, stress:10, rush:14 };
+  '})(globalThis);', 'Object.assign(G,{plans,tones,score,instruments,effect});})(globalThis);'), context);
+for(const [cue,intervals] of [['bamboo',[0,.49,.68]],['bamboo-cut',[0,.49]]]){
+  const hits=[];
+  context.effect(cue,(kind,at,n,len)=>hits.push({kind,at,n,len}),0);
+  assert(hits.every(h=>h.kind==='wood'));
+  assert.deepEqual(hits.map(x=>x.at),intervals);
+  assert(hits[0].len>2*hits[1].len);
+}
+const tests = { water:water.length*4, transitions:70, cues:50, stress:10, rush:14 };
 for (const scene of scenes) {
   const { bpm, beats, bass, bars, mode } = context.plans[scene];
   assert.equal(bars.length,bass.length);

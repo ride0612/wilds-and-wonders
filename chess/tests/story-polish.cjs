@@ -12,12 +12,14 @@ require('../src/campaign.js');
 const C=globalThis.Folio;
 const file=path.resolve(process.argv[2]||path.join(__dirname,'../index.html'));
 
+const panels={};
 function checkpoints(){
   const g=C.newCampaign({seed:139,difficulty:'easy',gender:'female'}),out=[];
   const act=(...args)=>assert(C.campaignAct(g,...args).ok,args.join(' '));
   for(let i=0;i<500&&g.phase!=='end';i++){
     if(g.phase==='story'){
       const c=g.campaign,line=C.lines(g)[c.cursor];
+      if(['breach','signal'].includes(line[2]))panels[line[2]]=structuredClone(g);
       if(line.options||g.round===1&&c.scene==='outro'&&c.cursor===2){
         assert(C.validCampaign(g));out.push(structuredClone(g));
       }
@@ -122,6 +124,42 @@ function checkpoints(){
       assert((await page.locator('.chron-log').innerText()).includes(option.text));
       await press('Escape');await press('Space');
       assert.equal(await saved(),after);
+    }
+    // Inspect real panels at the same save coordinates used by 1.1.
+    // Previous/current must switch artwork without settling a second time.
+    await page.setViewportSize({width:1600,height:900});
+    for(const name of ['breach','signal']){
+      const g=panels[name],line=C.lines(g)[g.campaign.cursor];
+      const sounds=await page.evaluate(async ({g,name})=>{
+        const a=Folio.app,voices=[],audio=a.audio.sfx;
+        a.audio.sfx=s=>{if(s.startsWith('bamboo'))voices.push(s)};
+        try{
+          a.enter(g);
+          if(a.story.lastBG!==Folio.V.asset('story/'+name+'.webp'))throw Error('Wrong panel '+name);
+          for(let i=0;i<30;i++)a.story.frame(.1);
+          const photo=new Image();photo.src=a.story.lastBG;
+          await photo.decode();
+          if(!photo.naturalWidth)throw Error('Missing artwork '+name);
+          return voices;
+        }finally{a.audio.sfx=audio}
+      },{g,name});
+      assert.deepEqual(sounds,name==='signal'?['bamboo','bamboo','bamboo-cut']:[]);
+      assert.equal(await page.locator('#speech').innerText(),line[1]);
+      const atPanel=await saved();
+      if(process.env.FOLIO_PREVIEW){
+        const dir=path.resolve(__dirname,'../../.build/chess/preview');
+        require('node:fs').mkdirSync(dir,{recursive:true});
+        await page.evaluate(()=>document.fonts.ready);
+        await page.screenshot({path:path.join(dir,name+'.png')});
+      }
+      await press('ArrowLeft');
+      assert.equal(await page.evaluate(()=>Folio.app.story.signal),null);
+      assert.equal(await saved(),atPanel);
+      await press('ArrowRight');
+      assert.equal(await saved(),atPanel);
+      await page.reload();await boot();await button('story').tap();
+      assert.equal(await saved(),atPanel);
+      assert(await page.evaluate(k=>Folio.app.story.lastBG===Folio.V.asset('story/'+k+'.webp'),name));
     }
     assert.deepEqual(errors,[]);
     console.log('Reader OK: 4 decisions, auto-stop, chapter navigation, rewind, save reload, landscape touch and desktop',normal,large);
