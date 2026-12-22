@@ -668,9 +668,11 @@
     const affinity = h.traits.filter(k => p.focus.includes(k)).length
       + (depth === VETERAN && SYLLABI[p.id].includes(id) ? 2 : 0);
     const links = h.traits.filter(k => field.some(u => u.id !== id && heroes[u.id].traits.includes(k))).length;
+    // A copy in this shop is already reserved. Check guaranteed upgrades
+    // before estimating whether more copies can be drawn from the pool.
+    if (n % 3 === 2) return n === 8 ? 16 : active ? 11 : 8;
     if (n >= 3 && (!active || g.pool[id] < 8 - n || (p.plan !== 'roll' && n === 3 && g.round > 9)))
       return -1;
-    if (n % 3 === 2) return n === 8 ? 16 : active ? 11 : 8;
     if (n) return (active ? 5.4 : 3.35) + affinity + (n % 3 ? 1 : -2.5)
       + (depth === VETERAN && n === 1 && links === 2 ? 1.65 : 0);
     const needTank = field.filter(front).length < Math.max(1, Math.floor(p.level * .4));
@@ -694,9 +696,14 @@
     const trim = limit => {
       const field = p.board.filter(Boolean);
       const bench = p.bench.filter(Boolean);
+      const completesPair = id => owned(p, id) % 3 === 2;
+      // The normal buy loop can free space by merging even at capacity.
+      if (bench.length === BENCH && p.shop.some(id => id && p.gold >= heroes[id].cost && completesPair(id))) return;
       while (bench.length > limit) {
         const discard = scoreBest(bench, u => -linePower(u) - .3 * demand(g, p, u.id, field, d)
           - (field.some(v => v.id === u.id) ? 2 : 0));
+        // Leave a pair intact for purchase or shop lock even when broke.
+        if (p.shop.includes(discard.id) && completesPair(discard.id)) break;
         sell(g, p, BOARD + p.bench.indexOf(discard));
         bench.splice(bench.indexOf(discard), 1);
       }

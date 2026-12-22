@@ -108,6 +108,13 @@ const paintings = {
   oak:[24,[18,'自己扶着栏杆']],
   moon:[25,[20,'五分钟'],[21,'昨天听着你喊']]
 };
+// These lines are quoted on the native closing screen. The return of
+// the borrowed case must also be clear without the optional side stories.
+const closingQuotes = {
+  wolf:'昨日在朋友家里吃面。',
+  oak:'空船一渡，照给八文。',
+  moon:'须问我家主人，那枝箭到底是谁拔的。'
+};
 assert.deepEqual([...prompts.keys()],Object.keys(decisionSlots));
 for (const [id,script] of Object.entries(endings)) {
   inspect(script,13);
@@ -117,6 +124,9 @@ for (const [id,script] of Object.entries(endings)) {
     const lines=resolved(script,choices);
     const [length,...frames]=paintings[id];
     assert.equal(lines.length,length);
+    assert(lines.at(-1)[1].includes(closingQuotes[id]), id+' closing quote');
+    const closing = lines.slice(-2).map(l=>l[1]).join('');
+    assert.match(closing,/船匣.*(?:递还钱嫂|钱嫂接过)/,id+' return to the ferrywoman');
     for(const [frame,caption] of frames)assert(lines[frame][1].includes(caption),id+' frame '+frame);
     for (const bg of ['lab','home']) assert(lines.some(l=>l[2]===bg));
     const inTown = lines.slice(lines.findIndex(l=>l[2]==='lab'));

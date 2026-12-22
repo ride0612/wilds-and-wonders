@@ -130,6 +130,13 @@
         else if(to<0&&y<615)a.fail('好汉只能部署在下半场');
         return;
       }
+      // A quick swipe can suppress the browser's next tap-generated click.
+      // Commit a tap on the same touch item once, even if a click follows.
+      if(p.list&&bagAt(target)===p.bag&&!p.bag.disabled){
+        this.blockClick=true;
+        a.action('item',p.index);
+        return;
+      }
       if(!p.field||!inField(target))return;
       if(to===p.slot&&p.slot>=0)a.slot(p.slot);else if(to<0)a.cancel();
     }

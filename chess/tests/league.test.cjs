@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { play } = require('./league-balance.cjs');
+const league = require('../src/league');
 require('../src/tape');
 const C = globalThis.Folio;
 const clone = g => JSON.parse(JSON.stringify(g));
@@ -43,6 +44,75 @@ function insert(g, id, star = 1, items = []) {
   assert(g.pool[id] >= 0);
   return p.bench[index] = {uid:'u' + (++g.serial), id, star, items};
 }
+
+// Reserve the shop and roster from the real eight-seat stock. Three strong
+// starters keep the upgrade candidates on the bench during the first arrange.
+function crowdedShop(difficulty, copies, size) {
+  const g = league.makeLeague({seed:31, difficulty});
+  league.dealRound(g);
+  const p = g.players[7];
+  for (const u of p.board) if (u) g.pool[u.id]++;
+  for (const id of p.shop) if (id) g.pool[id]++;
+  p.board.fill(null);
+  const add = (id, star) => {
+    g.pool[id] -= 3 ** (star-1);
+    return {uid:'u' + (++g.serial), id, star, items:[]};
+  };
+  ['page','ash','shen'].forEach((id,i) => p.board[i] = add(id,2));
+  const reserve = [add('halo',1),add('halo',1)];
+  for (let n = 2; n < copies; n += 3) reserve.push(add('halo',2));
+  for (const id of ['ember','ember','solar','solar','rime','rime','knight']) {
+    if (reserve.length === size) break;
+    reserve.push(add(id,1));
+  }
+  reserve.forEach((u,i) => p.bench[i] = u);
+  p.shop = ['halo',null,null,null,null];
+  g.pool.halo--;
+  p.gold = 1;
+  p.bag = [];
+  verify(g);
+  return g;
+}
+
+test('computer keeps a purchasable pair under bench pressure across all difficulties', () => {
+  for (const d of ['easy','normal','hard']) {
+    const g = crowdedShop(d,2,6), p = g.players[7];
+    const stock = {...g.pool};
+    league.botShop(g,p,league.scout(g.pve.board));
+    assert.equal(C.owned(p,'halo'),3,d);
+    assert.equal(p.gold,0);
+    assert.equal(p.shop[0],null);
+    assert.deepEqual(g.pool,stock);
+    verify(g);
+  }
+});
+
+test('computer with no gold locks the third copy instead of selling a matching unit to pay for it', () => {
+  const g = crowdedShop('normal',2,6), p = g.players[7];
+  p.gold = 0;
+  const stock = {...g.pool};
+  league.botShop(g,p,league.scout(g.pve.board));
+  assert.equal(C.owned(p,'halo'),2);
+  assert.equal(p.gold,0);
+  assert.equal(p.shop[0],'halo');
+  assert(p.locked);
+  assert.deepEqual(g.pool,stock);
+  verify(g);
+});
+
+test('computer finishes a reserve upgrade and a full-bench chain before speculating', () => {
+  for (const [copies,size] of [[5,3],[8,9]]) {
+    const g = crowdedShop('hard',copies,size), resumed = clone(g);
+    for (const h of [g,resumed]) league.botShop(h,h.players[7],league.scout(h.pve.board));
+    assert.deepEqual(g,resumed);
+    const p = g.players[7];
+    assert.equal(C.owned(p,'halo'),copies+1);
+    assert.equal(p.bench.length,9);
+    assert.equal(p.gold,0);
+    assert.equal(p.board.concat(p.bench).filter(u => u?.id === 'halo').length,copies===8 ? 1 : 2);
+    verify(g);
+  }
+});
 
 test('seed 25 · protect the last piece and automatically deploy from an empty board', () => {
   const g = game(25), p = g.players[0];

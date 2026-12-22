@@ -1,18 +1,19 @@
 'use strict';
-// node chess/tests/accept.cjs [easy|normal|hard] [--stress]
+// node chess/tests/accept.cjs [easy|normal|hard] [--stress] [--retest]
 // Real Chrome, ephemeral profile. No state injection or test-only game API.
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {createHash} = require('node:crypto');
 const stress = process.argv.includes('--stress');
-const out = path.resolve(__dirname, '../../.build/chess',stress?'accept-stress':'accept');
+const retest = process.argv.includes('--retest');
+const out = path.resolve(__dirname, '../../.build/chess','accept'+(retest?'-retest':'')+(stress?'-stress':''));
 const tmp = path.join(out, 'tmp');
 fs.mkdirSync(tmp, {recursive:true});
 process.env.TMPDIR = process.env.TMP = process.env.TEMP = tmp;
 const {chromium} = require(require.resolve('playwright', {paths:[__dirname,
   path.join(require('node:os').homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node')]}));
 const url = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
-const difficulty = process.argv.slice(2).find(k=>k!=='--stress') || 'normal';
+const difficulty = process.argv.slice(2).find(k=>!['--stress','--retest'].includes(k)) || 'normal';
 assert(['easy','normal','hard'].includes(difficulty));
 const report = {difficulty, checks:[], rounds:[], saves:[], issues:[], errors:[], warnings:[], network:[], screenshots:[]};
 const write = () => fs.writeFileSync(path.join(out, 'run.json'), JSON.stringify(report,null,2));
@@ -78,11 +79,12 @@ async function main() {
     return {x:r.left+f.x*r.width/1600,y:r.top+(f.y-.65*f.size)*r.height/900,
       name:Folio.heroes[f.u.id].name,id:f.u.id,uid:f.u.uid};
   },{slot,uid});
-  async function drag(from,to,touch=false) {
+  async function drag(from,to,touch=false,stepMs=0) {
     const send=(type,point)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:point?[{x:point.x,y:point.y,id:1}]:[]});
     if(touch) await send('touchStart',from);
     else {await page.mouse.move(from.x,from.y);await page.mouse.down();}
     for (let i=1;i<=6;i++) {
+      if(stepMs)await wait(stepMs);
       const pt={x:from.x+(to.x-from.x)*i/6,y:from.y+(to.y-from.y)*i/6};
       if (touch) await send('touchMove',pt); else await page.mouse.move(pt.x,pt.y);
     }
@@ -228,16 +230,79 @@ async function main() {
           const hash=await frozen();
           await drag(a,afterPoint,true);await wait(300);
           const touch=await scroll();
-          await list.evaluate(el=>el.scrollTop=0);
-          assert.equal((await scroll()).top,0,'test the wheel independently from touch');
+          const back=touch.visible[0];
+          await drag(back,{x:back.x,y:back.y+70},true);
+          const returned=await scroll();
+          await verify(returned.top===0 && returned.visible[0]?.index===0,'reverse swipe returns to first item',returned);
           await page.mouse.move(a.x,a.y);await page.mouse.wheel(0,140);await wait(300);
           const mouse=await scroll();
-          report.bagScroll={before,touch,mouse,unchanged:hash===await frozen(),message:await page.locator('#toast').innerText()};
+          report.bagScroll={before,touch,returned,mouse,unchanged:hash===await frozen(),message:await page.locator('#toast').innerText()};
           const deeper=s=>s.top>before.top&&s.visible.at(-1)?.index>before.visible.at(-1).index;
           await verify(deeper(touch),'touch swipe from item reaches third row',report.bagScroll);
           await verify(deeper(mouse),'mouse wheel reaches third row',report.bagScroll);
           await verify(report.bagScroll.unchanged,'scrolling must not equip, combine or consume anything',report.bagScroll);
           await shot('overflow-scroll');
+          // Navigate from the first row using touch alone. Tap actual hit-tested
+          // coordinates so locator auto-scroll cannot conceal an inaccessible row.
+          report.taps=[];
+          async function tapAfterSwipe(delay,stepMs=0) {
+            await page.mouse.wheel(0,-500);await wait(300);
+            const top=await scroll();
+            assert.equal(top.top,0);
+            assert(!top.visible.some(v=>v.index===8),'ninth item must start clipped');
+            const start=performance.now();
+            await drag(a,afterPoint,true,stepMs);
+            const end=performance.now();
+            await wait(delay);
+            const ninth=(await scroll()).visible.find(v=>v.index===8);
+            assert(ninth,'touch must reveal the ninth item');
+            assert.equal((await state()).bagIndex,-1,'swipe must not select gear');
+            assert.equal(await frozen(),hash,'touch navigation changed the game');
+            // A fast tap can be consumed by Chrome before click dispatch.
+            // Observe trusted DOM input without cancelling events or calling game APIs.
+            const events=[];
+            const record=m=>{if(m.text().startsWith('gear:'))events.push(m.text().slice(5))};
+            page.on('console',record);
+            await page.evaluate(()=>{
+              const signal=AbortSignal.timeout(600);
+              for(const k of ['pointerdown','pointerup','pointercancel','click']){
+                window.addEventListener(k,e=>{
+                  if(e.isTrusted)console.debug('gear:'+k+':'+e.target.closest('button')?.dataset.n);
+                },{capture:true,passive:true,signal});
+              }
+            });
+            const gapMs=Math.round(performance.now()-end);
+            await page.touchscreen.tap(ninth.x,ninth.y);
+            await wait(400);
+            page.off('console',record);
+            const selected=(await state()).bagIndex;
+            report.taps.push({delay,stepMs,swipeMs:Math.round(end-start),gapMs,ninth,events,selected});
+            assert(events.includes('pointerdown:8')&&events.includes('pointerup:8'),'finger missed ninth item');
+            assert.equal(await frozen(),hash,'selecting gear must not consume it');
+            assert.equal(selected,8,'tap must select the ninth item with or without a synthesized click');
+            return ninth;
+          }
+          if(retest){
+            for(const pace of [0,40]){
+              await tapAfterSwipe(150,pace);
+              if((await state()).bagIndex===8)await key('Escape');
+            }
+          }
+          const ninth=await tapAfterSwipe(650);
+          const slot=p.board.findIndex(u=>u && !u.items.length);
+          assert(slot>=0,'need one unarmed fighter');
+          const fighter=await body(slot);
+          await page.touchscreen.tap(fighter.x,fighter.y);
+          const equipped=await assertPhase('prepare');
+          report.ninth={point:ninth,slot,uid:fighter.uid,hero:fighter.name,item:p.bag[8],
+            before:p.bag,after:equipped.p.bag,worn:equipped.p.board[slot].items};
+          assert.deepEqual(equipped.p.bag,p.bag.filter((_,i)=>i!==8));
+          assert.deepEqual(equipped.p.board[slot].items,[p.bag[8]]);
+          assert.equal(equipped.bagIndex,-1);
+          assert.equal(equipped.p.gold,p.gold);
+          await shot('ninth-equipped');
+          report.checks.push('tap ninth item and equip exactly once after scrolling');
+          await resume('prepare');
           break;
         }
         await key('Space');await key('s');await click('next');
@@ -324,19 +389,21 @@ async function main() {
     const readTip=()=>page.evaluate(uid=>{
       const a=Folio.app, u=a.board.tape.units.get(uid), el=document.querySelector('#info');
       return {time:a.board.tape.time,uid,tip:a.hud.tipKey,hidden:el.hidden,damage:u.stats.damage,
+        meter:!!document.querySelector('#damageList'),paused:a.paused,kills:u.stats.kills,casts:u.stats.casts,
         hp:u.hp+'/'+u.maxHp,mana:u.mana+'/'+u.maxMana,shield:u.shield,
         shown:el.querySelector('[data-combat-totals]')?.innerText,
         vitals:Object.fromEntries([...el.querySelectorAll('[data-vital]')].map(v=>[v.dataset.vital,v.innerText]))};
     },uid);
+    const synced=t=>!t.hidden && t.tip==='fighter:'+uid &&
+      t.shown?.replace(/\s/g,'')==='伤害'+t.damage+'击败'+t.kills+'施法'+t.casts &&
+      t.vitals.hp===t.hp && t.vitals.mana===t.mana && t.vitals.shield===String(t.shield);
     const prior=await readTip();
     await key('Space');
     await page.waitForFunction(uid=>Folio.app.board.tape.units.get(uid).stats.damage>0,uid);
     await wait(380);await key('p');
     const now=await readTip();
     report.hover={prior,now};
-    await verify(!now.hidden && now.tip==='fighter:'+uid &&
-      Number(now.shown?.match(/伤害\s*(\d+)/)?.[1])===now.damage &&
-      now.vitals.hp===now.hp&&now.vitals.mana===now.mana&&now.vitals.shield===String(now.shield),
+    await verify(synced(prior) && synced(now) && now.damage>prior.damage && now.paused,
       'held fighter tooltip tracks damage, HP, mana and remaining shield',{prior,now});
     await page.mouse.move(1,1);
     await tip(await body(null,uid),/击败.*施法/,'hover again refreshes values');
@@ -356,6 +423,20 @@ async function main() {
     await page.locator('[data-act="report-stat"][data-k="taken"]').click();
     await click('replay');await key('p');
     s=await state();assert(s.review && s.paused);
+    await click('ranking');
+    await tip(await body(null,uid),/击败.*施法/,'replay hover with statistics closed');
+    const opening=await readTip();
+    await key('Space');
+    await page.waitForFunction(({uid,damage})=>Folio.app.board.tape?.units.get(uid)?.stats.damage>damage,
+      {uid,damage:opening.damage});
+    const playing=await readTip();
+    await key('p');
+    const stopped=await readTip();
+    report.hover.replay={opening,playing,stopped};
+    await verify([opening,playing,stopped].every(t=>!t.meter && synced(t)) &&
+      !playing.paused && stopped.paused && playing.damage>opening.damage,
+      'held replay tooltip updates before and after pause with statistics closed',report.hover.replay);
+    await shot('replay-ranking');
     await click('skip');
     assert.equal(await frozen(),result,'watching replay must not change rewards');
     assert.equal((await state()).panel,'result');

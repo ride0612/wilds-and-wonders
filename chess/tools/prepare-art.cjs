@@ -1,6 +1,7 @@
 'use strict';
 
-// Import only the 27 equipment icons from .build/chess/art/items-0..2.png.
+// Import only the 27 equipment icons from .build/chess/items-water.
+// Pass --preview to check the decoded assets before replacing the game icons.
 // Hero sheets and environment art are prepared separately. Never rewrite them here.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -11,8 +12,8 @@ const sharp = require(require.resolve('sharp', {paths: [__dirname, runtime]}));
 require('../src/roster.js');
 require('../src/rules.js');
 const C = globalThis.Folio;
-const build = path.resolve(__dirname, '../../.build/chess');
-const out = path.resolve(__dirname, '../art');
+const build = path.resolve(__dirname, '../../.build/chess/items-water');
+const out = process.argv.includes('--preview') ? build : path.resolve(__dirname, '../art');
 
 // Freeze the order of the painted originals so a roster change cannot relabel them.
 const items = [
@@ -24,15 +25,17 @@ assert.deepEqual(items.join(' ').split(' '), C.itemIds);
 
 // Measured boundaries, right and bottom exclusive. The lower two rows vary
 // considerably in height. Trim spare background where the silhouette allows.
-const itemRows = [[0,417,835,1254], [0,391,783,1254], [0,418,799,1254]];
+const itemRows = [[0,417,809,1254], [0,390,795,1254], [0,418,795,1254]];
 const trim = { // extra left, top, right, bottom
-  boots: [21,0,5,0], arc: [12,0,14,0], fan: [0,23,0,3],
-  clock: [0,0,0,53], crown: [0,0,0,53], chalice: [18,0,19,0],
-  heart: [10,0,10,0], spring: [0,0,0,12]
+  plate: [13,0,7,0], twin: [0,6,0,2], eclipse: [0,13,0,14],
+  fruit: [3,0,19,0], crest: [14,0,14,0], arc: [13,0,0,0],
+  fan: [0,14,0,0], crown: [0,5,0,3], chalice: [15,0,18,0],
+  jade: [15,0,10,0], heart: [12,0,8,0], citadel: [0,19,0,18],
+  bell: [0,0,0,33], spring: [0,21,0,18]
 };
 
 async function original(name, w, h) {
-  const source = sharp(path.join(build, 'art', name + '.png'));
+  const source = sharp(path.join(build, name + '.png'));
   const {width, height} = await source.metadata();
   assert.deepEqual([width, height], [w, h], name + ' original changed');
   return source;
@@ -63,7 +66,9 @@ async function slice(group, sheets, xs, ys, gap, width, height) {
       const left = xs[x] + gap + l, top = rows[y] + gap + t;
       const region = {left, top, width: xs[x+1] - gap - r - left, height: rows[y+1] - gap - b - top};
       // Extract before resampling so the filter never samples another tile.
-      const tile = source.clone().extract(region).resize(width, height, {
+      // The isolated revision restores the seven stars on the hourglass.
+      const crop = id === 'clock' ? sharp(path.join(build, 'clock.png')) : source.clone().extract(region);
+      const tile = crop.resize(width, height, {
         fit: 'fill', kernel: sharp.kernel.lanczos3
       });
       files.push(await save(tile, group + '/' + id, width, height));
@@ -91,7 +96,11 @@ async function contactSheet(groups) {
       layers.push({input, left, top});
       label(left, top + h + 26, entry.name, 19, entry.color || '#ffffff');
       label(left + w, top + h + 26, id, 17, '#bac7d8', 'end');
-      if ((i + 1) % cols === 0) top += h + 46;
+      for (const [offset,size] of [[0,55],[68,42],[124,17]]) {
+        const small = await sharp(file).resize(size,size).png().toBuffer();
+        layers.push({input:small, left:left+offset, top:top+h+40});
+      }
+      if ((i + 1) % cols === 0) top += h + 118;
     }
     top += 10;
   }
@@ -104,7 +113,7 @@ async function contactSheet(groups) {
 
 async function main() {
   const icons = await slice('items', items, [0,418,836,1254], itemRows, 3, 192, 192);
-  await contactSheet([{title:'水浒卷　装备　27', files:icons, records:C.items, cols:9, w:172, h:172}]);
+  await contactSheet([{title:'水浒卷　装备图鉴　　27 件　　/　　合成表 55 px　·　背包 42 px　·　棋盘 17 px', files:icons, records:C.items, cols:9, w:172, h:172}]);
   console.log('Verified 27 item WebPs');
 }
 

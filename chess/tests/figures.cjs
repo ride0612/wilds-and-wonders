@@ -84,7 +84,9 @@ for (const id of ids) {
       assert.equal(loaded,bolt.position.z,'bolt is seated on the string');
       assert.equal(bolt.scale.x,1);
       f.pose({[k]:.45});
-      assert(catchPoint.position.z>loaded+.15,'string released');
+      // A compact crossbow has a shorter rail. Its string should still
+      // cover at least 90% of the distance from the catch to the limb tips.
+      assert(loaded<0&&catchPoint.position.z>loaded+.9*Math.abs(loaded),'string released');
       assert(bolt.scale.x<.003,'no duplicate missile over the live projectile');
       for(const n of [1,0]){
         f.pose({[k]:n});
