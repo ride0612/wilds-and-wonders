@@ -163,6 +163,7 @@ void FScene::ReadBattle(const FRecord& Tape)
         E.Fx=Str(A,TEXT("fx")); E.Kind=Str(A,TEXT("kind"));
         E.Amount=FMath::RoundToInt(Num(A,TEXT("amount"))); E.Blocked=FMath::RoundToInt(Num(A,TEXT("blocked")));
         E.Duration=Num(A,TEXT("duration")); E.Travel=Num(A,TEXT("travel")); E.Crit=Flag(A,TEXT("crit"));
+        E.Leap=E.Type==TEXT("move") && Flag(A,TEXT("jump"));
         E.Impact=E.Time+Num(A,TEXT("hit")); E.Release=E.Impact-E.Travel;
         for(const auto& T:Array(A,TEXT("targets"))) E.Targets.Add(Resolve(T->AsString()));
     }

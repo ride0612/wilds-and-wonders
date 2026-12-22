@@ -41,6 +41,7 @@ namespace Shuihu
         void GetEdges(TArray<FEdge>& Out) const;
         // Evaluate a sub-frame without touching the displayed mesh or pose.
         void SampleEdges(const FPose& Pose, const FTransform& World, TArray<FEdge>& Out) const;
+        bool SampleHeels(const FPose& Pose, const FTransform& World, FVector (&Out)[2]) const;
         void SetVisible(bool bVisible);
         void Release();
 

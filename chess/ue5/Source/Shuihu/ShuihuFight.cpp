@@ -50,6 +50,95 @@ static void HealLeaves(FBrush& Ground,FBrush& Air,const FVector& Foot,float Size
     }
 }
 
+// The two opening leaps cross in screen space. Keep the centre of each
+// silhouette clear and draw short, team-coloured strokes from the recorded
+// path. Sampling the same track as the actor also works on a backwards seek.
+void FScene::JumpTrail(const FEvent& Event,float Age,int32 Quality)
+{
+    const float Duration=Event.Duration;
+    if(Duration<=0 || Age<0 || Age>=Duration+.235f)return;
+    FBody& H=Heroes[Event.Subject];
+    if(!H.Visible || !H.Rig || H.Pose.Dead>=0)return;
+    const uint32 Hue=H.Side?0xff814a:0x49ecd5;
+    const uint32 Glint=H.Side?0xffe3a2:0xd1fff2;
+    const float S=H.Size;
+    const auto Sample=[&](float Offset)
+    {
+        FPose Pose;
+        return Frame(H,Event.Subject,Event.Time+Offset,Pose,false).GetTranslation();
+    };
+    const auto Start=Sample(0),End=Sample(Duration);
+    const auto Forward=(End-Start).GetSafeNormal2D();
+    const FVector Across(-Forward.Y,Forward.X,0);
+    const float Finish=Age-Duration;
+    const float Wind=Smooth(Age/.105f)*(1-Smooth((Finish+.061f)/.102f));
+    if(Wind>.001f)
+    {
+        const float Last=FMath::Min(Age,Duration),Span=FMath::Min(Last,.155f);
+        const int32 Steps=Quality==0?7:12;
+        FVector Prior[2];
+        float Width[2]={},Alpha[2]={};
+        for(int32 J=0;J<=Steps;++J)
+        {
+            const float T=J/float(Steps),At=Last-Span*(1-T);
+            FPose Pose;
+            const auto World=Frame(H,Event.Subject,Event.Time+At,Pose,false);
+            FVector Heels[2];
+            if(!H.Rig->SampleHeels(Pose,World,Heels))break;
+            // Spread the wake on the outer side of each boot. A smooth
+            // projection lets the feet change places during the landing turn.
+            const float Spread=FMath::Clamp(float(FVector::DotProduct(Heels[1]-Heels[0],Across))/
+                FMath::Max(.135f*S,1.f),-1.f,1.f);
+            for(int32 K=0;K<2;++K)
+            {
+                const float U=K?Clamp01((T-.24f)/.76f):T;
+                const float Fan=FMath::Sin(UE_PI*U);
+                const float W=S*(.018f+.046f*Fan)*U*(K?.73f:1.f);
+                const float Opacity=Wind*Smooth(U*1.3f)*(.74f-.32f*Smooth((U-.7f)/.3f))*(K?.81f:1.f);
+                const auto B=Heels[K]+Across*(Spread*S*(K?.186f:-.258f)*Fan)+
+                    FVector(0,0,S*(K?.041f:.132f)*Fan*(1-U));
+                if(J)
+                {
+                    const auto& A=Prior[K];
+                    Air.Beam(A,B,Width[K]*2.8f,W*2.8f,Hue,Alpha[K]*.24f,Opacity*.24f);
+                    Air.Beam(A,B,Width[K],W,Hue,Alpha[K],Opacity);
+                    if(Quality)Air.Beam(A,B,Width[K]*.39f,W*.39f,Glint,Alpha[K]*.91f,Opacity*.91f);
+                }
+                Prior[K]=B;Width[K]=W;Alpha[K]=Opacity;
+            }
+        }
+    }
+    // Anchor the two pulses to the take-off and landing cells. Flecks fall
+    // back to the court on ballistic arcs before the first melee impact.
+    const bool Landing=Finish>=0;
+    const float PulseAge=Landing?Finish/.235f:Age/.18f;
+    if(PulseAge>=1)return;
+    const float FlashWeight=Smooth(PulseAge/.13f)*(1-Smooth((PulseAge-.15f)/.85f));
+    const float Fade=FlashWeight*(Landing?1.f:.65f);
+    const auto Root=(Landing?End:Start)+FVector(0,0,2.6);
+    const float Radius=S*(.18f+.57f*(1-FMath::Square(1-PulseAge)));
+    Flash(Root+FVector(0,0,S*.44f),Hue,2.18f*Fade,1.58f*S);
+    Ground.Disc(Root,Radius,Hue,.33f*Fade);
+    const float Angle=FMath::Atan2(Forward.X,Forward.Y);
+    for(int32 K=0;K<2;++K)
+    {
+        const float A=Angle+K*UE_PI+.39f*PulseAge;
+        Ground.Ring(Root,Radius,5.5f,Hue,Fade*.41f,A,2.11f,11);
+        Ground.Ring(Root,Radius*.97f,1.8f,Glint,Fade*.94f,A+.16f,1.76f,10);
+    }
+    const int32 Count=4+2*Quality;
+    for(int32 K=0;K<Count;++K)
+    {
+        const auto Out=Radial(Angle+K*UE_TWO_PI/Count+.19f*FMath::Sin(11.f*K),S);
+        const float Lift=(.16f+.095f*(K%3))*(Landing?1.f:.71f);
+        const auto Fleck=[&](float T)
+        {
+            return Root+Out*(.21f+T*(.47f+.064f*(K%4)))+FVector(0,0,4*S*Lift*T*(1-T));
+        };
+        Air.Beam(Fleck(FMath::Max(0.f,PulseAge-.16f)),Fleck(PulseAge),.22f,2.7f,Glint,.04f,Fade);
+    }
+}
+
 void FScene::Fight(FView& V,FSound& Sound)
 {
     const float Now=V.Time;
@@ -79,6 +168,7 @@ void FScene::Fight(FView& V,FSound& Sound)
         if(Age>1.9f || E.Type==TEXT("state"))continue;
         const auto* H=Find(E.Subject);
         if(!H)continue;
+        if(E.Leap){JumpTrail(E,Age,V.Quality);continue;}
         const float S=H->Size;
         const bool Cast=E.Type==TEXT("cast");
         const auto Foot=H->Ground()+FVector(0,0,2.5);

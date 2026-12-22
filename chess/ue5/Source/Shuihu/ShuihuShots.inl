@@ -27,6 +27,9 @@ void FSession::ShotStep()
         TGuardValue<FOrder> Press(Pressed,AtMouse());
         TGuardValue<bool> Drag(Seeking,true);
         bool Valid=Pressed.Id==TEXT("scrub") && Pressed.N==0;
+        // Every 50 ms combat tick is on a 60 Hz frame boundary.
+        for(int32 I=1;I<=3600 && Valid;++I)
+            Valid=BattleTrack::Seconds(50*I)==BattleTrack::Seconds(3*I,60);
         for(int32 I=1;I<=int32(BattleTrack::Width) && Valid;++I)
         {
             View.MouseX=BattleTrack::Left+I;
@@ -43,6 +46,37 @@ void FSession::ShotStep()
         Valid=Valid && Pressed.Id==TEXT("cue") && AtMouse().N==FMath::RoundToInt(1000*Mark)-1350;
         View.MouseX+=5;
         Valid=Valid && AtMouse().Id==TEXT("scrub");
+        // A click and a fast drag can both arrive at the same diamond inside
+        // one tick. Replay both sequences through the actual input dispatcher.
+        Seeking=false;
+        ResetPointer();
+        const float Target=Step==5?24.75f:Mark;
+        const float EndX=BattleTrack::Left+BattleTrack::Width*Target/View.Duration;
+        const auto Gesture=[&](float From,float To,float Expected)
+        {
+            const bool Paused=View.Paused;
+            ButtonEvents.Add({From,BattleTrack::Y,true});
+            ButtonEvents.Add({To,BattleTrack::Y,false});
+            DispatchButtons();
+            return !Held && !Seeking && View.Paused==Paused && FMath::Abs(View.Time-Expected)<.002f;
+        };
+        Valid=Valid && Gesture(BattleTrack::Left+87.f,EndX,Target)
+                    && Gesture(EndX,EndX,Target-1.35f)
+                    && Gesture(EndX,BattleTrack::Left,0.f);
+        // Use integer screen coordinates like Windows. The nearest pixel
+        // must land on the hit, the following pixel must stay freely seekable.
+        for(const FIntPoint Size:{FIntPoint(1280,720),FIntPoint(1600,900),FIntPoint(1920,1080),
+                                  FIntPoint(2560,1080),FIntPoint(1024,768),FIntPoint(3840,2160)})
+        {
+            TGuardValue<float> W(Width,float(Size.X)),H(Height,float(Size.Y));
+            const float Scale=FMath::Min(Width/1600.f,Height/900.f);
+            const float Pixel=FMath::RoundToFloat((EndX-800.f)*Scale+Width*.5f);
+            const float Center=(Pixel-Width*.5f)/Scale+800.f;
+            const float After=Center+1.f/Scale;
+            Valid=Valid && Gesture(BattleTrack::Left,Center,Target)
+                        && Gesture(Center,Center,Target-1.35f)
+                        && Gesture(BattleTrack::Left,After,BattleTrack::Fraction(After)*View.Duration);
+        }
         if(!Valid){Fail(TEXT("演武时间轴异常"));return;}
     }
     if(Step==0){Execute(FOrder(TEXT("new"),0,0,TEXT("story")));Next();return;}
@@ -195,6 +229,35 @@ void FSession::ShotStep()
         Execute(FOrder(TEXT("follow")));
         if(View.Focus!=INDEX_NONE){Fail(TEXT("未能解除锁定"));return;}
         Next();return;
+    }
+    if(Step==143)
+    {
+        // Reproduce a fast 720p drag in the active viewport, then allow the
+        // rendered scene a full frame to consume the selected combat time.
+        const float Scale=FMath::Min(Width/1600.f,Height/900.f);
+        const float Mark=BattleTrack::Left+BattleTrack::Width*24.75f/View.Duration;
+        const float Pixel=FMath::RoundToFloat((Mark-800.f)*Scale+Width*.5f);
+        ButtonEvents.Add({BattleTrack::Left,BattleTrack::Y,true});
+        ButtonEvents.Add({(Pixel-Width*.5f)/Scale+800.f,BattleTrack::Y,false});
+        DispatchButtons();Next();return;
+    }
+    if(Step==144)
+    {
+        if(!View.Paused || View.Time!=24.75f || Scene.Live()!=2)
+        {
+            Fail(FString::Printf(TEXT("击败标记与场上存活人数不符 (%.9f / %d / %d)"),
+                                 View.Time,Scene.Live(),int32(View.Paused)));return;
+        }
+        Shot(TEXT("Review-Marker"));return;
+    }
+    if(Step==145){View.Follow=false;Send(FOrder(TEXT("exhibit"),9));Next();return;}
+    if(Step>=146 && Step<158)
+    {
+        constexpr float Moments[]={.093f,.225f,.32f,.48f,.596f,.74f};
+        const int32 Index=(Step-146)/2;
+        if(Step%2==0){Theatre(Moments[Index]);Next();}
+        else Shot(FString::Printf(TEXT("Review-Leap-%d"),Index));
+        return;
     }
     FFileHelper::SaveStringToFile(TEXT("ok"),*(ProofDir/TEXT("art-check.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     FPlatformMisc::RequestExitWithStatus(false,0);

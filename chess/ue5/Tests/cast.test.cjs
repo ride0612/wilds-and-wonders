@@ -49,6 +49,22 @@ for(let i=0; i<=20; i++) {
       chain:.73,exchange:-.61,hit:.43,hitLag:.71,hitSide:-.5,hitBack:-.33}
   );
 }
+// Exercise both sides of the nine-on-nine opener at the actual UE track
+// sampling rate. Include the landing compression and the first follow-up.
+const {exhibition} = require('../Content/Folio/Rules/server.cjs');
+const replay = exhibition(9).replay;
+const tape = new F.Tape(replay);
+const leaps = replay.events.filter(e=>e.type==='move' && e.jump && e.t===0);
+assert.deepEqual(leaps.map(e=>tape.units.get(e.uid).id).sort(),['swift','thorn']);
+for(const e of leaps) {
+  const unit = tape.units.get(e.uid);
+  for(let n=0;n<=Math.round((e.duration+.2)*60);n++) {
+    const time = e.t+n/60;
+    const f = tape.motionAt(unit,time);
+    cases.push({...f, u:undefined, time, seed:unit.seed, cast:f.poseCast??f.cast,
+      dead:f.dying, hit:f.hitImpulse});
+  }
+}
 cases.push({cast:.45},{attack:.38},{turn:1,walk:1,stridePhase:4},
           ...[.647,.662,.679,.695,.726].map(t => ({time:t*2*Math.PI/2.64})),{});
 const poses = new Float32Array(cases.flatMap(test => fields.map(([name,fallback]) => test[name] ?? fallback)));
@@ -241,6 +257,7 @@ int main(int argc, char** argv) {
         for (const auto& f: skin.frames) {
             emit(f.origin); emit(f.axes.x); emit(f.axes.y); emit(f.axes.z);
         }
+        for (const Byte foot:{FootR,FootL}) emit(skin.socket(foot,{0.f,-.022f,-.018f}));
         for (int i=0; i<rig.edges; ++i) {
             const auto& e = rig.sockets[i];
             emit(skin.socket(e.bone,e.guard)); emit(skin.socket(e.bone,e.tip));
@@ -280,7 +297,7 @@ if(windows) {
   run(process.env.CXX||'c++',['-std=c++20','-O2','-Wall','-Wextra','-o','solver','solver.cpp']);
 }
 
-const maxima = {bones:0, skins:0, normals:0, edges:0, grip:0, nock:0, soles:0};
+const maxima = {bones:0, skins:0, normals:0, edges:0, grip:0, nock:0, soles:0, heels:0};
 let vertices=0, triangles=0, traces=0;
 for(const {id,detail} of roster) {
   const asset=exportCast(id,{check:true,detail});
@@ -293,7 +310,7 @@ for(const {id,detail} of roster) {
   const rig = nativeFigure(id,detail), mesh = rig.root.children[0];
   const count = mesh.geometry.attributes.position.count;
   const edgeCount = rig.edges.length;
-  const stride = joints.length*12 + edgeCount*6 + Math.ceil(count/97)*6;
+  const stride = joints.length*12 + 6 + edgeCount*6 + Math.ceil(count/97)*6;
   assert.equal(bin.length,4*stride*cases.length,id+' native sample size');
   const values = new Float32Array(bin.buffer,bin.byteOffset,bin.byteLength/4);
   let cursor = 0;
@@ -319,6 +336,10 @@ for(const {id,detail} of roster) {
       if(!b) { cursor+=12; continue; }
       const a = b.matrixWorld.elements;
       compare([12,13,14,0,1,2,4,5,6,8,9,10].map(i=>a[i]/scale),'bones',.00025,k,name);
+    }
+    for(const foot of ['footR','footL']) {
+      const heel = parts.get(foot).localToWorld(new T.Vector3(0,-.022,-.018));
+      compare(ue(heel),'heels',.00025,k,foot);
     }
     if(parts.has('shaft')) {
       const shaft = start+joints.indexOf('shaft')*12;

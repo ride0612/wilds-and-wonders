@@ -1728,6 +1728,18 @@ void FCast::SampleEdges(const FPose &Pose, const FTransform &World, TArray<FEdge
     Instance->WorldEdges(Edges, World, Out);
 }
 
+bool FCast::SampleHeels(const FPose &Pose, const FTransform &World, FVector (&Out)[2]) const
+{
+    if (!Instance || !Instance->Mesh.IsValid()) return false;
+    CastMotion::Skin Skin;
+    FEdge Edges[2];
+    Instance->EvaluateBones(Pose, Skin, Edges);
+    const CastMotion::V Heel{0.f, -.022f, -.018f};
+    Out[0] = World.TransformPosition(BoardVector(Skin.socket(CastMotion::FootR, Heel)));
+    Out[1] = World.TransformPosition(BoardVector(Skin.socket(CastMotion::FootL, Heel)));
+    return true;
+}
+
 void FCast::SetVisible(bool bVisible)
 {
     if (auto *Mesh = Instance ? Instance->Mesh.Get() : nullptr) Mesh->SetVisibility(bVisible);

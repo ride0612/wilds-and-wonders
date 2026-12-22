@@ -33,7 +33,7 @@ AShuihuMode::AShuihuMode()
 
 namespace Shuihu
 {
-class FSession
+class FSession : public TSharedFromThis<FSession>
 {
     AShuihuTable& Surface;
     APlayerController* Player;
@@ -45,12 +45,19 @@ class FSession
     FOrder Last,Pressed;
     FString Phase,Folder,Fault;
     TArray<FZone> Zones;
+    struct FButtonSample { float X,Y; bool Down; };
+    TArray<FButtonSample,TInlineAllocator<4>> ButtonEvents;
+    TWeakObjectPtr<UGameViewportClient> MouseViewport;
+    FDelegateHandle MouseHandle;
+    bool Held=false;
     float FadeAt=0,StartAt=0,Arrived=0;
     float Width=1600,Height=900;
     int32 DragSlot=-1;
     bool Ready=false,Seeking=false,WasPaused=false,Turning=false;
     float LastPointer=0;
     bool Proof=false,Tour=false,Demo=false,Shots=false;
+    // Taking control stops the tour, but must never resume saving its settings.
+    bool Isolated=false;
     bool Bench=false,Roster=false,Film=false;
     int32 FilmFrame=0,FilmCut=-1,Settle=0;
     double SampleClock=0,MaxSample=0;
@@ -94,7 +101,7 @@ class FSession
     }
     void Options()
     {
-        if(Proof||Tour||Demo)return;
+        if(Isolated)return;
         GConfig->SetBool(TEXT("Juyi"),TEXT("Muted"),View.Muted,GGameUserSettingsIni);
         GConfig->SetInt(TEXT("Juyi"),TEXT("Quality"),View.Quality,GGameUserSettingsIni);
         GConfig->SetBool(TEXT("Juyi"),TEXT("Follow"),View.Follow,GGameUserSettingsIni);
@@ -129,7 +136,7 @@ class FSession
         Arrived=View.Clock;
         if(Phase!=Old || Is(TEXT("combat")))
         {
-            Pressed=FOrder(); Zones.Reset(); Seeking=false; Turning=false;
+            ResetPointer(); Zones.Reset();
             View.Selected=-1;View.Item=-1;
             View.Toast.Reset(); View.Paused=false; DragSlot=-1;
         }
@@ -141,7 +148,7 @@ class FSession
         Audio.Update(Phase,View.Muted || Film);
         if(Is(TEXT("combat")))
         {
-            if(Last.Action==TEXT("replay") && Last.N>0)View.Time=FMath::Min(View.Duration,Last.N*.001f);
+            if(Last.Action==TEXT("replay") && Last.N>0)View.Time=FMath::Min(View.Duration,BattleTrack::Seconds(Last.N));
             if(!Flag(Data,TEXT("review")))Audio.Play(TEXT("gong"),.35f);
         }
         else if(Is(TEXT("result"))||Is(TEXT("end")))
@@ -226,8 +233,8 @@ class FSession
             if(View.Study<0 || (View.Pose!=2 && View.Pose!=3))return;
             const float Duration=View.Pose==2?1.4f:1.8f;
             const float Cursor=FMath::Fmod(View.StudyTime,Duration);
-            const float To=A==TEXT("studyseek")?FMath::Clamp(Order.N*.001f,0.f,Duration-.0001f):
-                FMath::Fmod(Cursor+Duration+Order.N/60.f,Duration);
+            const float To=A==TEXT("studyseek")?FMath::Clamp(BattleTrack::Seconds(Order.N),0.f,Duration-.0001f):
+                FMath::Fmod(Cursor+Duration+BattleTrack::Seconds(Order.N,60),Duration);
             View.StudyTime=To;
             View.Still=true;
             return;
@@ -260,7 +267,7 @@ class FSession
                 S->SetFullscreenMode(View.Fullscreen?EWindowMode::WindowedFullscreen:EWindowMode::Windowed);
                 if(!View.Fullscreen)S->SetScreenResolution(FIntPoint(1440,810));
                 S->ApplyResolutionSettings(false);
-                S->ConfirmVideoMode(); S->SaveSettings();
+                if(!Isolated){S->ConfirmVideoMode();S->SaveSettings();}
             }
             return;
         }
@@ -295,12 +302,12 @@ class FSession
         {
             View.Paused=true;
             const int32 Frame=FMath::RoundToInt(View.Time*60)+Order.N;
-            View.Time=FMath::Clamp(Frame/60.f,0.f,View.Duration);
+            View.Time=FMath::Clamp(BattleTrack::Seconds(Frame,60),0.f,View.Duration);
             Scene.Seek();return;
         }
         if(A==TEXT("seek"))
         {
-            View.Time=FMath::Clamp(Order.N*.001f,0.f,View.Duration);
+            View.Time=FMath::Clamp(BattleTrack::Seconds(Order.N),0.f,View.Duration);
             Scene.Seek();return;
         }
         if(A==TEXT("clear")){Clear();return;}
@@ -381,18 +388,50 @@ class FSession
         }
         return FOrder();
     }
-    void Input()
+    void ResetPointer()
     {
-        auto Tap=[&](FKey K){return Player->WasInputKeyJustPressed(K);};
-        const bool Left=Tap(EKeys::LeftMouseButton);
-        const bool Right=Tap(EKeys::RightMouseButton);
-        if(Left||Right||Tap(EKeys::SpaceBar)||Tap(EKeys::Escape))
+        if(Seeking)View.Paused=WasPaused;
+        Held=false; DragSlot=-1; Turning=false; Seeking=false; Pressed=FOrder();
+    }
+
+    // The viewport still has each mouse event's pixel position here. Polling
+    // only at HUD tick loses the origin of a drag completed within one frame.
+    void CaptureButton(const FInputKeyEventArgs& InputEvent)
+    {
+        if(InputEvent.Key!=EKeys::LeftMouseButton || !InputEvent.Viewport)return;
+        const bool Down=InputEvent.Event==IE_Pressed || InputEvent.Event==IE_DoubleClick;
+        if(!Down && InputEvent.Event!=IE_Released)return;
+        FIntPoint Point;
+        InputEvent.Viewport->GetMousePos(Point);
+        const FIntPoint Extent=InputEvent.Viewport->GetSizeXY();
+        const float Scale=FMath::Min(Extent.X/1600.f,Extent.Y/900.f);
+        if(Scale<=0)return;
+        ButtonEvents.Add({(Point.X-Extent.X*.5f)/Scale+800.f,
+                          (Point.Y-Extent.Y*.5f)/Scale+450.f,Down});
+    }
+
+    // The pixel under a diamond can be a few milliseconds before the hit.
+    // On release only, resolve its nearest physical pixel to the actual event.
+    // All other pixels retain the linear scrub, including the wide click area.
+    int32 DropTime(int32 Linear) const
+    {
+        const float Scale=FMath::Max(.01f,FMath::Min(Width/1600.f,Height/900.f));
+        float Best=.5001f;
+        for(const FZone& Zone:Zones)
         {
-            if(Demo)Demo=false;
-            if(Tour){Tour=false;Step=0;View.Paused=false;}
+            if(Zone.Id!=TEXT("cue") || Zone.M<0)continue;
+            const float Distance=FMath::Abs((Zone.X+.5f*Zone.W)-View.MouseX)*Scale;
+            if(Distance<Best){Best=Distance;Linear=Zone.M;}
         }
-        if(Left)
+        return Linear;
+    }
+
+    void PointerStep(bool Down,bool Up)
+    {
+        if(Down)
         {
+            if(Held)ResetPointer();
+            Held=true;
             Pressed=AtMouse();
             Turning=View.Study>=0 && !View.StudyArt && View.Pose!=4 && View.MouseX>50 && View.MouseX<1030 && View.MouseY>100 && View.MouseY<718 && Pressed.Action.IsEmpty();
             LastPointer=View.MouseX;
@@ -404,39 +443,77 @@ class FSession
                 Execute(Pressed);
             }
         }
-        if(Turning && Player->IsInputKeyDown(EKeys::LeftMouseButton) && View.MouseX>=0)
+        if(!Held)return;
+        if(Turning && View.MouseX>=0)
         {
             Scene.Orbit=FMath::UnwindRadians(Scene.Orbit+(View.MouseX-LastPointer)*.011f);
             LastPointer=View.MouseX;
         }
-        if(Pressed.Action==TEXT("studyseek") && Player->IsInputKeyDown(EKeys::LeftMouseButton) && View.MouseX>=0)
+        if(Pressed.Action==TEXT("studyseek") && View.MouseX>=0)
         {
             auto Cursor=StudyCursor();
             if(Cursor.N!=Pressed.N){Pressed=Cursor;Execute(Pressed);}
         }
-        if(Seeking && Player->IsInputKeyDown(EKeys::LeftMouseButton))
+        if(Seeking)
         {
             auto Hit=AtMouse();
+            if(Up && Hit.Id==TEXT("scrub"))Hit.N=DropTime(Hit.N);
             if(Hit.Action==TEXT("seek") && (Hit.N!=Pressed.N || Hit.Id!=Pressed.Id)){Pressed=Hit;Execute(Hit);}
         }
-        if(Player->WasInputKeyJustReleased(EKeys::LeftMouseButton))
+        if(Up)
         {
-            const auto Hit=AtMouse();
-            if(Pressed.Action==TEXT("studyseek") && View.MouseX>=0)Execute(StudyCursor());
-            else if(Seeking)
+            if(Seeking || Pressed.Action==TEXT("studyseek") || Turning)
             {
-                if(Hit.Action==TEXT("seek") && Hit.N!=Pressed.N)Execute(Hit);
-                Seeking=false;
-                View.Paused=WasPaused;
+                ResetPointer();
+                return;
             }
-            else if(DragSlot>=0 && Hit.Action==TEXT("place") && Hit.N!=DragSlot)
+            const auto Hit=AtMouse();
+            if(DragSlot>=0 && Hit.Action==TEXT("place") && Hit.N!=DragSlot)
                 Execute(FOrder(TEXT("move"),DragSlot,Hit.N));
             // Fighters can run several body widths between press and release.
             else if(Pressed.Action==TEXT("focus") && (Hit.Action==TEXT("focus") || Hit.Action.IsEmpty()))
                 Execute(Pressed);
             else if(Pressed.Action==Hit.Action && Pressed.N==Hit.N && Pressed.M==Hit.M && Pressed.Id==Hit.Id)Execute(Hit);
             else if(Pressed.Action.IsEmpty() && Hit.Action.IsEmpty() && Is(TEXT("prepare")))Clear();
-            DragSlot=-1;Turning=false;Pressed=FOrder();
+            ResetPointer();
+        }
+    }
+
+    void DispatchButtons()
+    {
+        TGuardValue<float> X(View.MouseX,View.MouseX);
+        TGuardValue<float> Y(View.MouseY,View.MouseY);
+        for(const FButtonSample& Event:ButtonEvents)
+        {
+            View.MouseX=Event.X;
+            View.MouseY=Event.Y;
+            PointerStep(Event.Down,!Event.Down);
+        }
+        ButtonEvents.Reset();
+    }
+
+    void Input()
+    {
+        auto Tap=[&](FKey K){return Player->WasInputKeyJustPressed(K);};
+        const bool Left=Tap(EKeys::LeftMouseButton) || !ButtonEvents.IsEmpty();
+        const bool Right=Tap(EKeys::RightMouseButton);
+        if(Left||Right||Tap(EKeys::SpaceBar)||Tap(EKeys::Escape))
+        {
+            if(Demo)Demo=false;
+            if(Tour){Tour=false;Step=0;View.Paused=false;}
+        }
+        if(!ButtonEvents.IsEmpty())DispatchButtons();
+        else if(!MouseHandle.IsValid())
+            PointerStep(Left,Player->WasInputKeyJustReleased(EKeys::LeftMouseButton));
+        if(Held)
+        {
+            if(Player->IsInputKeyDown(EKeys::LeftMouseButton))PointerStep(false,false);
+            else
+            {
+                // Losing window focus can release a button outside this
+                // viewport. Abandon that drag without dropping or purchasing.
+                ResetPointer();
+            }
         }
         if(Tap(EKeys::F11))Execute(FOrder(TEXT("fullscreen")));
         if(Tap(EKeys::M))Execute(FOrder(TEXT("mute")));
@@ -512,14 +589,15 @@ public:
         Proof=Shots||Roster||Bench||Film||FParse::Param(FCommandLine::Get(),TEXT("JuyiProof"));
         Tour=FParse::Param(FCommandLine::Get(),TEXT("JuyiTour"));
         Demo=FParse::Param(FCommandLine::Get(),TEXT("JuyiDemo"));
+        Isolated=Proof||Tour||Demo;
         const FString Root=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir());
         ProofDir=Root/TEXT("Proof");
-        if(Proof||Tour)IFileManager::Get().MakeDirectory(*ProofDir,true);
-        Folder=(Proof||Tour||Demo)?(ProofDir/TEXT("Run-")+FGuid::NewGuid().ToString()):
+        if(Isolated)IFileManager::Get().MakeDirectory(*ProofDir,true);
+        Folder=Isolated?(ProofDir/TEXT("Run-")+FGuid::NewGuid().ToString()):
             FPaths::ConvertRelativePathToFull(FString(FPlatformProcess::UserSettingsDir())/TEXT("Shuihu/Saved/Rules"));
         // Honour a saved preset. For a new profile, use the full cast on discrete GPUs with room for it.
         if(GRHIGlobals.GpuInfo.DedicatedVideoMemory>=6ull*1024*1024*1024)View.Quality=2;
-        if(!Proof && !Tour && !Demo)
+        if(!Isolated)
         {
             GConfig->GetBool(TEXT("Juyi"),TEXT("Muted"),View.Muted,GGameUserSettingsIni);
             GConfig->GetBool(TEXT("Juyi"),TEXT("Follow"),View.Follow,GGameUserSettingsIni);
@@ -531,6 +609,12 @@ public:
         Player->SetShowMouseCursor(true);
         Player->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
         Player->bEnableClickEvents=false;
+        if(!Proof)
+        {
+            MouseViewport=Surface.GetWorld()->GetGameViewport();
+            if(MouseViewport.IsValid())
+                MouseHandle=MouseViewport->OnInputKey().AddSP(AsShared(),&FSession::CaptureButton);
+        }
         if(Player->PlayerCameraManager)Player->PlayerCameraManager->bClientSimulatingViewTarget=true;
         if(!Scene.Init(Surface.GetWorld(),Player)){Fail(TEXT("梁山关卡或材质未能载入，请检查游戏文件。"));return;}
         if(Proof && FParse::Param(FCommandLine::Get(),TEXT("JuyiNoCameo")))View.Cameo=false;
@@ -547,6 +631,7 @@ public:
     }
     void End()
     {
+        if(MouseViewport.IsValid())MouseViewport->OnInputKey().Remove(MouseHandle);
         Audio.Stop();
         Wire.Stop();
         Scene.Shut();

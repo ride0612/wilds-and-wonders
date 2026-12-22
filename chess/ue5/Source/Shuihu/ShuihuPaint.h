@@ -9,6 +9,9 @@ namespace BattleTrack
 {
     constexpr float Left = 481.f, Width = 815.f, Y = 854.f;
     inline float Fraction(float X) { return FMath::Clamp((X-Left)/Width,0.f,1.f); }
+    // Shipping builds can turn a single-precision division into a multiply
+    // by a rounded reciprocal. Round only after mapping to the battle clock.
+    inline float Seconds(int32 Ticks,int32 Rate=1000) { return float(double(Ticks)/double(Rate)); }
 }
 
 struct FView

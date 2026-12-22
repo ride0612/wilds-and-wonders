@@ -257,7 +257,8 @@ void FPage::Combat()
         const uint32 Color = Strike.Num(TEXT("side")) ? Coral : Jade;
         P.Rect(A-5,Y-5,10,10,Dark);
         Diamond(A,Y,5,Color,2);
-        Hit(A-6,Y-16,12,32,TEXT("seek"),FMath::Max(0,FMath::RoundToInt(T*1000)-1350),-1,TEXT("cue"));
+        const int32 Moment = FMath::RoundToInt(T*1000);
+        Hit(A-6,Y-16,12,32,TEXT("seek"),FMath::Max(0,Moment-1350),Moment,TEXT("cue"));
         if (Hover(A-6,Y-16,12,32)) Hint(Seconds(T) + TEXT(" 秒    ·    击败回看"),HitLine(Strike,&Kills));
     }
     P.Rect(X+W*Progress-3,Y-12,6,24,Paper);

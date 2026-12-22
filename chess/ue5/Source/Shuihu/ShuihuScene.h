@@ -51,7 +51,7 @@ struct FEvent
     FString Type,Fx,Kind;
     int32 Subject=-1,Source=-1,Target=-1,Amount=0,Blocked=0;
     float Time=0,Release=0,Impact=0,Cut=-1,Duration=0,Travel=0;
-    bool Crit=false;
+    bool Crit=false,Leap=false;
     TArray<int32> Targets;
 };
 struct FShot
@@ -125,6 +125,7 @@ class FScene
     void Animate(FView& View);
     void UpdateCamera(FView& View,float Dt,float Width,float Height);
     void GroundMarks(FView& View);
+    void JumpTrail(const FEvent& Event,float Age,int32 Quality);
     void Fight(FView& View,FSound& Audio);
     void Weather(const FView& View);
     void Labels(FPaint& Canvas,const FView& View);
